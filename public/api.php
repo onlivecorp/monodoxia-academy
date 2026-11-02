@@ -332,6 +332,75 @@ function ensureCoachProfiles($pdo) {
         }
     }
 
+    if (!function_exists('heal_navbar_data')) {
+        function heal_navbar_data(&$decoded) {
+            if (!is_array($decoded) || !isset($decoded['items']) || !is_array($decoded['items'])) {
+                return false;
+            }
+            $hasChanged = false;
+            foreach ($decoded['items'] as &$item) {
+                if (!is_array($item)) continue;
+                $isContact = (isset($item['id']) && $item['id'] === 'elaqe') ||
+                             (isset($item['pageId']) && $item['pageId'] === 'elaqe') ||
+                             (isset($item['labelKey']) && $item['labelKey'] === 'nav_contact') ||
+                             (isset($item['href']) && (strpos($item['href'], 'elaqe') !== false)) ||
+                             (isset($item['label']) && (mb_stripos($item['label'], 'əlaqə') !== false || mb_stripos($item['label'], 'elaqe') !== false));
+
+                if ($isContact) {
+                    if (!isset($item['pageId']) || $item['pageId'] !== 'elaqe') { $item['pageId'] = 'elaqe'; $hasChanged = true; }
+                    if (!isset($item['labelKey']) || $item['labelKey'] !== 'nav_contact') { $item['labelKey'] = 'nav_contact'; $hasChanged = true; }
+                    if (!isset($item['type']) || $item['type'] !== 'internal') { $item['type'] = 'internal'; $hasChanged = true; }
+                    if (!isset($item['href']) || $item['href'] !== '/elaqe') { $item['href'] = '/elaqe'; $hasChanged = true; }
+                    if (empty($item['icon']) || $item['icon'] === 'call' || $item['icon'] === 'link') { $item['icon'] = 'contact_support'; $hasChanged = true; }
+                    if (!isset($item['translations']) || !is_array($item['translations'])) {
+                        $item['translations'] = [];
+                    }
+                    if (($item['translations']['ru'] ?? '') !== 'Контакты') {
+                        $item['translations']['ru'] = 'Контакты';
+                        $hasChanged = true;
+                    }
+                    if (($item['translations']['az'] ?? '') !== 'Əlaqə') {
+                        $item['translations']['az'] = 'Əlaqə';
+                        $hasChanged = true;
+                    }
+                    if (($item['translations']['en'] ?? '') !== 'Contact') {
+                        $item['translations']['en'] = 'Contact';
+                        $hasChanged = true;
+                    }
+                    if (($item['translations']['tr'] ?? '') !== 'İletişim') {
+                        $item['translations']['tr'] = 'İletişim';
+                        $hasChanged = true;
+                    }
+                    if (!empty($item['openInNewTab'])) {
+                        $item['openInNewTab'] = false;
+                        $hasChanged = true;
+                    }
+                }
+
+                $id = $item['id'] ?? ($item['pageId'] ?? '');
+                $known = [
+                    'akademiya' => ['az' => 'Akademiya', 'en' => 'Academy', 'tr' => 'Akademi', 'ru' => 'Академия', 'key' => 'nav_academy'],
+                    'koucinq' => ['az' => 'Kouçinq', 'en' => 'Coaching', 'tr' => 'Koçluk', 'ru' => 'Коучинг', 'key' => 'nav_coaching'],
+                    'club' => ['az' => 'Zənginlər Klubu', 'en' => 'Wealth Club', 'tr' => 'Zenginler Kulübü', 'ru' => 'Клуб Богатых', 'key' => 'nav_club'],
+                    'tedbirler' => ['az' => 'Tədbirlər', 'en' => 'Events', 'tr' => 'Etkinlikler', 'ru' => 'Мероприятия', 'key' => 'nav_events'],
+                    'icma' => ['az' => 'İcma', 'en' => 'Community', 'tr' => 'Topluluk', 'ru' => 'Сообщество', 'key' => 'nav_community'],
+                    'haqqimizda' => ['az' => 'Haqqımızda', 'en' => 'About Us', 'tr' => 'Hakkımızda', 'ru' => 'О нас', 'key' => 'nav_about']
+                ];
+                if (isset($known[$id])) {
+                    if (empty($item['labelKey'])) { $item['labelKey'] = $known[$id]['key']; $hasChanged = true; }
+                    foreach (['az', 'en', 'tr', 'ru'] as $l) {
+                        if (empty($item['translations'][$l]) || $item['translations'][$l] === '?' || (in_array($l, ['en', 'tr', 'ru']) && $item['translations'][$l] === $known[$id]['az'])) {
+                            $item['translations'][$l] = $known[$id][$l];
+                            $hasChanged = true;
+                        }
+                    }
+                }
+            }
+            unset($item);
+            return $hasChanged;
+        }
+    }
+
     try {
         $aStmt = $pdo->prepare("SELECT content_json FROM mdx_cms_blocks WHERE block_key = 'areas'");
         $aStmt->execute();
@@ -341,6 +410,19 @@ function ensureCoachProfiles($pdo) {
             if (is_array($aDecoded) && heal_areas_data($aDecoded)) {
                 $newJson = json_encode($aDecoded, JSON_UNESCAPED_UNICODE);
                 $pdo->prepare("UPDATE mdx_cms_blocks SET content_json = ? WHERE block_key = 'areas'")->execute([$newJson]);
+            }
+        }
+    } catch (PDOException $e) {}
+
+    try {
+        $nStmt = $pdo->prepare("SELECT content_json FROM mdx_cms_blocks WHERE block_key = 'navbar'");
+        $nStmt->execute();
+        $nrow = $nStmt->fetch(PDO::FETCH_ASSOC);
+        if ($nrow && !empty($nrow['content_json'])) {
+            $nDecoded = json_decode($nrow['content_json'], true);
+            if (is_array($nDecoded) && heal_navbar_data($nDecoded)) {
+                $newNavJson = json_encode($nDecoded, JSON_UNESCAPED_UNICODE);
+                $pdo->prepare("UPDATE mdx_cms_blocks SET content_json = ? WHERE block_key = 'navbar'")->execute([$newNavJson]);
             }
         }
     } catch (PDOException $e) {}
@@ -846,6 +928,15 @@ if ($action === 'get_all') {
                 $cb['content_json'] = json_encode($decoded, JSON_UNESCAPED_UNICODE);
                 try {
                     $pdo->prepare("UPDATE mdx_cms_blocks SET content_json = ? WHERE block_key = 'areas'")->execute([$cb['content_json']]);
+                } catch (PDOException $e) {}
+            }
+        }
+        if ($cb['block_key'] === 'navbar') {
+            $decoded = json_decode($cb['content_json'], true);
+            if (heal_navbar_data($decoded)) {
+                $cb['content_json'] = json_encode($decoded, JSON_UNESCAPED_UNICODE);
+                try {
+                    $pdo->prepare("UPDATE mdx_cms_blocks SET content_json = ? WHERE block_key = 'navbar'")->execute([$cb['content_json']]);
                 } catch (PDOException $e) {}
             }
         }
@@ -3605,6 +3696,13 @@ if ($action === 'get_cms_content') {
                 if (function_exists('heal_areas_data') && heal_areas_data($val)) {
                     try {
                         $pdo->prepare("UPDATE mdx_cms_blocks SET content_json = ? WHERE block_key = 'areas'")->execute([json_encode($val, JSON_UNESCAPED_UNICODE)]);
+                    } catch (PDOException $e) {}
+                }
+            }
+            if ($r['block_key'] === 'navbar' && is_array($val)) {
+                if (function_exists('heal_navbar_data') && heal_navbar_data($val)) {
+                    try {
+                        $pdo->prepare("UPDATE mdx_cms_blocks SET content_json = ? WHERE block_key = 'navbar'")->execute([json_encode($val, JSON_UNESCAPED_UNICODE)]);
                     } catch (PDOException $e) {}
                 }
             }

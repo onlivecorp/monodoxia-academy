@@ -534,21 +534,34 @@ export function AppProvider({ children }) {
             };
           } else {
             parsed.navbar.items = parsed.navbar.items.map(item => {
-              const def = DEFAULT_NAVBAR_ITEMS.find(d => d.id === item.id);
+              const isContact = item.id === 'elaqe' || item.pageId === 'elaqe' ||
+                (typeof item.href === 'string' && item.href.includes('elaqe')) ||
+                (typeof item.label === 'string' && (item.label.toLowerCase().includes('əlaqə') || item.label.toLowerCase().includes('elaqe')));
+              const def = isContact
+                ? DEFAULT_NAVBAR_ITEMS.find(d => d.id === 'elaqe')
+                : DEFAULT_NAVBAR_ITEMS.find(d => d.id === item.id);
               if (def) {
+                const mergedTrans = {
+                  ...(def.translations || {}),
+                  ...(item.translations || {})
+                };
+                if (!mergedTrans.ru || mergedTrans.ru === 'Əlaqə' || mergedTrans.ru === mergedTrans.az) {
+                  mergedTrans.ru = def.translations.ru;
+                }
                 return {
                   ...def,
                   ...item,
+                  id: isContact ? 'elaqe' : item.id,
+                  pageId: isContact ? 'elaqe' : (item.pageId || def.pageId),
+                  type: isContact ? 'internal' : (item.type || def.type),
+                  href: isContact ? '/elaqe' : (item.href || def.href),
                   labelKey: item.labelKey || def.labelKey,
-                  translations: {
-                    ...(def.translations || {}),
-                    ...(item.translations || {})
-                  }
+                  translations: mergedTrans
                 };
               }
               return item;
             });
-            if (!parsed.navbar.items.some(i => i.id === 'elaqe')) {
+            if (!parsed.navbar.items.some(i => i.id === 'elaqe' || i.pageId === 'elaqe')) {
               const defElaqe = DEFAULT_NAVBAR_ITEMS.find(d => d.id === 'elaqe');
               if (defElaqe) parsed.navbar.items.push(defElaqe);
             }
@@ -1529,6 +1542,35 @@ export function AppProvider({ children }) {
               });
               if (updatedContent.areas && Array.isArray(updatedContent.areas.items)) {
                 updatedContent.areas.items = sanitizeAreasList(updatedContent.areas.items);
+              }
+              if (updatedContent.navbar && Array.isArray(updatedContent.navbar.items)) {
+                updatedContent.navbar.items = updatedContent.navbar.items.map(item => {
+                  const isContact = item.id === 'elaqe' || item.pageId === 'elaqe' ||
+                    (typeof item.href === 'string' && item.href.includes('elaqe')) ||
+                    (typeof item.label === 'string' && (item.label.toLowerCase().includes('əlaqə') || item.label.toLowerCase().includes('elaqe')));
+                  if (isContact) {
+                    const trans = {
+                      az: 'Əlaqə',
+                      en: 'Contact',
+                      tr: 'İletişim',
+                      ru: 'Контакты',
+                      ...(item.translations || {})
+                    };
+                    if (!trans.ru || trans.ru === 'Əlaqə' || trans.ru === trans.az) {
+                      trans.ru = 'Контакты';
+                    }
+                    return {
+                      ...item,
+                      id: 'elaqe',
+                      pageId: 'elaqe',
+                      type: 'internal',
+                      href: '/elaqe',
+                      labelKey: 'nav_contact',
+                      translations: trans
+                    };
+                  }
+                  return item;
+                });
               }
               return updatedContent;
             });

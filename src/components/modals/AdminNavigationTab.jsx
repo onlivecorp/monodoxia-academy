@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -68,6 +68,7 @@ export default function AdminNavigationTab() {
     { id: 'tedbirler', label: 'Tədbirlər & Masterklaslar', defaultUrl: '/tedbirler', icon: 'event' },
     { id: 'icma', label: 'İcma & Müzakirə Forumu', defaultUrl: '/icma', icon: 'forum' },
     { id: 'haqqimizda', label: 'Haqqımızda', defaultUrl: '/haqqimizda', icon: 'info' },
+    { id: 'elaqe', label: 'Əlaqə (Əlaqə Formu & Ünvan)', defaultUrl: '/elaqe', icon: 'contact_support' },
     { id: 'custom', label: 'Xüsusi Daxili Keçid (Custom Path / Anchor)', defaultUrl: '', icon: 'alt_route' }
   ];
 
@@ -169,20 +170,30 @@ export default function AdminNavigationTab() {
       }
     }
 
+    const isContactLink = targetPageId === 'elaqe' ||
+      (resolvedHref && (resolvedHref.includes('elaqe') || resolvedHref.includes('monodoxia.com/elaqe'))) ||
+      formData.labelAz.trim().toLowerCase().includes('əlaqə');
+
+    const effectiveType = isContactLink ? 'internal' : formData.type;
+    const effectivePageId = isContactLink ? 'elaqe' : targetPageId;
+    const effectiveHref = isContactLink ? '/elaqe' : resolvedHref;
+    const effectiveIcon = formData.icon.trim() || (isContactLink ? 'contact_support' : 'link');
+
     const payload = {
-      id: editingItem ? editingItem.id : `nav_${Date.now()}`,
-      type: formData.type,
-      pageId: targetPageId,
-      href: resolvedHref,
-      icon: formData.icon.trim() || 'link',
+      id: editingItem ? (isContactLink ? 'elaqe' : editingItem.id) : (isContactLink ? 'elaqe' : `nav_${Date.now()}`),
+      type: effectiveType,
+      pageId: effectivePageId,
+      href: effectiveHref,
+      icon: effectiveIcon,
       label: formData.labelAz.trim(),
+      labelKey: isContactLink ? 'nav_contact' : (editingItem?.labelKey || undefined),
       translations: {
         az: formData.labelAz.trim(),
-        en: (formData.labelEn || formData.labelAz).trim(),
-        tr: (formData.labelTr || formData.labelAz).trim(),
-        ru: (formData.labelRu || formData.labelAz).trim()
+        en: (formData.labelEn || (isContactLink ? 'Contact' : formData.labelAz)).trim(),
+        tr: (formData.labelTr || (isContactLink ? 'İletişim' : formData.labelAz)).trim(),
+        ru: (formData.labelRu && formData.labelRu !== formData.labelAz ? formData.labelRu : (isContactLink ? 'Контакты' : formData.labelRu || formData.labelAz)).trim()
       },
-      openInNewTab: Boolean(formData.openInNewTab),
+      openInNewTab: isContactLink ? false : Boolean(formData.openInNewTab),
       visible: Boolean(formData.visible)
     };
 
@@ -703,11 +714,25 @@ export default function AdminNavigationTab() {
                       onChange={(e) => {
                         const selPage = e.target.value;
                         const pageObj = BUILTIN_PAGES.find(p => p.id === selPage);
+                        const PAGE_DEFAULTS = {
+                          home: { az: 'Ana Səhifə', en: 'Home', tr: 'Ana Sayfa', ru: 'Главная', icon: 'home' },
+                          akademiya: { az: 'Akademiya', en: 'Academy', tr: 'Akademi', ru: 'Академия', icon: 'school' },
+                          koucinq: { az: 'Kouçinq', en: 'Coaching', tr: 'Koçluk', ru: 'Коучинг', icon: 'psychology' },
+                          club: { az: 'Zənginlər Klubu', en: 'Wealth Club', tr: 'Zenginler Kulübü', ru: 'Клуб Богатых', icon: 'diamond' },
+                          tedbirler: { az: 'Tədbirlər', en: 'Events', tr: 'Etkinlikler', ru: 'Мероприятия', icon: 'event' },
+                          icma: { az: 'İcma', en: 'Community', tr: 'Topluluk', ru: 'Сообщество', icon: 'forum' },
+                          haqqimizda: { az: 'Haqqımızda', en: 'About Us', tr: 'Hakkımızda', ru: 'О нас', icon: 'info' },
+                          elaqe: { az: 'Əlaqə', en: 'Contact', tr: 'İletişim', ru: 'Контакты', icon: 'contact_support' }
+                        };
+                        const defs = PAGE_DEFAULTS[selPage];
                         setFormData(prev => ({
                           ...prev,
                           pageId: selPage,
-                          icon: pageObj ? pageObj.icon : prev.icon,
-                          labelAz: prev.labelAz || (pageObj && pageObj.id !== 'custom' ? pageObj.label.split(' ')[0] : '')
+                          icon: defs ? defs.icon : (pageObj ? pageObj.icon : prev.icon),
+                          labelAz: defs ? defs.az : (prev.labelAz || (pageObj && pageObj.id !== 'custom' ? pageObj.label.split(' ')[0] : '')),
+                          labelEn: defs ? defs.en : prev.labelEn,
+                          labelTr: defs ? defs.tr : prev.labelTr,
+                          labelRu: defs ? defs.ru : prev.labelRu
                         }));
                       }}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#c5a059]"
