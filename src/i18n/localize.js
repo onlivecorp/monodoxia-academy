@@ -4,13 +4,13 @@ import { COACHES, AREAS } from '../data/mockData.js';
 
 export const COACH_TITLE_MAP = {
   'Kouç & Ekspert': {
-    az: 'Kouç & Ekspert',
+    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
     en: 'Coach & Expert',
     tr: 'Koç & Uzman',
     ru: 'Коуч и Эксперт'
   },
   'Kouç və Ekspert': {
-    az: 'Kouç & Ekspert',
+    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
     en: 'Coach & Expert',
     tr: 'Koç & Uzman',
     ru: 'Коуч и Эксперт'
@@ -375,12 +375,12 @@ export const ROLE_TRANSLATION_MAP = {
   'Student': { az: 'Tələbə', en: 'Student', tr: 'Öğrenci', ru: 'Студент' },
   'Öğrenci': { az: 'Tələbə', en: 'Student', tr: 'Öğrenci', ru: 'Студент' },
   'Студент': { az: 'Tələbə', en: 'Student', tr: 'Öğrenci', ru: 'Студент' },
-  'Kouç': { az: 'Kouç', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
-  'Coach': { az: 'Kouç', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
-  'Koç': { az: 'Kouç', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
-  'Коуч': { az: 'Kouç', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
-  'Kouç & Ekspert': { az: 'Kouç & Ekspert', en: 'Coach & Expert', tr: 'Koç & Uzman', ru: 'Коуч и Эксперт' },
-  'Kouç və Ekspert': { az: 'Kouç & Ekspert', en: 'Coach & Expert', tr: 'Koç & Uzman', ru: 'Коуч и Эксперт' },
+  'Kouç': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
+  'Coach': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
+  'Koç': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
+  'Коуч': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
+  'Kouç & Ekspert': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach & Expert', tr: 'Koç & Uzman', ru: 'Коуч и Эксперт' },
+  'Kouç və Ekspert': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach & Expert', tr: 'Koç & Uzman', ru: 'Коуч и Эксперт' },
   'Admin': { az: 'Admin', en: 'Admin', tr: 'Admin', ru: 'Администратор' },
   'Administrator': { az: 'Admin', en: 'Admin', tr: 'Admin', ru: 'Администратор' },
   'Администратор': { az: 'Admin', en: 'Admin', tr: 'Admin', ru: 'Администратор' },

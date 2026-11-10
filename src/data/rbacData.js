@@ -249,9 +249,9 @@ export const INITIAL_ROLES = [
   },
   {
     id: 'role-coach',
-    name: 'Kouç & Ekspert',
+    name: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
     code: 'Kouç',
-    description: 'Kurslar, dərslər, tədbirlər və icma sessiyalarını idarə etmək üçün tədris heyəti hüququ.',
+    description: 'Kurslar, dərslər, təlimlər və sessiyaları idarə etmək üçün tədris heyəti hüququ.',
     isSystem: true,
     isActive: true,
     color: '#059669',
