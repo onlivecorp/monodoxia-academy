@@ -34,6 +34,19 @@ export default function EventsPage() {
   const filteredEvents = eventsList.filter(e => {
     if (filterType === 'all') return true;
     const badge = normalizeStr(e.typeBadge);
+    const title = normalizeStr(e.title);
+    const desc = normalizeStr(e.desc);
+
+    if (filterType === 'ferdi') {
+      return badge.includes('ferdi') || badge.includes('individual') || title.includes('ferdi') || desc.includes('ferdi');
+    }
+    if (filterType === 'qrup') {
+      return badge.includes('qrup') || badge.includes('group') || badge.includes('vebinar') || badge.includes('seminar') || badge.includes('masterklas') || title.includes('qrup');
+    }
+    if (filterType === 'korporativ') {
+      return badge.includes('korporativ') || badge.includes('corporate') || badge.includes('sirket') || title.includes('korporativ') || desc.includes('korporativ');
+    }
+
     const filter = normalizeStr(filterType);
     return badge.includes(filter) || filter.includes(badge);
   });
@@ -88,9 +101,9 @@ export default function EventsPage() {
               </span>
               {[
                 { id: 'all', label: t('event_all') || 'Bütün Təlimlər' },
-                { id: 'vebinar', label: t('event_webinars') || 'Vebinarlar' },
-                { id: 'oflayn', label: t('event_offline') || 'Oflayn Təlimlər' },
-                { id: 'masterklas', label: t('event_masterclasses') || 'Masterklaslar' }
+                { id: 'ferdi', label: t('event_individual') || 'Fərdi Təlimlər' },
+                { id: 'qrup', label: t('event_group') || 'Qrup Təlimləri' },
+                { id: 'korporativ', label: t('event_corporate') || 'Korporativ Təlimlər' }
               ].map(tab => {
                 const isActive = filterType === tab.id;
                 return (

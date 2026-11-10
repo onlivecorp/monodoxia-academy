@@ -415,6 +415,9 @@ export default function AdminEventsTab() {
                   onChange={(e) => setEditingEvent({ ...editingEvent, typeBadge: e.target.value })}
                   className="admin-select"
                 >
+                  <option value="FƏRDİ TƏLİM">FƏRDİ TƏLİM</option>
+                  <option value="QRUP TƏLİMİ">QRUP TƏLİMİ</option>
+                  <option value="KORPORATİV TƏLİM">KORPORATİV TƏLİM</option>
                   <option value="VEBİNAR">VEBİNAR</option>
                   <option value="CANLI VEBİNAR">CANLI VEBİNAR</option>
                   <option value="MASTERKLAS">MASTERKLAS</option>
@@ -423,7 +426,7 @@ export default function AdminEventsTab() {
                   <option value="OFLAYN SEMİNAR">OFLAYN SEMİNAR</option>
                   <option value="MEDİTASİYA">MEDİTASİYA</option>
                   <option value="MEDİTASİYA GECƏSİ">MEDİTASİYA GECƏSİ</option>
-                  {editingEvent.typeBadge && !['VEBİNAR', 'CANLI VEBİNAR', 'MASTERKLAS', 'CANLI SESSİYA', 'SEMİNAR', 'OFLAYN SEMİNAR', 'MEDİTASİYA', 'MEDİTASİYA GECƏSİ'].includes(editingEvent.typeBadge) && (
+                  {editingEvent.typeBadge && !['FƏRDİ TƏLİM', 'QRUP TƏLİMİ', 'KORPORATİV TƏLİM', 'VEBİNAR', 'CANLI VEBİNAR', 'MASTERKLAS', 'CANLI SESSİYA', 'SEMİNAR', 'OFLAYN SEMİNAR', 'MEDİTASİYA', 'MEDİTASİYA GECƏSİ'].includes(editingEvent.typeBadge) && (
                     <option value={editingEvent.typeBadge}>{editingEvent.typeBadge}</option>
                   )}
                 </select>
@@ -739,6 +742,9 @@ export default function AdminEventsTab() {
                 onChange={(e) => setNewEventTypeBadge(e.target.value)}
                 className="admin-select"
               >
+                <option value="FƏRDİ TƏLİM">FƏRDİ TƏLİM</option>
+                <option value="QRUP TƏLİMİ">QRUP TƏLİMİ</option>
+                <option value="KORPORATİV TƏLİM">KORPORATİV TƏLİM</option>
                 <option value="VEBİNAR">VEBİNAR</option>
                 <option value="CANLI VEBİNAR">CANLI VEBİNAR</option>
                 <option value="MASTERKLAS">MASTERKLAS</option>
