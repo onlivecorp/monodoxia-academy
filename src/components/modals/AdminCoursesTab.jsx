@@ -34,6 +34,7 @@ export default function AdminCoursesTab() {
 
   // Add Course State
   const [newCourseTitle, setNewCourseTitle] = useState('');
+  const [newCourseImage, setNewCourseImage] = useState('');
   const [newCourseInstructor, setNewCourseInstructor] = useState('');
   const [newCoursePrice, setNewCoursePrice] = useState('');
   const [newCourseCategory, setNewCourseCategory] = useState('psychology');
@@ -156,6 +157,68 @@ export default function AdminCoursesTab() {
     return filteredCourses.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredCourses, currentPage]);
 
+  // Helper: File to Data URL / Upload handler
+  const handleFileToDataUrl = async (file, callback) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showToast('Yalnız şəkil faylı seçə bilərsiniz', 'warning');
+      return;
+    }
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await fetch('api.php?action=upload_image', {
+        method: 'POST',
+        body: formData
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === 'success' && data.url) {
+          callback(data.url);
+          showToast('Şəkil serverə yükləndi!', 'success');
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('Direct upload to api.php failed, falling back to local canvas compression', err);
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = e.target.result;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          const maxDim = 1200;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.8);
+          callback(compressed);
+          showToast('Şəkil hazırlandı!', 'success');
+        } catch (err) {
+          callback(dataUrl);
+        }
+      };
+      img.onerror = () => callback(dataUrl);
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
   // Handle deadline change for New Course
   const handleNewCourseDeadlineChange = (val) => {
     setNewCourseDeadline(val);
@@ -228,6 +291,7 @@ export default function AdminCoursesTab() {
       title: newCourseTitle.trim(),
       instructor: newCourseInstructor.trim(),
       price: newCoursePrice.trim(),
+      image: (newCourseImage || '').trim(),
       category: newCourseCategory,
       deadline: newCourseDeadline || null,
       duration: durationText,
@@ -241,6 +305,7 @@ export default function AdminCoursesTab() {
     });
 
     setNewCourseTitle('');
+    setNewCourseImage('');
     setNewCoursePrice('');
     setNewCourseInstructor('');
     setNewCourseCategory('psychology');
@@ -266,6 +331,7 @@ export default function AdminCoursesTab() {
       title: editingCourse.title,
       instructor: editingCourse.instructor,
       price: editingCourse.price,
+      image: (editingCourse.image || '').trim(),
       category: editingCourse.category,
       deadline: editingCourse.deadline || null,
       duration: editingCourse.duration,
@@ -482,6 +548,89 @@ export default function AdminCoursesTab() {
                     className="admin-input"
                   />
                 </div>
+              </div>
+
+              {/* Course Cover Image URL & File Upload */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <label className="admin-label">Kursun Şəkli (Cover Image - URL və ya Şəkil Yüklə)</label>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    value={editingCourse.image || ''}
+                    onChange={(e) => setEditingCourse({ ...editingCourse, image: e.target.value })}
+                    placeholder="https://... və ya aşağıdakı düymə ilə kompüterdən seçin"
+                    className="admin-input"
+                    style={{ flex: 1 }}
+                  />
+                  <label className="admin-btn-secondary" style={{
+                    margin: 0,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 14px',
+                    whiteSpace: 'nowrap'
+                  }}>
+                    <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>upload_file</span>
+                    <span>Şəkil Seç</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          handleFileToDataUrl(e.target.files[0], (url) => {
+                            setEditingCourse({ ...editingCourse, image: url });
+                          });
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+                {editingCourse.image && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    padding: '8px',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    marginTop: '4px'
+                  }}>
+                    <img
+                      src={editingCourse.image}
+                      alt="Preview"
+                      style={{
+                        width: '80px',
+                        height: '50px',
+                        objectFit: 'cover',
+                        borderRadius: '6px',
+                        border: '1px solid #cbd5e1'
+                      }}
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                        const errSpan = e.target.parentElement.querySelector('.img-error');
+                        if (errSpan) errSpan.style.display = 'inline-flex';
+                      }}
+                    />
+                    <div className="img-error" style={{ display: 'none', alignItems: 'center', gap: '4px', color: '#ef4444', fontSize: '12px' }}>
+                      <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>broken_image</span>
+                      <span>Format xətası</span>
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748b', flex: 1, wordBreak: 'break-all' }}>
+                      {editingCourse.image.startsWith('data:') ? 'Lokal yüklənmiş şəkil' : editingCourse.image}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingCourse({ ...editingCourse, image: '' })}
+                      className="admin-btn-secondary"
+                      style={{ padding: '4px 8px', fontSize: '11px', color: '#dc2626' }}
+                    >
+                      Sil
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Status and Automatic Occupancy based on Max Participants & Applications */}
@@ -730,6 +879,89 @@ export default function AdminCoursesTab() {
             </div>
           </div>
 
+          {/* New Course Cover Image URL & File Upload */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label className="admin-label">Kursun Şəkli (Cover Image - URL və ya Şəkil Yüklə)</label>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <input
+                type="text"
+                value={newCourseImage}
+                onChange={(e) => setNewCourseImage(e.target.value)}
+                placeholder="https://... və ya aşağıdakı düymə ilə kompüterdən seçin"
+                className="admin-input"
+                style={{ flex: 1 }}
+              />
+              <label className="admin-btn-secondary" style={{
+                margin: 0,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 14px',
+                whiteSpace: 'nowrap'
+              }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>upload_file</span>
+                <span>Şəkil Seç</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      handleFileToDataUrl(e.target.files[0], (url) => {
+                        setNewCourseImage(url);
+                      });
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            {newCourseImage && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                padding: '8px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                marginTop: '4px'
+              }}>
+                <img
+                  src={newCourseImage}
+                  alt="Preview"
+                  style={{
+                    width: '80px',
+                    height: '50px',
+                    objectFit: 'cover',
+                    borderRadius: '6px',
+                    border: '1px solid #cbd5e1'
+                  }}
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                    const errSpan = e.target.parentElement.querySelector('.img-error');
+                    if (errSpan) errSpan.style.display = 'inline-flex';
+                  }}
+                />
+                <div className="img-error" style={{ display: 'none', alignItems: 'center', gap: '4px', color: '#ef4444', fontSize: '12px' }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>broken_image</span>
+                  <span>Format xətası</span>
+                </div>
+                <span style={{ fontSize: '11px', color: '#64748b', flex: 1, wordBreak: 'break-all' }}>
+                  {newCourseImage.startsWith('data:') ? 'Lokal yüklənmiş şəkil' : newCourseImage}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setNewCourseImage('')}
+                  className="admin-btn-secondary"
+                  style={{ padding: '4px 8px', fontSize: '11px', color: '#dc2626' }}
+                >
+                  Sil
+                </button>
+              </div>
+            )}
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
@@ -903,6 +1135,28 @@ export default function AdminCoursesTab() {
 
             return (
               <div key={c.id} className="admin-list-item" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+                {/* Course Cover Thumbnail */}
+                <div style={{
+                  width: '70px',
+                  height: '70px',
+                  borderRadius: '10px',
+                  overflow: 'hidden',
+                  background: '#f1f5f9',
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  {c.image ? (
+                    <img src={c.image} alt={c.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    <span className="material-symbols-outlined" style={{ fontSize: '30px', color: '#94a3b8' }}>
+                      school
+                    </span>
+                  )}
+                </div>
+
                 <div style={{ flex: 1, minWidth: '280px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                     {c.badge && <span className="admin-badge-gold">{c.badge}</span>}

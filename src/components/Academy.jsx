@@ -132,13 +132,27 @@ export default function Academy() {
               return (
                 <div
                   key={c.id}
-                  className={`group relative bg-white/85 hover:bg-white p-7 sm:p-8 rounded-2xl border ${
+                  className={`group relative bg-white/85 hover:bg-white rounded-2xl border ${
                     c.featured ? 'border-[#c5a059]/80 shadow-lg shadow-[#c5a059]/10' : 'border-[#e2d9c8]/75'
                   } hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/12 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden`}
                 >
                   {/* Top Ambient Hover Shimmer */}
-                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10" />
 
+                  {/* Course Cover Image (if available) */}
+                  {c.image && (
+                    <div className="relative w-full h-48 sm:h-52 overflow-hidden bg-slate-100">
+                      <img
+                        src={c.image}
+                        alt={courseTitle}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        onError={(e) => { e.target.parentElement.style.display = 'none'; }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+                    </div>
+                  )}
+
+                  <div className="p-7 sm:p-8 flex-1 flex flex-col justify-between">
                   <div>
                     {/* Top Meta Strip */}
                     <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -239,6 +253,7 @@ export default function Academy() {
                         );
                       })()}
                     </div>
+                  </div>
                   </div>
                 </div>
               );

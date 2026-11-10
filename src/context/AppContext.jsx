@@ -4160,6 +4160,7 @@ export function AppProvider({ children }) {
       status: newCourse.status || 'Qrup qəbulu aktivdir',
       occupancy: Number(newCourse.occupancy) || 0,
       price: newCourse.price || '',
+      image: newCourse.image || newCourse.coverImage || '',
       featured: Boolean(newCourse.featured),
       isOnline: newCourse.isOnline !== undefined ? Boolean(newCourse.isOnline) : true,
       translations: newCourse.translations || {

@@ -3197,6 +3197,15 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $price = trim($input['price'] ?? '');
     $featured = !empty($input['featured']) ? 1 : 0;
     $is_online = isset($input['isOnline']) ? ($input['isOnline'] ? 1 : 0) : (isset($input['is_online']) ? ($input['is_online'] ? 1 : 0) : 1);
+    $image = trim($input['image'] ?? ($input['coverImage'] ?? ($input['cover_image'] ?? '')));
+
+    // Auto-save base64 image permanently into MySQL mdx_media if uploaded
+    if (!empty($image) && strpos($image, 'data:image/') === 0) {
+        $savedMediaUrl = saveBase64Image($image, 'course_cover_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $id), $pdo);
+        if (!empty($savedMediaUrl)) {
+            $image = $savedMediaUrl;
+        }
+    }
 
     $translations = $input['translations'] ?? [];
     $translations_json = is_array($translations) ? json_encode($translations, JSON_UNESCAPED_UNICODE) : (string)$translations;
@@ -3214,14 +3223,15 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
+        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS image VARCHAR(255) DEFAULT NULL");
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS deadline VARCHAR(100) DEFAULT NULL");
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS max_participants INT DEFAULT 30");
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS initial_participants INT DEFAULT 0");
     } catch (PDOException $e) {}
 
     $stmt = $pdo->prepare("
-        INSERT INTO mdx_courses (id, category, badge, badge_class, duration, deadline, max_participants, initial_participants, title, description, instructor, instructor_role, status, occupancy, price, featured, is_online, translations_json, modules_json, tags_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO mdx_courses (id, category, badge, badge_class, duration, deadline, max_participants, initial_participants, title, description, instructor, instructor_role, status, occupancy, price, featured, is_online, image, translations_json, modules_json, tags_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
             category = VALUES(category),
             badge = VALUES(badge),
@@ -3239,6 +3249,7 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             price = VALUES(price),
             featured = VALUES(featured),
             is_online = VALUES(is_online),
+            image = VALUES(image),
             translations_json = VALUES(translations_json),
             modules_json = VALUES(modules_json),
             tags_json = VALUES(tags_json)
@@ -3246,7 +3257,7 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->execute([
         $id, $category, $badge, $badge_class, $duration, $deadline, $max_participants, $initial_participants, $title, $description,
         $instructor, $instructor_role, $status, $occupancy, $price, $featured,
-        $is_online, $translations_json, $modules_json, $tags_json
+        $is_online, $image, $translations_json, $modules_json, $tags_json
     ]);
 
     echo json_encode(['status' => 'success', 'message' => 'Kurs məlumatları bazada saxlanıldı', 'id' => $id], JSON_UNESCAPED_UNICODE);

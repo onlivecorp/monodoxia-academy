@@ -196,6 +196,19 @@ export default function AcademyPage() {
                     {/* Top Gold Gradient Stripe on Featured or Hover */}
                     <div className={`h-1.5 w-full bg-gradient-to-r from-[#c5a059] via-[#e5c57d] to-[#775a19] ${c.featured ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity duration-300`} />
 
+                    {/* Course Cover Image (if available) */}
+                    {c.image && (
+                      <div className="relative w-full h-48 sm:h-56 overflow-hidden bg-slate-100">
+                        <img
+                          src={c.image}
+                          alt={courseTitle}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          onError={(e) => { e.target.parentElement.style.display = 'none'; }}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+                      </div>
+                    )}
+
                     <div className="p-7 sm:p-9">
                       {/* Top Badges & Duration */}
                       <div className="flex items-center justify-between gap-3 mb-5">
