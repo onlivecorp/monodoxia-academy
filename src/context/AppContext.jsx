@@ -2978,7 +2978,11 @@ export function AppProvider({ children }) {
     return true;
   };
 
-  const addTopic = async (title, content, badge = "İcma Müzakirəsi", author = null, translations = {}, extraData = {}) => {
+  const addTopic = async (title, content, badge = "Bloq Məqaləsi", author = null, translations = {}, extraData = {}) => {
+    if (!canPostBlog(currentUser)) {
+      showToast('Yalnız Super Admin, Moderator və Məzmun Redaktorları bloqda post paylaşa bilər.', 'warning');
+      return { success: false, error: 'İcazə yoxdur' };
+    }
     const rawSnippet = content ? content.replace(/<[^>]*>?/gm, '').slice(0, 180) : '';
     const newT = {
       id: 'topic-' + Date.now(),
@@ -3322,11 +3326,16 @@ export function AppProvider({ children }) {
     return { success: true, application: newApp };
   };
 
-  const submitTopicApplication = (title, content, badge = "İcma Müzakirəsi", extraData = {}) => {
+  const submitTopicApplication = (title, content, badge = "Bloq Məqaləsi", extraData = {}) => {
     if (!currentUser) {
       setAuthModalTab('login');
       setAuthModalOpen(true);
-      showToast('Mövzu başlatmaq üçün daxil olun', 'warning');
+      showToast('Bloqda məqalə paylaşmaq üçün daxil olun', 'warning');
+      return null;
+    }
+
+    if (!canPostBlog(currentUser)) {
+      showToast('Yalnız Super Admin, Moderator və Məzmun Redaktorları bloqda yazı paylaşa bilər.', 'warning');
       return null;
     }
 
@@ -3935,6 +3944,16 @@ export function AppProvider({ children }) {
       'maintenance.view', 'content.view', 'database.view', 'settings.view'
     ];
     return adminViewPerms.some(vp => perms.includes(vp));
+  };
+
+  const canPostBlog = (user = currentUser) => {
+    if (!user) return false;
+    const role = (user.role || '').toLowerCase().trim();
+    // Super Admin / Admin, Moderator, and Məzmun Redaktoru (Editor / Content Editor)
+    if (role === 'admin' || role === 'super admin') return true;
+    if (role === 'moderator') return true;
+    if (role === 'məzmun redaktoru' || role === 'mezmun redaktoru' || role === 'editor' || role === 'content editor') return true;
+    return false;
   };
 
   const addRole = (newRole) => {
@@ -5218,6 +5237,7 @@ export function AppProvider({ children }) {
       getUserEffectivePermissions,
       hasPermission,
       canAccessAdmin,
+      canPostBlog,
       addRole,
       updateRole,
       deleteRole,

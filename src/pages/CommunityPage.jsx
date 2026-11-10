@@ -15,7 +15,9 @@ export default function CommunityPage() {
     isTopicLiked,
     currentUser,
     setAuthModalOpen,
-    categoriesList = []
+    categoriesList = [],
+    canPostBlog,
+    showToast
   } = useApp();
 
   const community = homeContent?.community || {};
@@ -87,9 +89,14 @@ export default function CommunityPage() {
   const handleCreateArticle = () => {
     if (!currentUser) {
       setAuthModalOpen(true);
-    } else {
-      setNewTopicModalOpen(true);
+      showToast?.(t('blog_login_required') || 'Bloqda məqalə yazmaq üçün daxil olun.', 'warning');
+      return;
     }
+    if (!canPostBlog(currentUser)) {
+      showToast?.('Yalnız Super Admin, Moderator və Məzmun Redaktorları bloqda post paylaşa bilər.', 'warning');
+      return;
+    }
+    setNewTopicModalOpen(true);
   };
 
   return (

@@ -4,10 +4,10 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import RichTextEditor from '../RichTextEditor';
 
 export default function NewTopicModal() {
-  const { newTopicModalOpen, setNewTopicModalOpen, submitTopicApplication, categoriesList = [], currentUser } = useApp();
+  const { newTopicModalOpen, setNewTopicModalOpen, submitTopicApplication, categoriesList = [], currentUser, canPostBlog } = useApp();
   const { t } = useLanguage();
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('İcma & Bloq');
+  const [category, setCategory] = useState('Bloq Məqaləsi');
   const [coverImage, setCoverImage] = useState('');
   const [readTime, setReadTime] = useState('4 dəqiqə');
   const [content, setContent] = useState('');
@@ -16,6 +16,8 @@ export default function NewTopicModal() {
   const [showPreview, setShowPreview] = useState(false);
 
   if (!newTopicModalOpen) return null;
+
+  const hasBlogPermission = canPostBlog ? canPostBlog(currentUser) : false;
 
   const communityCategories = (categoriesList || []).filter(c => c.type === 'community' || c.type === 'all');
 
@@ -45,6 +47,10 @@ export default function NewTopicModal() {
   };
 
   const handleSubmit = async (submitStatus = 'published') => {
+    if (!hasBlogPermission) {
+      alert('Yalnız Super Admin, Moderator və Məzmun Redaktorları bloqda post paylaşa bilər.');
+      return;
+    }
     if (!title.trim()) {
       alert(t('topic_title_label') || 'Zəhmət olmasa başlıq daxil edin.');
       return;
@@ -64,7 +70,7 @@ export default function NewTopicModal() {
       setTitle('');
       setContent('');
       setCoverImage('');
-      setCategory('İcma & Bloq');
+      setCategory('Bloq Məqaləsi');
       setStatus('published');
       setShowPreview(false);
     } finally {
@@ -120,7 +126,26 @@ export default function NewTopicModal() {
 
         {/* MODAL BODY */}
         <div className="p-6 sm:p-8 overflow-y-auto flex-1 space-y-6 text-[#071326]">
-          {showPreview ? (
+          {!hasBlogPermission ? (
+            <div className="p-8 text-center space-y-4 my-auto">
+              <div className="w-16 h-16 rounded-full bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center mx-auto">
+                <span className="material-symbols-outlined text-[32px]">lock</span>
+              </div>
+              <h4 className="text-lg font-bold text-[#071326]">
+                Yazı Paylaşımı Məhdudlaşdırılıb
+              </h4>
+              <p className="text-sm text-slate-600 max-w-md mx-auto">
+                Bloq bölməsində yalnız <strong>Super Admin</strong>, <strong>Moderator</strong> və <strong>Məzmun Redaktoru</strong> statusuna sahib istifadəçilər post paylaşa bilər.
+              </p>
+              <button
+                type="button"
+                onClick={() => setNewTopicModalOpen(false)}
+                className="px-6 py-2.5 rounded-xl bg-[#071326] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer hover:bg-[#112240] transition-colors"
+              >
+                {t('common_close') || 'Bağla'}
+              </button>
+            </div>
+          ) : showPreview ? (
             /* PREVIEW MODE */
             <div className="space-y-6">
               <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800 flex items-center gap-2">

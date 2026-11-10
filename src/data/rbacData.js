@@ -295,6 +295,7 @@ export const INITIAL_ROLES = [
       'categories.create',
       'categories.edit',
       'community.view',
+      'community.create',
       'community.edit'
     ],
     translations: {

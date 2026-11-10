@@ -17,7 +17,8 @@ export default function Community() {
     setAuthModalTab,
     showToast,
     openApplication,
-    applicationsList
+    applicationsList,
+    canPostBlog
   } = useApp();
   const community = homeContent?.community || {};
 
@@ -29,7 +30,11 @@ export default function Community() {
     if (!currentUser) {
       setAuthModalTab('login');
       setAuthModalOpen(true);
-      showToast('Forumda mövzu açmaq üçün zəhmət olmasa daxil olun və ya qeydiyyatdan keçin.', 'warning');
+      showToast(t('blog_login_required') || 'Bloqda məqalə yazmaq üçün daxil olun.', 'warning');
+      return;
+    }
+    if (!canPostBlog(currentUser)) {
+      showToast('Yalnız Super Admin, Moderator və Məzmun Redaktorları bloqda post paylaşa bilər.', 'warning');
       return;
     }
     setNewTopicModalOpen(true);

@@ -3446,6 +3446,20 @@ if ($action === 'delete_event' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 if ($action === 'save_community_post' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $authUser = getSessionUser($pdo);
     verifyCsrfToken();
+
+    // Bloq / İcma postu paylaşımı üçün icazə yoxlanışı (Super Admin, Moderator, Məzmun Redaktoru)
+    $userRole = strtolower(trim($authUser['role'] ?? ''));
+    $allowedRoles = ['admin', 'super admin', 'moderator', 'məzmun redaktoru', 'mezmun redaktoru', 'editor', 'content editor'];
+    if (!$authUser || !in_array($userRole, $allowedRoles, true)) {
+        http_response_code(403);
+        echo json_encode([
+            'status' => 'forbidden',
+            'error' => 'forbidden',
+            'code' => 403,
+            'message' => 'Yalnız Super Admin, Moderator və Məzmun Redaktorları bloqda post paylaşa bilər (403 Forbidden)'
+        ], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
     $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
     $id = trim($input['id'] ?? ('topic-' . round(microtime(true) * 1000)));
     $title = trim($input['title'] ?? '');
