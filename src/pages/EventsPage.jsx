@@ -43,9 +43,9 @@ export default function EventsPage() {
       {/* Editorial Page Hero */}
       <PageHero
         badge={getLocalized(events, 'badge', currentLang, defaultLang) || t('events_badge') || 'Canlı Təqvim'}
-        title={getLocalized(events, 'title', currentLang, defaultLang) || t('events_title') || 'Yaxınlaşan Tədbirlər və Masterklaslar'}
-        description={getLocalized(events, 'desc', currentLang, defaultLang) || t('events_desc') || 'Canlı interaktiv vebinarlar, psixoloji emalatxanalar və aparıcı mentorlarla açıq müzakirələr.'}
-        breadcrumbs={[{ label: t('nav_events') || 'Tədbirlər' }]}
+        title={getLocalized(events, 'title', currentLang, defaultLang) || t('events_title') || 'Yaxınlaşan Təlimlər və Masterklaslar'}
+        description={getLocalized(events, 'desc', currentLang, defaultLang) || t('events_desc') || 'Canlı interaktiv vebinarlar, psixoloji emalatxanalar və aparıcı mentorlarla açıq təlimlər.'}
+        breadcrumbs={[{ label: t('nav_events') || 'Təlimlər' }]}
         adminCmsBlock="events"
       >
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-8 pt-6 border-t border-[#c5a059]/20">
@@ -84,12 +84,12 @@ export default function EventsPage() {
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <span className="text-xs font-semibold text-[#071326] mr-1 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[17px] text-[#775a19]">filter_list</span>
-                <span>{t('event_type_filter') || 'Tədbir növü:'}</span>
+                <span>{t('event_type_filter') || 'Təlim növü:'}</span>
               </span>
               {[
-                { id: 'all', label: t('event_all') || 'Bütün Tədbirlər' },
+                { id: 'all', label: t('event_all') || 'Bütün Təlimlər' },
                 { id: 'vebinar', label: t('event_webinars') || 'Vebinarlar' },
-                { id: 'oflayn', label: t('event_offline') || 'Oflayn Tədbirlər' },
+                { id: 'oflayn', label: t('event_offline') || 'Oflayn Təlimlər' },
                 { id: 'masterklas', label: t('event_masterclasses') || 'Masterklaslar' }
               ].map(tab => {
                 const isActive = filterType === tab.id;
@@ -111,7 +111,7 @@ export default function EventsPage() {
 
             <div className="flex items-center gap-2 text-xs text-[#64748b] self-end sm:self-center">
               <span className="material-symbols-outlined text-[16px] text-[#775a19]">event_available</span>
-              <span>{t('event_active_count') || 'Aktiv tədbirlər:'} <strong className="text-[#071326] font-semibold text-sm">{filteredEvents.length}</strong></span>
+              <span>{t('event_active_count') || 'Aktiv təlimlər:'} <strong className="text-[#071326] font-semibold text-sm">{filteredEvents.length}</strong></span>
             </div>
           </div>
 
@@ -122,7 +122,7 @@ export default function EventsPage() {
                 <span className="material-symbols-outlined text-3xl">event_busy</span>
               </div>
               <h3 className="font-serif text-xl font-medium text-[#071326] mb-2">
-                {t('event_no_events') || 'Bu kateqoriyada aktiv tədbir tapılmadı'}
+                {t('event_no_events') || 'Bu kateqoriyada aktiv təlim tapılmadı'}
               </h3>
               <p className="text-sm text-[#64748b] mb-6 max-w-sm mx-auto leading-relaxed font-light">
                 {t('event_no_events_desc') || 'Yaxın günlərdə yeni canlı sessiyalar və emalatxanalar elan olunacaqdır.'}
@@ -131,7 +131,7 @@ export default function EventsPage() {
                 onClick={() => setFilterType('all')}
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#071326] to-[#0c2242] text-[#e5c57d] text-xs font-semibold tracking-wider uppercase shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
               >
-                {t('event_show_all') || 'Bütün Tədbirləri Göstər'}
+                {t('event_show_all') || 'Bütün Təlimləri Göstər'}
               </button>
             </div>
           ) : (
@@ -275,7 +275,7 @@ export default function EventsPage() {
                       ) : e.status === 'Tamamlandı' ? (
                         <div className="w-full py-3 px-4 rounded-xl bg-slate-100 text-[#64748b] text-xs font-semibold flex items-center justify-center gap-2">
                           <span className="material-symbols-outlined text-[17px]">event_busy</span>
-                          <span>{t('event_completed') || 'Tədbir Başa Çatıb'}</span>
+                          <span>{t('event_completed') || 'Təlim Başa Çatıb'}</span>
                         </div>
                       ) : e.status === 'Bağlıdır' ? (
                         <div className="w-full py-3 px-4 rounded-xl bg-slate-100 text-[#64748b] text-xs font-semibold flex items-center justify-center gap-2">
@@ -288,7 +288,7 @@ export default function EventsPage() {
                           className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#071326] to-[#0c2242] text-white hover:text-[#e5c57d] text-xs font-semibold tracking-wider uppercase shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer group/btn"
                         >
                           <span className="material-symbols-outlined text-[17px] text-[#e5c57d] group-hover/btn:scale-110 transition-transform">how_to_reg</span>
-                          <span>{t('event_register_cta') || 'Tədbirə Qeydiyyatdan Keç'}</span>
+                          <span>{t('event_register_cta') || 'Təlimə Qeydiyyatdan Keç'}</span>
                         </button>
                       )}
                     </div>
@@ -305,10 +305,10 @@ export default function EventsPage() {
             <div className="relative z-10 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#c5a059]/20 border border-[#c5a059]/40 text-[#e5c57d] text-xs font-semibold tracking-widest uppercase mb-3">
                 <span className="material-symbols-outlined text-[15px]">campaign</span>
-                <span>{getLocalized(events, 'speakerBadge', currentLang, defaultLang) || 'Spikerlik & Əməkdaşlıq'}</span>
+                <span>{getLocalized(events, 'speakerBadge', currentLang, defaultLang) || 'Təlimçi & Əməkdaşlıq'}</span>
               </div>
               <h3 className="font-serif text-2xl sm:text-3xl font-medium text-white mb-2 leading-tight">
-                {getLocalized(events, 'speakerTitle', currentLang, defaultLang) || 'Monodoxia Platformasında Öz Vebinarını və ya Tədbirini Təşkil Et'}
+                {getLocalized(events, 'speakerTitle', currentLang, defaultLang) || 'Monodoxia Platformasında Öz Vebinarını və ya Təlimini Təşkil Et'}
               </h3>
               <p className="text-xs sm:text-sm text-[#cbd5e1] font-light leading-relaxed">
                 {getLocalized(events, 'speakerDesc', currentLang, defaultLang) || 'Psixologiya, nevrobiologiya, kouçinq və fərdi inkişaf sahəsində təcrübənizi 12,000+ nəfərlik auditoriyamızla bölüşmək üçün spiker kimi müraciət edin.'}
@@ -316,7 +316,7 @@ export default function EventsPage() {
             </div>
 
             <button
-              onClick={() => openApplication({ id: 'speaker-app', title: 'Spikerlik və Əməkdaşlıq Müraciəti' }, 'event')}
+              onClick={() => openApplication({ id: 'speaker-app', title: 'Təlimçi və Əməkdaşlıq Müraciəti' }, 'event')}
               className="relative z-10 px-8 py-4 rounded-xl bg-gradient-to-r from-[#c5a059] via-[#e5c57d] to-[#b38f46] text-[#071326] font-semibold text-xs sm:text-sm tracking-wider uppercase shadow-lg shadow-[#c5a059]/20 hover:shadow-xl hover:shadow-[#c5a059]/35 hover:scale-[1.02] active:scale-[0.98] transition-all shrink-0 cursor-pointer"
             >
               {getLocalized(events, 'speakerBtnText', currentLang, defaultLang) || 'Spiker kimi Müraciət Et'}

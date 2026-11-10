@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Monodoxia Academy - Role-Based Access Control (RBAC) System
  * Granular Permissions Taxonomy & Built-in System Roles
  */

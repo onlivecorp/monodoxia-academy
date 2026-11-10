@@ -153,9 +153,9 @@ export default function Events() {
                         </span>
                       )
                     ) : e.status === 'Tamamlandı' ? (
-                      <span className="text-xs text-slate-400 font-semibold">Tədbir Başa Çatıb</span>
+                      <span className="text-xs text-slate-400 font-semibold">{t('event_completed') || 'Təlim Başa Çatıb'}</span>
                     ) : e.status === 'Bağlıdır' ? (
-                      <span className="text-xs text-slate-400 font-semibold">Qeydiyyat Bağlıdır</span>
+                      <span className="text-xs text-slate-400 font-semibold">{t('event_closed') || 'Qeydiyyat Bağlıdır'}</span>
                     ) : (
                       <button
                         onClick={() => openApplication(e, targetType)}

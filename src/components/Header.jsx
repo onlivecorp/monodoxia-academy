@@ -78,7 +78,7 @@ export default function Header() {
     { id: 'akademiya', pageId: 'akademiya', label: 'Akademiya', labelKey: 'nav_academy', type: 'internal', href: '/akademiya', icon: 'school', visible: true, openInNewTab: false, order: 1 },
     { id: 'koucinq', pageId: 'koucinq', label: 'Kouçinq', labelKey: 'nav_coaching', type: 'internal', href: '/koucinq', icon: 'psychology', visible: true, openInNewTab: false, order: 2 },
     { id: 'club', pageId: 'club', label: 'Zənginlər Klubu', labelKey: 'nav_club', type: 'internal', href: '/club', icon: 'diamond', visible: true, openInNewTab: false, order: 3 },
-    { id: 'tedbirler', pageId: 'tedbirler', label: 'Tədbirlər', labelKey: 'nav_events', type: 'internal', href: '/tedbirler', icon: 'event', visible: true, openInNewTab: false, order: 4 },
+    { id: 'tedbirler', pageId: 'tedbirler', label: 'Təlimlər', labelKey: 'nav_events', type: 'internal', href: '/tedbirler', icon: 'event', visible: true, openInNewTab: false, order: 4 },
     { id: 'icma', pageId: 'icma', label: 'Bloq', labelKey: 'nav_community', type: 'internal', href: '/icma', icon: 'auto_stories', visible: true, openInNewTab: false, order: 5 },
     { id: 'haqqimizda', pageId: 'haqqimizda', label: 'Haqqımızda', labelKey: 'nav_about', type: 'internal', href: '/haqqimizda', icon: 'info', visible: true, openInNewTab: false, order: 6 },
     { id: 'elaqe', pageId: 'elaqe', label: 'Əlaqə', labelKey: 'nav_contact', type: 'internal', href: '/elaqe', icon: 'contact_support', visible: true, openInNewTab: false, order: 7 },
@@ -88,7 +88,7 @@ export default function Header() {
     akademiya: { labelKey: 'nav_academy', pageId: 'akademiya', href: '/akademiya', icon: 'school', translations: { az: 'Akademiya', en: 'Academy', tr: 'Akademi', ru: 'Академия' } },
     koucinq: { labelKey: 'nav_coaching', pageId: 'koucinq', href: '/koucinq', icon: 'psychology', translations: { az: 'Kouçinq', en: 'Coaching', tr: 'Koçluk', ru: 'Коучинг' } },
     club: { labelKey: 'nav_club', pageId: 'club', href: '/club', icon: 'diamond', translations: { az: 'Zənginlər Klubu', en: 'Wealth Club', tr: 'Zenginler Kulübü', ru: 'Клуб Богатых' } },
-    tedbirler: { labelKey: 'nav_events', pageId: 'tedbirler', href: '/tedbirler', icon: 'event', translations: { az: 'Tədbirlər', en: 'Events', tr: 'Etkinlikler', ru: 'Мероприятия' } },
+    tedbirler: { labelKey: 'nav_events', pageId: 'tedbirler', href: '/tedbirler', icon: 'event', translations: { az: 'Təlimlər', en: 'Events', tr: 'Etkinlikler', ru: 'Мероприятия' } },
     icma: { labelKey: 'nav_community', pageId: 'icma', href: '/icma', icon: 'auto_stories', translations: { az: 'Bloq', en: 'Blog', tr: 'Blog', ru: 'Блог' } },
     haqqimizda: { labelKey: 'nav_about', pageId: 'haqqimizda', href: '/haqqimizda', icon: 'info', translations: { az: 'Haqqımızda', en: 'About Us', tr: 'Hakkımızda', ru: 'О нас' } },
     elaqe: { labelKey: 'nav_contact', pageId: 'elaqe', href: '/elaqe', icon: 'contact_support', translations: { az: 'Əlaqə', en: 'Contact', tr: 'İletişim', ru: 'Контакты' } }
