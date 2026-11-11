@@ -863,14 +863,37 @@ export function AppProvider({ children }) {
   const [topicDetailModalOpen, setTopicDetailModalOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [selectedCoach, setSelectedCoach] = useState(null);
-  const [userLikedTopics, setUserLikedTopics] = useState(() => {
+  // DATA-04: monodoxia_user_liked_topics miqrasiyası (mövcud liked topic-ləri t.likedBy-a köçürür)
+  useEffect(() => {
     try {
       const saved = localStorage.getItem('monodoxia_user_liked_topics');
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
+      if (saved) {
+        const legacyLikes = JSON.parse(saved);
+        if (Array.isArray(legacyLikes) && legacyLikes.length > 0) {
+          const userId = currentUser?.id || 'guest';
+          setCommunityTopics(prev => {
+            let changed = false;
+            const updated = prev.map(t => {
+              if (legacyLikes.includes(t.id)) {
+                const likedBy = Array.isArray(t.likedBy) ? [...t.likedBy] : [];
+                if (!likedBy.includes(userId)) {
+                  likedBy.push(userId);
+                  changed = true;
+                  return { ...t, likedBy };
+                }
+              }
+              return t;
+            });
+            if (changed) {
+              safeSetLocalStorage('monodoxia_admin_topics', updated);
+              return updated;
+            }
+            return prev;
+          });
+        }
+      }
+    } catch (e) {}
+  }, [currentUser?.id]);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [adminModalTab, setAdminModalTab] = useState('overview');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -2830,65 +2853,60 @@ export function AppProvider({ children }) {
     showToast(bookingIds.length > 1 ? `${bookingIds.length} rezervasiya birdəfəlik silindi.` : 'Rezervasiya birdəfəlik silindi.', 'info');
   };
 
-  // Community Topic Details, Likes & Comments
+  // Community Topic Details, Likes & Comments (DATA-04: topic.likedBy əsaslı tək mənbə)
   const isTopicLiked = (topicId) => {
     if (!topicId) return false;
     const userId = currentUser?.id || 'guest';
     const found = communityTopics.find(t => t.id === topicId);
-    if (found && Array.isArray(found.likedBy)) {
+    if (!found) return false;
+    if (Array.isArray(found.likedBy)) {
       if (currentUser?.id && found.likedBy.includes(currentUser.id)) return true;
       if (found.likedBy.includes(userId)) return true;
     }
-    return userLikedTopics.includes(topicId);
+    return false;
   };
 
-  const likeTopic = (topicId) => {
+  const likeTopic = async (topicId) => {
     if (!topicId) return;
     const userId = currentUser?.id || 'guest';
     const alreadyLiked = isTopicLiked(topicId);
 
-    setCommunityTopics(prev => {
-      const next = prev.map(t => {
-        if (t.id === topicId) {
-          const likedBy = Array.isArray(t.likedBy) ? [...t.likedBy] : [];
-          const curLikes = typeof t.likes === 'number' ? t.likes : 0;
-          if (alreadyLiked) {
-            const newLikes = Math.max(0, curLikes - 1);
-            return {
-              ...t,
-              likes: newLikes,
-              likedBy: likedBy.filter(uid => uid !== userId && uid !== currentUser?.id)
-            };
-          } else {
-            const newLikes = curLikes + 1;
-            if (!likedBy.includes(userId)) likedBy.push(userId);
-            return {
-              ...t,
-              likes: newLikes,
-              likedBy
-            };
-          }
+    // DATA-07: Optimistic update üçün əvvəlki vəziyyəti saxlayırıq (Rollback üçün)
+    const prevTopics = communityTopics;
+    const prevSelected = selectedTopic;
+
+    const nextTopics = prevTopics.map(t => {
+      if (t.id === topicId) {
+        const likedBy = Array.isArray(t.likedBy) ? [...t.likedBy] : [];
+        const curLikes = typeof t.likes === 'number' ? t.likes : 0;
+        if (alreadyLiked) {
+          const newLikes = Math.max(0, curLikes - 1);
+          return {
+            ...t,
+            likes: newLikes,
+            likedBy: likedBy.filter(uid => uid !== userId && uid !== currentUser?.id)
+          };
+        } else {
+          const newLikes = curLikes + 1;
+          if (!likedBy.includes(userId)) likedBy.push(userId);
+          return {
+            ...t,
+            likes: newLikes,
+            likedBy
+          };
         }
-        return t;
-      });
-      safeSetLocalStorage('monodoxia_admin_topics', next);
-      return next;
+      }
+      return t;
     });
 
-    setUserLikedTopics(prev => {
-      let next;
-      if (alreadyLiked) {
-        next = prev.filter(id => id !== topicId);
-        showToast('Bəyənmə geri götürüldü', 'info');
-      } else {
-        next = [...prev, topicId];
-        showToast('Bəyənmə qeydə alındı ❤️', 'success');
-      }
-      try {
-        localStorage.setItem('monodoxia_user_liked_topics', JSON.stringify(next));
-      } catch (e) {}
-      return next;
-    });
+    setCommunityTopics(nextTopics);
+    safeSetLocalStorage('monodoxia_admin_topics', nextTopics);
+
+    if (alreadyLiked) {
+      showToast('Bəyənmə geri götürüldü', 'info');
+    } else {
+      showToast('Bəyənmə qeydə alındı ❤️', 'success');
+    }
 
     setSelectedTopic(prev => {
       if (prev && prev.id === topicId) {
@@ -2912,7 +2930,22 @@ export function AppProvider({ children }) {
       return prev;
     });
 
-    apiCall('like_community_post', { id: topicId, unlike: alreadyLiked });
+    // DATA-07: API rollback mexanizmi
+    try {
+      const res = await apiCall('like_community_post', { id: topicId, unlike: alreadyLiked });
+      if (res && res.status !== 'success' && res.error) {
+        // Rollback
+        setCommunityTopics(prevTopics);
+        safeSetLocalStorage('monodoxia_admin_topics', prevTopics);
+        setSelectedTopic(prevSelected);
+        showToast(res.message || 'Bəyənmə serverdə saxlanıla bilmədi', 'warning');
+      }
+    } catch (err) {
+      setCommunityTopics(prevTopics);
+      safeSetLocalStorage('monodoxia_admin_topics', prevTopics);
+      setSelectedTopic(prevSelected);
+      showToast('Şəbəkə xətası: bəyənmə qeydə alınmadı', 'warning');
+    }
   };
 
   const openTopicDetail = (topic) => {
