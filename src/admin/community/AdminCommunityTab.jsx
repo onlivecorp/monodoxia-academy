@@ -4,6 +4,7 @@ import AdminInlineTranslator from '../shared/AdminInlineTranslator';
 import AdminConfirmModal from '../shared/AdminConfirmModal';
 import AdminPopupModal from '../shared/AdminPopupModal';
 import RichTextEditor from '../../components/RichTextEditor';
+import AdminCategoryManagerModal from '../shared/AdminCategoryManagerModal';
 import { uploadAdminImage } from '../services/adminApi';
 
 const ITEMS_PER_PAGE = 8;
@@ -51,7 +52,24 @@ export default function AdminCommunityTab() {
   const [topicToDelete, setTopicToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Blog Category Manager Modal State
+  const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
+  const [categoryModalTarget, setCategoryModalTarget] = useState(null); // null | 'create' | 'edit'
+
   const communityCategories = (categoriesList || []).filter(c => c.type === 'community' || c.type === 'all');
+
+  const categoryOptions = useMemo(() => {
+    const names = communityCategories.map(c => c.name).filter(Boolean);
+    const defaults = [
+      'İcma Müzakirəsi',
+      'Sual-Cavab',
+      'Təcrübə Bölüşümü',
+      'Rəsmi Elan',
+      'Kitab Klubu',
+      '📌 Sabitlənmiş Müzakirə'
+    ];
+    return Array.from(new Set([...names, ...defaults]));
+  }, [communityCategories]);
 
   const filteredTopics = useMemo(() => {
     return communityTopics.filter(t => {
@@ -59,7 +77,7 @@ export default function AdminCommunityTab() {
                           (t.snippet || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                           (t.author || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                           (t.badge || '').toLowerCase().includes(searchTerm.toLowerCase());
-      const matchCat = categoryFilter === 'all' || t.badge === categoryFilter;
+      const matchCat = categoryFilter === 'all' || t.badge === categoryFilter || t.category === categoryFilter;
       return matchSearch && matchCat;
     });
   }, [communityTopics, searchTerm, categoryFilter]);
@@ -163,13 +181,47 @@ export default function AdminCommunityTab() {
         onCancel={() => !isDeleting && setTopicToDelete(null)}
       />
 
+      {/* Blog Categories Manager Modal */}
+      <AdminCategoryManagerModal
+        isOpen={categoriesModalOpen}
+        onClose={() => {
+          setCategoriesModalOpen(false);
+          setCategoryModalTarget(null);
+        }}
+        onSelectCategory={categoryModalTarget ? (selectedName) => {
+          if (categoryModalTarget === 'create') {
+            setNewTopicCategory(selectedName);
+          } else if (categoryModalTarget === 'edit' && editingTopic) {
+            setEditingTopic(prev => prev ? { ...prev, badge: selectedName, category: selectedName } : prev);
+          }
+        } : undefined}
+        entityType="community"
+        selectValueField="name"
+        title="Bloq & Məqalə Kateqoriyaları"
+        createTitle="Yeni Bloq Kateqoriyası Yarat"
+        itemLabel="məqalə"
+        defaultIcon="article"
+      />
+
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h4 className="admin-section-title">Bloq & Məqalələrin İdarə Edilməsi</h4>
           <p className="admin-section-subtitle">Yeni bloq yazıları və ekspert məqalələri dərc edin, mövcud yazıları redaktə edin və cover şəkilləri təyin edin</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => {
+              setCategoryModalTarget(null);
+              setCategoriesModalOpen(true);
+            }}
+            className="admin-btn-secondary"
+            style={{ fontSize: '11px', padding: '7px 12px' }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '16px', color: '#b45309' }}>category</span>
+            <span>Kateqoriyaları İdarə Et</span>
+          </button>
           <span className="admin-count-badge">Cəmi: {communityTopics.length} məqalə</span>
           <button
             type="button"
@@ -280,23 +332,28 @@ export default function AdminCommunityTab() {
                 />
               </div>
               <div>
-                <label className="admin-label">Bölmə / Kateqoriya</label>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
+                  <label className="admin-label" style={{ marginBottom: 0 }}>Bölmə / Kateqoriya</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoryModalTarget('edit');
+                      setCategoriesModalOpen(true);
+                    }}
+                    style={{ background: 'none', border: 'none', padding: 0, fontSize: '11px', fontWeight: 700, color: '#b45309', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '2px' }}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>add_circle</span>
+                    <span>Yeni / İdarə Et</span>
+                  </button>
+                </div>
                 <select
                   value={editingTopic.badge || editingTopic.category}
                   onChange={(e) => setEditingTopic({ ...editingTopic, badge: e.target.value, category: e.target.value })}
                   className="admin-select"
                 >
-                  {communityCategories.map(cat => (
-                    <option key={cat.key} value={cat.name}>
-                      {cat.name}
-                    </option>
+                  {Array.from(new Set([...categoryOptions, editingTopic.badge, editingTopic.category].filter(Boolean))).map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
                   ))}
-                  <option value="İcma Müzakirəsi">İcma Müzakirəsi</option>
-                  <option value="Sual-Cavab">Sual-Cavab</option>
-                  <option value="Təcrübə Bölüşümü">Təcrübə Bölüşümü</option>
-                  <option value="Rəsmi Elan">Rəsmi Elan</option>
-                  <option value="Kitab Klubu">Kitab Klubu</option>
-                  <option value="📌 Sabitlənmiş Müzakirə">📌 Sabitlənmiş Müzakirə</option>
                 </select>
               </div>
             </div>
@@ -424,20 +481,28 @@ export default function AdminCommunityTab() {
               />
             </div>
             <div>
-              <label className="admin-label">Bölmə / Kateqoriya</label>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
+                <label className="admin-label" style={{ marginBottom: 0 }}>Bölmə / Kateqoriya</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryModalTarget('create');
+                    setCategoriesModalOpen(true);
+                  }}
+                  style={{ background: 'none', border: 'none', padding: 0, fontSize: '11px', fontWeight: 700, color: '#b45309', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '2px' }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>add_circle</span>
+                  <span>Yeni / İdarə Et</span>
+                </button>
+              </div>
               <select
                 value={newTopicCategory}
                 onChange={(e) => setNewTopicCategory(e.target.value)}
                 className="admin-select"
               >
-                {communityCategories.map(cat => (
-                  <option key={cat.key} value={cat.name}>
-                    {cat.name}
-                  </option>
+                {Array.from(new Set([...categoryOptions, newTopicCategory].filter(Boolean))).map(opt => (
+                  <option key={opt} value={opt}>{opt}</option>
                 ))}
-                <option value="İcma Müzakirəsi">İcma Müzakirəsi</option>
-                <option value="Sual-Cavab">Sual-Cavab</option>
-                <option value="Təcrübə Bölüşümü">Təcrübə Bölüşümü</option>
               </select>
             </div>
           </div>
@@ -590,8 +655,8 @@ export default function AdminCommunityTab() {
             style={{ width: 'auto', padding: '6px 12px', fontSize: '11px' }}
           >
             <option value="all">Bütün Bölmələr</option>
-            {communityCategories.map(cat => (
-              <option key={cat.key} value={cat.name}>{cat.name}</option>
+            {categoryOptions.map(opt => (
+              <option key={opt} value={opt}>{opt}</option>
             ))}
           </select>
         </div>

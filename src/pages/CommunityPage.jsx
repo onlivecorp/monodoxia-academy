@@ -39,17 +39,22 @@ export default function CommunityPage() {
     return true;
   });
 
-  // Extract all categories
+  // Extract all categories (configured blog categories + active post categories)
+  const configuredCommunityCats = (categoriesList || [])
+    .filter(c => c && (c.type === 'community' || c.type === 'all') && c.name)
+    .map(c => c.name.trim());
+
   const allCategories = Array.from(
-    new Set(
-      visibleTopics.flatMap(t => {
+    new Set([
+      ...configuredCommunityCats,
+      ...visibleTopics.flatMap(t => {
         if (!t) return [];
         const result = [];
         if (t.badge) result.push(t.badge.replace('📌 ', '').replace('🌟 ', '').trim());
         if (t.category && t.category !== 'general') result.push(t.category);
         return result;
       }).filter(Boolean)
-    )
+    ])
   );
 
   const filteredTopics = visibleTopics.filter(t => {
