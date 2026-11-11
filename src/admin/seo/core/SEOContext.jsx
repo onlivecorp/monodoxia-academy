@@ -6,7 +6,7 @@ const SEOContext = createContext(null);
 export function SEOProvider({ children }) {
   const {
     showToast,
-    csrfToken,
+    apiCall,
     currentUser,
     platformSettings,
     refreshAllData,
@@ -22,29 +22,23 @@ export function SEOProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [activeModule, setActiveModule] = useState('meta-manager');
 
-  // Fetch initial SEO data
+  // Fetch initial SEO data via centralized apiCall
   const fetchSeoData = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api.php?action=get_all', { credentials: 'include' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.seo_pages) setSeoPages(data.seo_pages);
-        if (data.seo_redirects) setSeoRedirects(data.seo_redirects);
-      }
-
-      // Fetch robots.txt
-      const rRes = await fetch('/api.php?action=get_robots_txt', { credentials: 'include' });
-      if (rRes.ok) {
-        const rData = await rRes.json();
-        if (rData.content) setRobotsTxt(rData.content);
-      }
+      const [data, rData] = await Promise.all([
+        apiCall('get_all', null, 'GET'),
+        apiCall('get_robots_txt', null, 'GET')
+      ]);
+      if (data?.seo_pages) setSeoPages(data.seo_pages);
+      if (data?.seo_redirects) setSeoRedirects(data.seo_redirects);
+      if (rData?.content) setRobotsTxt(rData.content);
     } catch (err) {
       console.error('Failed to load SEO data', err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiCall]);
 
   useEffect(() => {
     fetchSeoData();
@@ -54,24 +48,14 @@ export function SEOProvider({ children }) {
   const savePageSEO = async (pageData) => {
     try {
       setLoading(true);
-      const res = await fetch('/api.php?action=save_seo_page', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken || ''
-        },
-        credentials: 'include',
-        body: JSON.stringify(pageData)
-      });
-      const result = await res.json();
-      if (result.status === 'success') {
+      const result = await apiCall('save_seo_page', pageData);
+      if (result?.status === 'success') {
         showToast('SEO məlumatları uğurla saxlanıldı!', 'success');
         await fetchSeoData();
         return true;
-      } else {
-        showToast(result.message || 'Xəta baş verdi', 'error');
-        return false;
       }
+      showToast(result?.message || 'Xəta baş verdi', 'error');
+      return false;
     } catch (e) {
       showToast('Bağlantı xətası baş verdi', 'error');
       return false;
@@ -83,17 +67,8 @@ export function SEOProvider({ children }) {
   // Delete Page SEO
   const deletePageSEO = async (pageKey) => {
     try {
-      const res = await fetch('/api.php?action=delete_seo_page', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken || ''
-        },
-        credentials: 'include',
-        body: JSON.stringify({ page_key: pageKey })
-      });
-      const result = await res.json();
-      if (result.status === 'success') {
+      const result = await apiCall('delete_seo_page', { page_key: pageKey });
+      if (result?.status === 'success') {
         showToast('Səhifə SEO qeydi silindi', 'success');
         await fetchSeoData();
         return true;
@@ -108,23 +83,13 @@ export function SEOProvider({ children }) {
   const saveRedirect = async (redirectData) => {
     try {
       setLoading(true);
-      const res = await fetch('/api.php?action=save_seo_redirect', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken || ''
-        },
-        credentials: 'include',
-        body: JSON.stringify(redirectData)
-      });
-      const result = await res.json();
-      if (result.status === 'success') {
+      const result = await apiCall('save_seo_redirect', redirectData);
+      if (result?.status === 'success') {
         showToast('Yönləndirmə (Redirect) yadda saxlandı', 'success');
         await fetchSeoData();
         return true;
-      } else {
-        showToast(result.message || 'Xəta baş verdi', 'error');
       }
+      showToast(result?.message || 'Xəta baş verdi', 'error');
     } catch (e) {
       showToast('Xəta baş verdi', 'error');
     } finally {
@@ -136,17 +101,8 @@ export function SEOProvider({ children }) {
   // Delete Redirect
   const deleteRedirect = async (id) => {
     try {
-      const res = await fetch('/api.php?action=delete_seo_redirect', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken || ''
-        },
-        credentials: 'include',
-        body: JSON.stringify({ id })
-      });
-      const result = await res.json();
-      if (result.status === 'success') {
+      const result = await apiCall('delete_seo_redirect', { id });
+      if (result?.status === 'success') {
         showToast('Yönləndirmə silindi', 'success');
         await fetchSeoData();
         return true;
@@ -161,23 +117,13 @@ export function SEOProvider({ children }) {
   const saveRobotsTxtContent = async (content) => {
     try {
       setLoading(true);
-      const res = await fetch('/api.php?action=save_robots_txt', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken || ''
-        },
-        credentials: 'include',
-        body: JSON.stringify({ content })
-      });
-      const result = await res.json();
-      if (result.status === 'success') {
+      const result = await apiCall('save_robots_txt', { content });
+      if (result?.status === 'success') {
         setRobotsTxt(content);
         showToast('robots.txt uğurla yeniləndi!', 'success');
         return true;
-      } else {
-        showToast(result.message || 'Xəta baş verdi', 'error');
       }
+      showToast(result?.message || 'Xəta baş verdi', 'error');
     } catch (e) {
       showToast('Xəta baş verdi', 'error');
     } finally {
@@ -190,21 +136,12 @@ export function SEOProvider({ children }) {
   const generateSitemap = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api.php?action=generate_sitemap', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken || ''
-        },
-        credentials: 'include'
-      });
-      const result = await res.json();
-      if (result.status === 'success') {
+      const result = await apiCall('generate_sitemap', {});
+      if (result?.status === 'success') {
         showToast(`Sitemap yeniləndi! ${result.url_count} URL əlavə olundu.`, 'success');
         return result;
-      } else {
-        showToast(result.message || 'Sitemap yaradıla bilmədi', 'error');
       }
+      showToast(result?.message || 'Sitemap yaradıla bilmədi', 'error');
     } catch (e) {
       showToast('Xəta baş verdi', 'error');
     } finally {

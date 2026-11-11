@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../../../context/AppContext';
 
 export default function AnalyticsModule() {
-  const { platformSettings, showToast, csrfToken, refreshAllData } = useApp();
+  const { platformSettings, showToast, apiCall, refreshAllData } = useApp();
 
   const [settings, setSettings] = useState({
     gsc_verification_code: '',
@@ -29,21 +29,12 @@ export default function AnalyticsModule() {
     e.preventDefault();
     try {
       setLoading(true);
-      const res = await fetch('/api.php?action=save_settings', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken || ''
-        },
-        credentials: 'include',
-        body: JSON.stringify(settings)
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
+      const data = await apiCall('save_settings', settings);
+      if (data?.status === 'success') {
         showToast('Analitika və Doğrulama kodları uğurla saxlanıldı!', 'success');
         if (refreshAllData) refreshAllData();
       } else {
-        showToast(data.message || 'Xəta baş verdi', 'error');
+        showToast(data?.message || 'Xəta baş verdi', 'error');
       }
     } catch (e) {
       showToast('Bağlantı xətası baş verdi', 'error');

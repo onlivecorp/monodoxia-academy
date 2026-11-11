@@ -1,0 +1,2846 @@
+﻿import React, { useState, useEffect, useContext, createContext, Suspense } from 'react';
+import { useApp } from '../../context/AppContext';
+import { useLanguage } from '../../i18n/LanguageContext';
+import AdminConfirmModal from '../shared/AdminConfirmModal';
+import { getHeroMediaStyles, getAboutMediaStyles, parseVideoUrl } from '../../utils/heroMediaHelper';
+import { INITIAL_HOME_CONTENT, AREAS } from '../../data/mockData';
+import { lazyRetry } from '../../utils/lazyRetry';
+import AdminLoadingSpinner from '../shared/AdminLoadingSpinner';
+import AdminInlineTranslator from '../shared/AdminInlineTranslator';
+import { AdminFieldContext } from '../shared/AdminFieldContext';
+import Field from '../shared/AdminField';
+import ImageField from '../shared/AdminImageField';
+
+const AdminNavigationTab = lazyRetry(() => import('../navigation/AdminNavigationTab'));
+const CmsHeroSection = lazyRetry(() => import('./sections/CmsHeroSection'));
+const CmsAboutSection = lazyRetry(() => import('./sections/CmsAboutSection'));
+
+
+export default function AdminCmsTab() {
+  const {
+    homeContent = {},
+    updateHomeBlock,
+    clubTiersList = [],
+    updateClubTier,
+    pillarsList = [],
+    addPillar,
+    updatePillar,
+    deletePillar,
+    updateAllPillars,
+    areasList = [],
+    addArea,
+    updateArea,
+    deleteArea,
+    updateAllAreas,
+    testimonialsList = [],
+    addTestimonial,
+    updateTestimonial,
+    deleteTestimonial,
+    faqsList = [],
+    addFaq,
+    updateFaq,
+    deleteFaq,
+    coachesList = [],
+    addCoach,
+    updateCoach,
+    deleteCoach,
+    usersList = [],
+    eventsList = [],
+    addEvent,
+    updateEvent,
+    deleteEvent,
+    updatePlatformSettings,
+    showToast,
+    navigateTo,
+    setAdminModalOpen
+  } = useApp();
+
+  const { supportedLangs = [] } = useLanguage();
+
+  const cmsBlocks = [
+    { id: 'navbar', label: 'Loqo & Naviqasiya' },
+    { id: 'hero', label: 'Ana Səhifə — Hero Bölməsi' },
+    { id: 'academy', label: '📄 Akademiya Səhifəsi' },
+    { id: 'coaches', label: '📄 Kouçinq Səhifəsi & Mentorlar' },
+    { id: 'club', label: '📄 Zənginlər Klubu Səhifəsi' },
+    { id: 'events', label: '📄 Tədbirlər Səhifəsi' },
+    { id: 'community', label: '📄 İcma Səhifəsi' },
+    { id: 'about', label: '📄 Haqqımızda (Məram & Sol Media)' },
+    { id: 'areas', label: '📄 Haqqımızda & Ana Səhifə (8 Sahə Modulları)' },
+    { id: 'testimonials', label: 'Rəylər' },
+    { id: 'faq', label: 'Tez-tez soruşulan suallar' },
+    { id: 'newsletter', label: 'Bülletenə abunəlik' },
+    { id: 'footer', label: 'Footer & Loqo' },
+  ];
+
+  const langs = (supportedLangs && supportedLangs.length > 0) ? supportedLangs : [
+    { code: 'az', name: 'Azərbaycan', flag: '🇦🇿' },
+    { code: 'en', name: 'English', flag: '🇬🇧' },
+    { code: 'tr', name: 'Türkçe', flag: '🇹🇷' },
+    { code: 'ru', name: 'Русский', flag: '🇷🇺' }
+  ];
+
+  const [cmsBlock, setCmsBlock] = useState('navbar');
+  const [cmsLang, setCmsLang] = useState('az');
+  const [cmsShowAllLangs, setCmsShowAllLangs] = useState(false);
+
+  const defaultClubData = {
+    badge: "QAPALI İCMA ÜZVLÜYÜ",
+    title: "Zənginlər Klubu — Həmfikirlərin Seçilmiş Məkanı",
+    desc: "Davamlı inkişaf fərdi bir hadisə deyil, doğru mühitin bəhrəsidir. Zənginlər Klubu — dərin suallar verən, səthilikdən uzaq, bir-birinin təkamülünə töhfə verən seçkin şəxslərin qapalı ekosistemidir.",
+    perks: [
+      "Həftəlik canlı mentorluq və mastermind sessiyaları: Təcrübəli mentorlarla birbaşa dialoq.",
+      "Özəl meditasiya və təcrübə arxivi: 100+ saatlıq audio və video bələdçilər.",
+      "Qapalı intellektual icma müzakirələri: Konfidensial təhlükəsiz platforma.",
+      "Oflayn tədbirlərə və retreat-lərə VIP giriş: Qapalı illik düşərgələr."
+    ],
+    ctaBtnText: "Kluba qoşul",
+    ctaBtnLink: "",
+    ctaBtnActiveText: "Üzv Statusunuz Aktivdir",
+    ctaBtnActiveLink: "",
+    limitedText: "Məhdud sayda yer: Aylıq qəbul",
+    tierBadge: "PREMIUM Üzv",
+    tierTitle: "Premium Üzv",
+    tierSubtitle: "Aylıq və ya illik daxil olma paketi",
+    tierPrice: "95",
+    tierPeriod: "/ aylıq",
+    tierOffer: "İllik ödənişdə 2 ay hədiyyə",
+    tierFeatures: [
+      "Bütün canlı klub tədbirləri və masterklaslar",
+      "Telegram VIP məxfi müzakirə otağı",
+      "Kurslara 25% fərdi endirim",
+      "Aylıq 1 fərdi diaqnostik orientasiya",
+      "Tam 100+ saatlıq meditasiya və video arxivi"
+    ],
+    tierCtaText: "Üzv ol",
+    tierCtaLink: "",
+    tierCtaActiveText: "Aktiv Üzv",
+    tierCtaActiveLink: "",
+    translations: {
+      az: {
+        badge: "QAPALI İCMA ÜZVLÜYÜ",
+        title: "Zənginlər Klubu — Həmfikirlərin Seçilmiş Məkanı",
+        desc: "Davamlı inkişaf fərdi bir hadisə deyil, doğru mühitin bəhrəsidir. Zənginlər Klubu — dərin suallar verən, səthilikdən uzaq, bir-birinin təkamülünə töhfə verən seçkin şəxslərin qapalı ekosistemidir.",
+        perks: [
+          "Həftəlik canlı mentorluq və mastermind sessiyaları: Təcrübəli mentorlarla birbaşa dialoq.",
+          "Özəl meditasiya və təcrübə arxivi: 100+ saatlıq audio və video bələdçilər.",
+          "Qapalı intellektual icma müzakirələri: Konfidensial təhlükəsiz platforma.",
+          "Oflayn tədbirlərə və retreat-lərə VIP giriş: Qapalı illik düşərgələr."
+        ],
+        ctaBtnText: "Kluba qoşul",
+        ctaBtnLink: "",
+        ctaBtnActiveText: "Üzv Statusunuz Aktivdir",
+        ctaBtnActiveLink: "",
+        limitedText: "Məhdud sayda yer: Aylıq qəbul",
+        tierBadge: "PREMIUM Üzv",
+        tierTitle: "Premium Üzv",
+        tierSubtitle: "Aylıq və ya illik daxil olma paketi",
+        tierPrice: "95",
+        tierPeriod: "/ aylıq",
+        tierOffer: "İllik ödənişdə 2 ay hədiyyə",
+        tierFeatures: [
+          "Bütün canlı klub tədbirləri və masterklaslar",
+          "Telegram VIP məxfi müzakirə otağı",
+          "Kurslara 25% fərdi endirim",
+          "Aylıq 1 fərdi diaqnostik orientasiya",
+          "Tam 100+ saatlıq meditasiya və video arxivi"
+        ],
+        tierCtaText: "Üzv ol",
+        tierCtaLink: "",
+        tierCtaActiveText: "Aktiv Üzv",
+        tierCtaActiveLink: ""
+      },
+      en: {
+        badge: "EXCLUSIVE RESIDENCY",
+        title: "Zənginlər Klubu — Sanctuary for Like Minds",
+        desc: "Sustainable development is the fruit of the right ecosystem. Zənginlər Klubu is an exclusive sanctuary for individuals who value intellectual depth and mutual evolution.",
+        perks: [
+          "Weekly live mentoring and mastermind sessions: Direct dialogue with experienced mentors.",
+          "Exclusive meditation and practice archive: 100+ hours of audio and video guides.",
+          "Private intellectual community discussions: Confidential secure platform.",
+          "VIP access to offline events and retreats: Exclusive annual camps."
+        ],
+        ctaBtnText: "Join the Club",
+        ctaBtnLink: "",
+        ctaBtnActiveText: "Resident Status Active",
+        ctaBtnActiveLink: "",
+        limitedText: "Limited availability: Monthly cohorts",
+        tierBadge: "PREMIUM RESIDENT",
+        tierTitle: "Premium Resident",
+        tierSubtitle: "Monthly or annual access plan",
+        tierPrice: "95",
+        tierPeriod: "/ monthly",
+        tierOffer: "2 months free with annual billing",
+        tierFeatures: [
+          "All live club events and masterclasses",
+          "Telegram VIP private discussion group",
+          "25% personal discount on courses",
+          "1 monthly individual diagnostic orientation",
+          "Full 100+ hours meditation and video archive"
+        ],
+        tierCtaText: "BECOME A RESIDENT",
+        tierCtaLink: "",
+        tierCtaActiveText: "Active Resident",
+        tierCtaActiveLink: ""
+      },
+      tr: {
+        badge: "ÖZEL ÜYELİK",
+        title: "Zənginlər Klubu — Ortak Zihinlerin Buluşma Noktası",
+        desc: "Sürdürülebilir gelişim doğru çevrenin eseridir. Zənginlər Klubu, derin sorular soran ve birbirinin gelişimine katkı sağlayan seçkin bireylerin kapalı alanıdır.",
+        perks: [
+          "Haftalık canlı mentorluk ve mastermind oturumları: Deneyimli mentorlarla doğrudan diyalog.",
+          "Özel meditasyon ve pratik arşivi: 100+ saatlik sesli ve görüntülü rehberler.",
+          "Kapalı entelektüel topluluk tartışmaları: Gizli ve güvenli platform.",
+          "Çevrimdışı etkinliklere ve kamplara VIP giriş: Kapalı yıllık kamplar."
+        ],
+        ctaBtnText: "Kulübe Katıl",
+        ctaBtnLink: "",
+        ctaBtnActiveText: "Rezidans Durumunuz Aktif",
+        ctaBtnActiveLink: "",
+        limitedText: "Kontenjan sınırlı: Aylık kabul",
+        tierBadge: "PREMİUM REZİDANS",
+        tierTitle: "Premium Üye",
+        tierSubtitle: "Aylık veya yıllık erişim paketi",
+        tierPrice: "95",
+        tierPeriod: "/ aylık",
+        tierOffer: "Yıllık ödemede 2 ay hediye",
+        tierFeatures: [
+          "Tüm canlı kulüp etkinlikleri ve masterclasslar",
+          "Telegram VIP gizli tartışma odası",
+          "Kurslarda %25 kişisel indirim",
+          "Ayda 1 bireysel diagnostik oryantasyon",
+          "Tam 100+ saatlik meditasyon ve video arşivi"
+        ],
+        tierCtaText: "Üzv ol",
+        tierCtaLink: "",
+        tierCtaActiveText: "Aktif Rezidans",
+        tierCtaActiveLink: ""
+      },
+      ru: {
+        badge: "ЗАКРЫТОЕ ЧЛЕНСТВО",
+        title: "Zənginlər Klubu — Пространство Единомышленников",
+        desc: "Устойчивое развитие — результат правильного окружения. Закрытый клуб для глубоких личностей, ориентированных на рост.",
+        perks: [
+          "Еженедельные живые сессии менторства и мастермайнды: Прямой диалог с опытными наставниками.",
+          "Эксклюзивный архив медитаций и практик: 100+ часов аудио- и видеоматериалов.",
+          "Закрытые интеллектуальные дискуссии сообщества: Конфиденциальная безопасная платформа.",
+          "VIP-доступ к офлайн-мероприятиям и ретритам: Закрытые ежегодные кемпы."
+        ],
+        ctaBtnText: "Вступить в клуб",
+        ctaBtnLink: "",
+        ctaBtnActiveText: "Статус Резидента Активен",
+        ctaBtnActiveLink: "",
+        limitedText: "Ограниченное количество мест: Ежемесячный набор",
+        tierBadge: "ПРЕМИУМ РЕЗИДЕНТ",
+        tierTitle: "Премиум резидент",
+        tierSubtitle: "Ежемесячный или годовой план",
+        tierPrice: "95",
+        tierPeriod: "/ месяц",
+        tierOffer: "При годовой оплате — 2 месяца в подарок",
+        tierFeatures: [
+          "Все живые клубные мероприятия и мастер-классы",
+          "Закрытая VIP группа в Telegram",
+          "Персональная скидка 25% на курсы",
+          "1 индивидуальная диагностическая ориентация в месяц",
+          "Полный архив 100+ часов медитаций и видео"
+        ],
+        tierCtaText: "СТАТЬ РЕЗИДЕНТОМ",
+        tierCtaLink: "",
+        tierCtaActiveText: "Активный Резидент",
+        tierCtaActiveLink: ""
+      }
+    }
+  };
+
+  const mergeClubWithDefaults = (src) => {
+    const raw = src || {};
+    return {
+      ...defaultClubData,
+      ...raw,
+      perks: (Array.isArray(raw.perks) && raw.perks.length > 0) ? raw.perks : defaultClubData.perks,
+      tierFeatures: (Array.isArray(raw.tierFeatures) && raw.tierFeatures.length > 0) ? raw.tierFeatures : defaultClubData.tierFeatures,
+      translations: {
+        az: { ...defaultClubData.translations.az, ...(raw.translations?.az || {}) },
+        en: { ...defaultClubData.translations.en, ...(raw.translations?.en || {}) },
+        tr: { ...defaultClubData.translations.tr, ...(raw.translations?.tr || {}) },
+        ru: { ...defaultClubData.translations.ru, ...(raw.translations?.ru || {}) },
+      }
+    };
+  };
+
+  const defaultAcademyData = INITIAL_HOME_CONTENT?.academy || {
+    badge: "Akademik Tədris",
+    title: "Kurslar və Sertifikasiya Proqramları",
+    desc: "Akademik psixologiya, nevrobiologiya və fərdi inkişaf metodologiyaları əsasında hazırlanmış lisenziyalı proqramlar.",
+    ctaText: "Kurslara Bax",
+    heroBadge1Icon: "verified",
+    heroBadge1Text: "Beynəlxalq QR Sertifikat",
+    heroBadge2Icon: "psychology",
+    heroBadge2Text: "ICF & PhD Mentorlar",
+    heroBadge3Icon: "laptop_chromebook",
+    heroBadge3Text: "Ömürlük Giriş və LMS Arxiv",
+    searchPlaceholder: "Kurs və ya kouç axtar...",
+    defaultCourseStatus: "Qrup qəbulu aktivdir",
+    emptyTitle: "Hal-hazırda aktiv kurs mövcud deyil",
+    emptyDesc: "Yeni proqramlar və qeydiyyat tarixləri tezliklə elan olunacaqdır.",
+    guarantee1Icon: "verified",
+    guarantee1Title: "Rəsmi QR Sertifikat",
+    guarantee1Desc: "İmtahanı uğurla başa vuran məzunlarımıza qlobal səviyyədə onlayn təsdiqlənən rəsmi QR kodlu sertifikat verilir.",
+    guarantee2Icon: "co_present",
+    guarantee2Title: "Fərdi Mentor Əlaqəsi",
+    guarantee2Desc: "Hər bir kurs çərçivəsində tələbələrə ev tapşırıqlarının auditində fərdi mentor rəyi və istiqamətləndirmə təmin edilir.",
+    guarantee3Icon: "all_inclusive",
+    guarantee3Title: "Daimi Material Girişi",
+    guarantee3Desc: "Kursu bitirdikdən sonra da bütün video dərslər, audio meditasiyalar və iş dəftərləri şəxsi kabinetinizdə qalır.",
+    translations: {
+      az: {
+        badge: "Akademik Tədris",
+        title: "Kurslar və Sertifikasiya Proqramları",
+        desc: "Akademik psixologiya, nevrobiologiya və fərdi inkişaf metodologiyaları əsasında hazırlanmış lisenziyalı proqramlar.",
+        ctaText: "Kurslara Bax"
+      }
+    }
+  };
+
+  const mergeAcademyWithDefaults = (src) => {
+    const raw = src || {};
+    return {
+      ...defaultAcademyData,
+      ...raw,
+      translations: {
+        az: { ...(defaultAcademyData.translations?.az || {}), ...(raw.translations?.az || {}) },
+        en: { ...(defaultAcademyData.translations?.en || {}), ...(raw.translations?.en || {}) },
+        tr: { ...(defaultAcademyData.translations?.tr || {}), ...(raw.translations?.tr || {}) },
+        ru: { ...(defaultAcademyData.translations?.ru || {}), ...(raw.translations?.ru || {}) },
+      }
+    };
+  };
+
+  const fallbackCoachesData = {
+    badge: "Ekspert Heyəti",
+    title: "Fərdi Kouçinq və Mentorluq",
+    desc: "Hər biri öz sahəsində akademik dərəcəyə və yüzlərlə saatlıq uğurlu klinik və fərdi kouçinq təcrübəsinə malik mütəxəssislər.",
+    heroBadge1Icon: "verified_user",
+    heroBadge1Text: "ICF Etik Məcəlləsi",
+    heroBadge2Icon: "lock",
+    heroBadge2Text: "100% Tam Konfidensiallıq",
+    heroBadge3Icon: "videocam",
+    heroBadge3Text: "Təhlükəsiz Onlayn Otaqlar",
+    standardsBadge: "İş Metodologiyası",
+    standardsTitle: "Monodoxia Fərdi Kouçinq Standartları",
+    standardsDesc: "Hər bir fərdlə iş prosesi elmi əsaslı psixoloji çərçivədə və tamamilə fərdiləşdirilmiş addımlarla aparılır.",
+    step1Num: "01",
+    step1Title: "Daxili Diaqnostika",
+    step1Desc: "İlkin görüşdə cari maneələr, emosional bloklar və hədəflər müəyyən edilir.",
+    step2Num: "02",
+    step2Title: "İnkişaf Strategiyası",
+    step2Desc: "Şəxsin xarakterinə və həyat ritminə uyğun fərdi transformasiya xəritəsi cızılır.",
+    step3Num: "03",
+    step3Title: "Müntəzəm Seanslar",
+    step3Desc: "Həftəlik və ya 2 həftədən bir keçirilən 60 dəqiqəlik dərin fərdi sessiyalar.",
+    step4Num: "04",
+    step4Title: "Davamlı Monitorinq",
+    step4Desc: "Seanslar arası praktiki tapşırıqlar, fərdi rəy və davamlı inkişafın təhlili.",
+    quote: "Monodoxia mənim üçün sadəcə kurs olmadı. İllərdir daşıdığım daxili narahatlığı kökündən anlamağıma və özümlə barışmağıma imkan verdi.",
+    quoteAuthor: "Aysel Məcidova",
+    quoteRole: "Memar & Şəxsi İnkişaf Məzunu",
+    translations: {
+      az: {
+        badge: "Ekspert Heyəti",
+        title: "Fərdi Kouçinq və Mentorluq",
+        desc: "Hər biri öz sahəsində akademik dərəcəyə və yüzlərlə saatlıq uğurlu klinik və fərdi kouçinq təcrübəsinə malik mütəxəssislər.",
+        heroBadge1Text: "ICF Etik Məcəlləsi",
+        heroBadge2Text: "100% Tam Konfidensiallıq",
+        heroBadge3Text: "Təhlükəsiz Onlayn Otaqlar",
+        standardsBadge: "İş Metodologiyası",
+        standardsTitle: "Monodoxia Fərdi Kouçinq Standartları",
+        standardsDesc: "Hər bir fərdlə iş prosesi elmi əsaslı psixoloji çərçivədə və tamamilə fərdiləşdirilmiş addımlarla aparılır.",
+        step1Title: "Daxili Diaqnostika",
+        step1Desc: "İlkin görüşdə cari maneələr, emosional bloklar və hədəflər müəyyən edilir.",
+        step2Title: "İnkişaf Strategiyası",
+        step2Desc: "Şəxsin xarakterinə və həyat ritminə uyğun fərdi transformasiya xəritəsi cızılır.",
+        step3Title: "Müntəzəm Seanslar",
+        step3Desc: "Həftəlik və ya 2 həftədən bir keçirilən 60 dəqiqəlik dərin fərdi sessiyalar.",
+        step4Title: "Davamlı Monitorinq",
+        step4Desc: "Seanslar arası praktiki tapşırıqlar, fərdi rəy və davamlı inkişafın təhlili.",
+        quote: "Monodoxia mənim üçün sadəcə kurs olmadı. İllərdir daşıdığım daxili narahatlığı kökündən anlamağıma və özümlə barışmağıma imkan verdi.",
+        quoteRole: "Memar & Şəxsi İnkişaf Məzunu"
+      },
+      en: {
+        badge: "Expert Team",
+        title: "Personal Coaching & Mentorship",
+        desc: "Professionals holding academic degrees and hundreds of hours of successful clinical and coaching experience.",
+        heroBadge1Text: "ICF Code of Ethics",
+        heroBadge2Text: "100% Confidentiality",
+        heroBadge3Text: "Encrypted Online Rooms",
+        standardsBadge: "Work Methodology",
+        standardsTitle: "Monodoxia Individual Coaching Standards",
+        standardsDesc: "Every engagement is structured within an evidence-based psychological framework tailored to your rhythm.",
+        step1Title: "Inner Diagnostics",
+        step1Desc: "Initial exploratory session identifying current barriers, emotional blocks, and core aspirations.",
+        step2Title: "Growth Roadmap",
+        step2Desc: "A customized personal transformation roadmap tailored to your personality and lifestyle.",
+        step3Title: "Regular Sessions",
+        step3Desc: "Deep 60-minute 1-on-1 sessions held weekly or bi-weekly.",
+        step4Title: "Continuous Monitoring",
+        step4Desc: "Inter-session practical exercises, feedback, and objective progress tracking.",
+        quote: "Monodoxia wasn't just a course for me. It allowed me to deeply understand the inner anxiety I carried for years and make peace with myself.",
+        quoteRole: "Architect & Personal Growth Graduate"
+      },
+      tr: {
+        badge: "Uzman Kadro",
+        title: "Bireysel Koçluk ve Mentorluk",
+        desc: "Alanında akademik dereceye ve yüzlerce saatlik başarılı klinik ve bireysel koçluk deneyimine sahip uzmanlar.",
+        heroBadge1Text: "ICF Etik İlkeleri",
+        heroBadge2Text: "%100 Tam Gizlilik",
+        heroBadge3Text: "Güvenli Çevrimiçi Odalar",
+        standardsBadge: "İş Metodolojisi",
+        standardsTitle: "Monodoxia Bireysel Koçluk Standartları",
+        standardsDesc: "Bireyle çalışma süreci bilimsel temelli psikolojik çerçevede ve kişiselleştirilmiş adımlarla yürütülür.",
+        step1Title: "İç Teşhis",
+        step1Desc: "İlk görüşmede mevcut engeller, duygusal bloklar ve hedefler belirlenir.",
+        step2Title: "Gelişim Stratejisi",
+        step2Desc: "Kişinin karakterine ve yaşam ritmine uygun bireysel dönüşüm haritası çizilir.",
+        step3Title: "Düzenli Seanslar",
+        step3Desc: "Haftalık veya iki haftada bir gerçekleştirilen 60 dakikalık derin bireysel seanslar.",
+        step4Title: "Sürekli İzleme",
+        step4Desc: "Seanslar arası pratik alıştırmalar, bireysel geri bildirim ve sürekli gelişimin analizi.",
+        quote: "Monodoxia benim için sadece bir kurs olmadı. Yıllardır taşıdığım içsel huzursuzluğu derinden anlamama ve kendimle barışmama olanak tanıdı.",
+        quoteRole: "Mimar & Kişisel Gelişim Mezunu"
+      },
+      ru: {
+        badge: "Экспертная Команда",
+        title: "Индивидуальный Коучинг и Менторство",
+        desc: "Специалисты с академической степенью и сотнями часов успешной клинической и коучинговой практики.",
+        heroBadge1Text: "Этический кодекс ICF",
+        heroBadge2Text: "100% Полная Конфиденциальность",
+        heroBadge3Text: "Безопасные Онлайн-комнаты",
+        standardsBadge: "Методология Работы",
+        standardsTitle: "Стандарты Индивидуального Коучинга Monodoxia",
+        standardsDesc: "Процесс строится на научно обоснованной психологической базе и индивидуально подобранных этапах.",
+        step1Title: "Внутренняя Диагностика",
+        step1Desc: "На первой встрече выявляются текущие барьеры, эмоциональные блоки и цели.",
+        step2Title: "Стратегия Развития",
+        step2Desc: "Создается персональная карта трансформации под характер и ритм жизни клиента.",
+        step3Title: "Регулярные Сессии",
+        step3Desc: "Глубокие 60-минутные индивидуальные сессии еженедельно или раз в две недели.",
+        step4Title: "Постоянный Мониторинг",
+        step4Desc: "Практические задания между сессиями, обратная связь и анализ динамики развития.",
+        quote: "Monodoxia стала для меня не просто курсом. Она помогла мне глубоко осознать внутреннее беспокойство, которое я несла годами, и примириться с собой.",
+        quoteRole: "Архитектор и выпускник программы"
+      }
+    }
+  };
+
+  const defaultCoachesData = {
+    ...fallbackCoachesData,
+    ...(INITIAL_HOME_CONTENT?.coaches || {}),
+    standardsBadge: (INITIAL_HOME_CONTENT?.coaches?.standardsBadge) || fallbackCoachesData.standardsBadge,
+    quote: (INITIAL_HOME_CONTENT?.coaches?.quote) || fallbackCoachesData.quote,
+    quoteAuthor: (INITIAL_HOME_CONTENT?.coaches?.quoteAuthor) || fallbackCoachesData.quoteAuthor,
+    quoteRole: (INITIAL_HOME_CONTENT?.coaches?.quoteRole) || fallbackCoachesData.quoteRole,
+    translations: {
+      az: { ...fallbackCoachesData.translations.az, ...(INITIAL_HOME_CONTENT?.coaches?.translations?.az || {}) },
+      en: { ...fallbackCoachesData.translations.en, ...(INITIAL_HOME_CONTENT?.coaches?.translations?.en || {}) },
+      tr: { ...fallbackCoachesData.translations.tr, ...(INITIAL_HOME_CONTENT?.coaches?.translations?.tr || {}) },
+      ru: { ...fallbackCoachesData.translations.ru, ...(INITIAL_HOME_CONTENT?.coaches?.translations?.ru || {}) },
+    }
+  };
+
+  const mergeCoachesWithDefaults = (src) => {
+    const raw = src || {};
+    return {
+      ...defaultCoachesData,
+      ...raw,
+      standardsBadge: raw.standardsBadge !== undefined && raw.standardsBadge !== null ? raw.standardsBadge : defaultCoachesData.standardsBadge,
+      standardsTitle: raw.standardsTitle !== undefined && raw.standardsTitle !== null ? raw.standardsTitle : defaultCoachesData.standardsTitle,
+      standardsDesc: raw.standardsDesc !== undefined && raw.standardsDesc !== null ? raw.standardsDesc : defaultCoachesData.standardsDesc,
+      step1Num: raw.step1Num || defaultCoachesData.step1Num,
+      step1Title: raw.step1Title !== undefined && raw.step1Title !== null ? raw.step1Title : defaultCoachesData.step1Title,
+      step1Desc: raw.step1Desc !== undefined && raw.step1Desc !== null ? raw.step1Desc : defaultCoachesData.step1Desc,
+      step2Num: raw.step2Num || defaultCoachesData.step2Num,
+      step2Title: raw.step2Title !== undefined && raw.step2Title !== null ? raw.step2Title : defaultCoachesData.step2Title,
+      step2Desc: raw.step2Desc !== undefined && raw.step2Desc !== null ? raw.step2Desc : defaultCoachesData.step2Desc,
+      step3Num: raw.step3Num || defaultCoachesData.step3Num,
+      step3Title: raw.step3Title !== undefined && raw.step3Title !== null ? raw.step3Title : defaultCoachesData.step3Title,
+      step3Desc: raw.step3Desc !== undefined && raw.step3Desc !== null ? raw.step3Desc : defaultCoachesData.step3Desc,
+      step4Num: raw.step4Num || defaultCoachesData.step4Num,
+      step4Title: raw.step4Title !== undefined && raw.step4Title !== null ? raw.step4Title : defaultCoachesData.step4Title,
+      step4Desc: raw.step4Desc !== undefined && raw.step4Desc !== null ? raw.step4Desc : defaultCoachesData.step4Desc,
+      quote: raw.quote !== undefined && raw.quote !== null ? raw.quote : defaultCoachesData.quote,
+      quoteAuthor: raw.quoteAuthor !== undefined && raw.quoteAuthor !== null ? raw.quoteAuthor : defaultCoachesData.quoteAuthor,
+      quoteRole: raw.quoteRole !== undefined && raw.quoteRole !== null ? raw.quoteRole : defaultCoachesData.quoteRole,
+      translations: {
+        az: { ...(defaultCoachesData.translations?.az || {}), ...(raw.translations?.az || {}) },
+        en: { ...(defaultCoachesData.translations?.en || {}), ...(raw.translations?.en || {}) },
+        tr: { ...(defaultCoachesData.translations?.tr || {}), ...(raw.translations?.tr || {}) },
+        ru: { ...(defaultCoachesData.translations?.ru || {}), ...(raw.translations?.ru || {}) },
+      }
+    };
+  };
+
+  const defaultCommunityData = INITIAL_HOME_CONTENT?.community || {
+    badge: "İntellektual Şəbəkə",
+    title: "Düşüncə və Təcrübə Mübadiləsi",
+    desc: "Akademiyamızın tələbələri və klub Üzvləri üçün gündəlik fəlsəfi dialoq və daxili kəşflər sahəsi.",
+    bullets: [
+      "Konfidensiallıq və qarşılıqlı hörmət etikası",
+      "Hər həftə yeni fəlsəfi və psixoloji mövzu müzakirəsi"
+    ],
+    newTopicBtnText: "Yeni Mövzu Başlat",
+    heroBadge1Icon: "shield",
+    heroBadge1Text: "Konfidensiallıq və Qarşılıqlı Hörmət",
+    heroBadge2Icon: "psychology",
+    heroBadge2Text: "Moderasiya Olunan Dərin Dialoq",
+    heroBadge3Icon: "forum",
+    heroBadge3Text: "Aktiv Müzakirələr",
+    rulesIcon: "shield",
+    rulesTitle: "İcma Etikası və Qaydaları",
+    rule1Title: "Məxfilik prinsipi:",
+    rule1Desc: "Müzakirə olunan şəxsi təcrübələr və etiraflar icmadan kənara çıxarılmır.",
+    rule2Title: "Konstruktiv yanaşma:",
+    rule2Desc: "Qınaq və mühakimə yoxdur; hər fikir təkamül nöqteyi-nəzərindən dinlənilir.",
+    rule3Title: "Səthilikdən uzaq:",
+    rule3Desc: "Siyasi, polemik və ya kommersiya xarakterli paylaşımlar qadağandır.",
+    weeklyBadge: "Həftənin Fəlsəfi Mövzusu",
+    weeklyTitle: "\"Daxili təzyiq qarşısında şüurlu müşahidəçi qalmaq necə mümkündür?\"",
+    weeklyDesc: "Bu həftə mentorlarımızın fasilitasiyası ilə emosional reaktivliyi idarə etməyin nevrobioloji yollarını müzakirə edirik.",
+    weeklyBtnText: "Müzakirəyə Qoşul"
+  };
+
+  const mergeCommunityWithDefaults = (src) => {
+    const raw = src || {};
+    return {
+      ...defaultCommunityData,
+      ...raw,
+      bullets: (Array.isArray(raw.bullets) && raw.bullets.length > 0) ? raw.bullets : defaultCommunityData.bullets,
+      heroBadge1Icon: raw.heroBadge1Icon || defaultCommunityData.heroBadge1Icon,
+      heroBadge1Text: raw.heroBadge1Text !== undefined && raw.heroBadge1Text !== null ? raw.heroBadge1Text : defaultCommunityData.heroBadge1Text,
+      heroBadge2Icon: raw.heroBadge2Icon || defaultCommunityData.heroBadge2Icon,
+      heroBadge2Text: raw.heroBadge2Text !== undefined && raw.heroBadge2Text !== null ? raw.heroBadge2Text : defaultCommunityData.heroBadge2Text,
+      heroBadge3Icon: raw.heroBadge3Icon || defaultCommunityData.heroBadge3Icon,
+      heroBadge3Text: raw.heroBadge3Text !== undefined && raw.heroBadge3Text !== null ? raw.heroBadge3Text : defaultCommunityData.heroBadge3Text,
+      rulesIcon: raw.rulesIcon || defaultCommunityData.rulesIcon,
+      rulesTitle: raw.rulesTitle !== undefined && raw.rulesTitle !== null ? raw.rulesTitle : defaultCommunityData.rulesTitle,
+      rule1Title: raw.rule1Title !== undefined && raw.rule1Title !== null ? raw.rule1Title : defaultCommunityData.rule1Title,
+      rule1Desc: raw.rule1Desc !== undefined && raw.rule1Desc !== null ? raw.rule1Desc : defaultCommunityData.rule1Desc,
+      rule2Title: raw.rule2Title !== undefined && raw.rule2Title !== null ? raw.rule2Title : defaultCommunityData.rule2Title,
+      rule2Desc: raw.rule2Desc !== undefined && raw.rule2Desc !== null ? raw.rule2Desc : defaultCommunityData.rule2Desc,
+      rule3Title: raw.rule3Title !== undefined && raw.rule3Title !== null ? raw.rule3Title : defaultCommunityData.rule3Title,
+      rule3Desc: raw.rule3Desc !== undefined && raw.rule3Desc !== null ? raw.rule3Desc : defaultCommunityData.rule3Desc,
+      weeklyBadge: raw.weeklyBadge !== undefined && raw.weeklyBadge !== null ? raw.weeklyBadge : defaultCommunityData.weeklyBadge,
+      weeklyTitle: raw.weeklyTitle !== undefined && raw.weeklyTitle !== null ? raw.weeklyTitle : defaultCommunityData.weeklyTitle,
+      weeklyDesc: raw.weeklyDesc !== undefined && raw.weeklyDesc !== null ? raw.weeklyDesc : defaultCommunityData.weeklyDesc,
+      weeklyBtnText: raw.weeklyBtnText !== undefined && raw.weeklyBtnText !== null ? raw.weeklyBtnText : defaultCommunityData.weeklyBtnText,
+      translations: {
+        az: { ...(defaultCommunityData.translations?.az || {}), ...(raw.translations?.az || {}) },
+        en: { ...(defaultCommunityData.translations?.en || {}), ...(raw.translations?.en || {}) },
+        tr: { ...(defaultCommunityData.translations?.tr || {}), ...(raw.translations?.tr || {}) },
+        ru: { ...(defaultCommunityData.translations?.ru || {}), ...(raw.translations?.ru || {}) },
+      }
+    };
+  };
+
+  const defaultAboutData = INITIAL_HOME_CONTENT?.about || {
+    badge: "Akademiyanın Məramı",
+    title: "Daxili ahəngdarlıq və şüurlu həyat üçün elmi və mənəvi yanaşma.",
+    desc: "Biz inanırıq ki, əsl inkişaf səthi motivasiya ilə deyil, dərin psixoloji fərqindəlik və daxili mənliyin tədqiqi ilə mümkündür. Monodoxia Academy hər bir fərdin öz gizli potensialını kəşf edərək sabit, harmonik və mənalı bir həyat qurması üçün elmi metodlara əsaslanan bələdçidir.",
+    heroBadge1Icon: "psychology",
+    heroBadge1Text: "Elmi & Psixoloji Əsaslar",
+    heroBadge2Icon: "auto_stories",
+    heroBadge2Text: "Qədim Fəlsəfi Miras",
+    heroBadge3Icon: "verified",
+    heroBadge3Text: "Etik Təhlükəsizlik Zəmanəti",
+    manifestoBadge: "Monodoxia Manifesti",
+    manifestoTitle: "\"İnsan xarici dünyanı fəth etməzdən əvvəl öz daxili krallığını kəşf etməlidir.\"",
+    manifestoDesc: "Müasir dünyada informasiya həddindən artıq çox, fərqindəlik isə azdır. Monodoxia Academy hər kəsin daxilindəki sükutu dinləməsi, emosional və psixoloji bütövlüyünü bərpa etməsi üçün təhlükəsiz bir platformadır.",
+    manifestoTenet1Icon: "verified",
+    manifestoTenet1Text: "Dərin Elmilik",
+    manifestoTenet2Icon: "lock",
+    manifestoTenet2Text: "Mütləq Məxfilik",
+    manifestoTenet3Icon: "workspace_premium",
+    manifestoTenet3Text: "Transformasiya Zəmanəti",
+    manifestoBtn1Text: "Akademiyanı Kəşf Et",
+    manifestoBtn2Text: "Zənginlər Klubuna Qoşul",
+    translations: {
+      az: {
+        badge: "Akademiyanın Məramı",
+        title: "Daxili ahəngdarlıq və şüurlu həyat üçün elmi və mənəvi yanaşma.",
+        desc: "Biz inanırıq ki, əsl inkişaf səthi motivasiya ilə deyil, dərin psixoloji fərqindəlik və daxili mənliyin tədqiqi ilə mümkündür.",
+        heroBadge1Text: "Elmi & Psixoloji Əsaslar",
+        heroBadge2Text: "Qədim Fəlsəfi Miras",
+        heroBadge3Text: "Etik Təhlükəsizlik Zəmanəti",
+        manifestoBadge: "Monodoxia Manifesti",
+        manifestoTitle: "\"İnsan xarici dünyanı fəth etməzdən əvvəl öz daxili krallığını kəşf etməlidir.\"",
+        manifestoDesc: "Müasir dünyada informasiya həddindən artıq çox, fərqindəlik isə azdır.",
+        manifestoTenet1Text: "Dərin Elmilik",
+        manifestoTenet2Text: "Mütləq Məxfilik",
+        manifestoTenet3Text: "Transformasiya Zəmanəti",
+        manifestoBtn1Text: "Akademiyanı Kəşf Et",
+        manifestoBtn2Text: "Zənginlər Klubuna Qoşul"
+      }
+    }
+  };
+
+  const mergeAboutWithDefaults = (src) => {
+    const raw = src || {};
+    return {
+      ...defaultAboutData,
+      ...raw,
+      heroBadge1Icon: raw.heroBadge1Icon || defaultAboutData.heroBadge1Icon,
+      heroBadge1Text: raw.heroBadge1Text !== undefined && raw.heroBadge1Text !== null ? raw.heroBadge1Text : defaultAboutData.heroBadge1Text,
+      heroBadge2Icon: raw.heroBadge2Icon || defaultAboutData.heroBadge2Icon,
+      heroBadge2Text: raw.heroBadge2Text !== undefined && raw.heroBadge2Text !== null ? raw.heroBadge2Text : defaultAboutData.heroBadge2Text,
+      heroBadge3Icon: raw.heroBadge3Icon || defaultAboutData.heroBadge3Icon,
+      heroBadge3Text: raw.heroBadge3Text !== undefined && raw.heroBadge3Text !== null ? raw.heroBadge3Text : defaultAboutData.heroBadge3Text,
+      manifestoBadge: raw.manifestoBadge !== undefined && raw.manifestoBadge !== null ? raw.manifestoBadge : defaultAboutData.manifestoBadge,
+      manifestoTitle: raw.manifestoTitle !== undefined && raw.manifestoTitle !== null ? raw.manifestoTitle : defaultAboutData.manifestoTitle,
+      manifestoDesc: raw.manifestoDesc !== undefined && raw.manifestoDesc !== null ? raw.manifestoDesc : defaultAboutData.manifestoDesc,
+      manifestoTenet1Icon: raw.manifestoTenet1Icon || defaultAboutData.manifestoTenet1Icon,
+      manifestoTenet1Text: raw.manifestoTenet1Text !== undefined && raw.manifestoTenet1Text !== null ? raw.manifestoTenet1Text : defaultAboutData.manifestoTenet1Text,
+      manifestoTenet2Icon: raw.manifestoTenet2Icon || defaultAboutData.manifestoTenet2Icon,
+      manifestoTenet2Text: raw.manifestoTenet2Text !== undefined && raw.manifestoTenet2Text !== null ? raw.manifestoTenet2Text : defaultAboutData.manifestoTenet2Text,
+      manifestoTenet3Icon: raw.manifestoTenet3Icon || defaultAboutData.manifestoTenet3Icon,
+      manifestoTenet3Text: raw.manifestoTenet3Text !== undefined && raw.manifestoTenet3Text !== null ? raw.manifestoTenet3Text : defaultAboutData.manifestoTenet3Text,
+      manifestoBtn1Text: raw.manifestoBtn1Text !== undefined && raw.manifestoBtn1Text !== null ? raw.manifestoBtn1Text : defaultAboutData.manifestoBtn1Text,
+      manifestoBtn2Text: raw.manifestoBtn2Text !== undefined && raw.manifestoBtn2Text !== null ? raw.manifestoBtn2Text : defaultAboutData.manifestoBtn2Text,
+      translations: {
+        az: { ...(defaultAboutData.translations?.az || {}), ...(raw.translations?.az || {}) },
+        en: { ...(defaultAboutData.translations?.en || {}), ...(raw.translations?.en || {}) },
+        tr: { ...(defaultAboutData.translations?.tr || {}), ...(raw.translations?.tr || {}) },
+        ru: { ...(defaultAboutData.translations?.ru || {}), ...(raw.translations?.ru || {}) },
+      }
+    };
+  };
+
+  const defaultNewsletterData = INITIAL_HOME_CONTENT?.newsletter || {
+    badge: "HƏFTƏLİK MÜDRİKLİK",
+    title: "Daxili Sükut və Şüur Bələdçisini Poçtunda Al",
+    desc: "Hər bazar günü Dr. Leyla Əliyeva və kouçlarımızın qələmə aldığı elmi məqalələr, meditasiya audio bələdçiləri və fəlsəfi qeydlər.",
+    placeholder: "E-poçt ünvanınızı daxil edin...",
+    btnText: "Abunə ol",
+    disclaimer: "Heç bir spam yoxdur. İstənilən vaxt abunəlikdən çıxa bilərsiniz.",
+    benefit1Icon: "verified",
+    benefit1Text: "Hər bazar günü",
+    benefit2Icon: "psychology",
+    benefit2Text: "Elmi & fəlsəfi qeydlər",
+    benefit3Icon: "lock",
+    benefit3Text: "Spam yoxdur",
+    translations: {
+      az: {
+        badge: "HƏFTƏLİK MÜDRİKLİK",
+        title: "Daxili Sükut və Şüur Bələdçisini Poçtunda Al",
+        desc: "Hər bazar günü Dr. Leyla Əliyeva və kouçlarımızın qələmə aldığı elmi məqalələr, meditasiya audio bələdçiləri və fəlsəfi qeydlər.",
+        placeholder: "E-poçt ünvanınızı daxil edin...",
+        btnText: "Abunə ol",
+        disclaimer: "Heç bir spam yoxdur. İstənilən vaxt abunəlikdən çıxa bilərsiniz.",
+        benefit1Text: "Hər bazar günü",
+        benefit2Text: "Elmi & fəlsəfi qeydlər",
+        benefit3Text: "Spam yoxdur"
+      }
+    }
+  };
+
+  const mergeNewsletterWithDefaults = (src) => {
+    const raw = src || {};
+    return {
+      ...defaultNewsletterData,
+      ...raw,
+      benefit1Icon: raw.benefit1Icon || defaultNewsletterData.benefit1Icon,
+      benefit1Text: raw.benefit1Text !== undefined && raw.benefit1Text !== null ? raw.benefit1Text : defaultNewsletterData.benefit1Text,
+      benefit2Icon: raw.benefit2Icon || defaultNewsletterData.benefit2Icon,
+      benefit2Text: raw.benefit2Text !== undefined && raw.benefit2Text !== null ? raw.benefit2Text : defaultNewsletterData.benefit2Text,
+      benefit3Icon: raw.benefit3Icon || defaultNewsletterData.benefit3Icon,
+      benefit3Text: raw.benefit3Text !== undefined && raw.benefit3Text !== null ? raw.benefit3Text : defaultNewsletterData.benefit3Text,
+      translations: {
+        az: { ...(defaultNewsletterData.translations?.az || {}), ...(raw.translations?.az || {}) },
+        en: { ...(defaultNewsletterData.translations?.en || {}), ...(raw.translations?.en || {}) },
+        tr: { ...(defaultNewsletterData.translations?.tr || {}), ...(raw.translations?.tr || {}) },
+        ru: { ...(defaultNewsletterData.translations?.ru || {}), ...(raw.translations?.ru || {}) },
+      }
+    };
+  };
+
+  // Content block states
+  const [cmsNavbar, setCmsNavbar] = useState(() => ({ ...(homeContent?.navbar || {}) }));
+  const [cmsHero, setCmsHero] = useState(() => ({ ...(homeContent?.hero || {}) }));
+  const [cmsAbout, setCmsAbout] = useState(() => mergeAboutWithDefaults(homeContent?.about));
+  const [cmsAreas, setCmsAreas] = useState(() => ({ ...(homeContent?.areas || {}) }));
+  const [cmsAcademy, setCmsAcademy] = useState(() => mergeAcademyWithDefaults(homeContent?.academy));
+  const [cmsClub, setCmsClub] = useState(() => mergeClubWithDefaults(homeContent?.club));
+  const [cmsCoaches, setCmsCoaches] = useState(() => mergeCoachesWithDefaults(homeContent?.coaches));
+  const [cmsEvents, setCmsEvents] = useState(() => ({ ...(homeContent?.events || {}) }));
+  const [cmsCommunity, setCmsCommunity] = useState(() => mergeCommunityWithDefaults(homeContent?.community));
+  const [cmsTestimonials, setCmsTestimonials] = useState(() => ({ ...(homeContent?.testimonials || {}) }));
+  const [cmsFaq, setCmsFaq] = useState(() => ({ ...(homeContent?.faq || {}) }));
+  const [cmsNewsletter, setCmsNewsletter] = useState(() => mergeNewsletterWithDefaults(homeContent?.newsletter));
+  const [cmsFooter, setCmsFooter] = useState(() => ({ ...(homeContent?.footer || {}) }));
+
+  // Coach add/edit states
+  const [editingCoach, setEditingCoach] = useState(null);
+  const [newCoachUserId, setNewCoachUserId] = useState('');
+  const [newCoachName, setNewCoachName] = useState('');
+  const [newCoachTitle, setNewCoachTitle] = useState('');
+  const [newCoachBio, setNewCoachBio] = useState('');
+  const [newCoachImage, setNewCoachImage] = useState('');
+  const [newCoachSpecialties, setNewCoachSpecialties] = useState('');
+
+  // Testimonials add & edit states
+  const emptyTestimonial = {
+    quote: '',
+    author: '',
+    role: '',
+    translations: {
+      az: { quote: '', author: '', role: '' },
+      en: { quote: '', author: '', role: '' },
+      tr: { quote: '', author: '', role: '' },
+      ru: { quote: '', author: '', role: '' }
+    }
+  };
+  const [newTestimonial, setNewTestimonial] = useState(emptyTestimonial);
+  const [editingTestimonial, setEditingTestimonial] = useState(null);
+
+  // FAQ add & edit states
+  const emptyFaq = {
+    question: '',
+    answer: '',
+    translations: {
+      az: { question: '', answer: '' },
+      en: { question: '', answer: '' },
+      tr: { question: '', answer: '' },
+      ru: { question: '', answer: '' }
+    }
+  };
+  const [newFaq, setNewFaq] = useState(emptyFaq);
+  const [editingFaq, setEditingFaq] = useState(null);
+
+  // Hero Preview Active Slide
+  const [heroPreviewSlideIdx, setHeroPreviewSlideIdx] = useState(0);
+
+  // Pillar states & direct fields
+  const [cmsPillars, setCmsPillars] = useState(() => {
+    if (homeContent?.about?.pillars && Array.isArray(homeContent.about.pillars) && homeContent.about.pillars.length > 0) {
+      return homeContent.about.pillars;
+    }
+    return (pillarsList && pillarsList.length > 0) ? [...pillarsList] : [];
+  });
+
+  const isDummyVal = (v) => {
+    if (!v || typeof v !== 'string') return true;
+    const s = v.trim();
+    return (
+      s === '' ||
+      s.startsWith('New Area') ||
+      s.startsWith('Yeni Sahə') ||
+      s.startsWith('Yeni Alan') ||
+      s.startsWith('Новая Сфера') ||
+      s.includes('/ PILLAR') ||
+      s.includes('/ ALAN') ||
+      s.includes('/ СФЕРА') ||
+      s.includes('Detailed information about this personal') ||
+      s.includes('gelişim boyutu ve tematik modül hakkında') ||
+      s.includes('направлении личностного роста')
+    );
+  };
+
+  const findCanonicalArea = (item, idx) => {
+    if (!item) return AREAS[idx] || AREAS[0];
+    const t = String(item.title || item.translations?.az?.title || '').toLowerCase();
+    if (t.includes('tanıma') || t.includes('fərqindəlik')) return AREAS[0];
+    if (t.includes('emosional') || t.includes('zəka') || t.includes('eq')) return AREAS[1];
+    if (t.includes('münasibət') || t.includes('ünsiyyət')) return AREAS[2];
+    if (t.includes('mənəvi') || t.includes('həyat')) return AREAS[7];
+    if (t.includes('məqsəd') || t.includes('motivasiya')) return AREAS[3];
+    if (t.includes('stress') || t.includes('tarazlıq') || t.includes('sükut') || t.includes('meditasiya')) return AREAS[4];
+    if (t.includes('özünəinam') || t.includes('sərhəd')) return AREAS[5];
+    if (t.includes('karyera') || t.includes('liderlik')) return AREAS[6];
+    return AREAS[idx] || AREAS.find(a => a.id === item.id) || AREAS[0];
+  };
+
+  // Helper to ensure areas always have authentic defaults and full translations
+  const mergeAreasListWithDefaults = (list) => {
+    if (!list || !Array.isArray(list) || list.length === 0) {
+      return AREAS;
+    }
+    return list.map((item, idx) => {
+      const canonical = findCanonicalArea(item, idx);
+      const itemTrans = item.translations || {};
+
+      const sanitizeLang = (langCode) => {
+        const transL = itemTrans[langCode] || {};
+        const canonL = canonical.translations?.[langCode] || {};
+        return {
+          number: !isDummyVal(transL.number) ? transL.number : (canonL.number || item.number || canonical.number),
+          title: !isDummyVal(transL.title) ? transL.title : (canonL.title || item.title || canonical.title),
+          desc: !isDummyVal(transL.desc) ? transL.desc : (canonL.desc || item.desc || canonical.desc),
+          btnText: !isDummyVal(transL.btnText) ? transL.btnText : (canonL.btnText || item.btnText || canonical.btnText || 'Kəşf et')
+        };
+      };
+
+      return {
+        ...canonical,
+        ...item,
+        title: item.title && !isDummyVal(item.title) ? item.title : canonical.title,
+        number: item.number && !isDummyVal(item.number) ? item.number : canonical.number,
+        desc: item.desc && !isDummyVal(item.desc) ? item.desc : canonical.desc,
+        btnText: item.btnText && !isDummyVal(item.btnText) ? item.btnText : (canonical.btnText || 'Kəşf et'),
+        translations: {
+          az: {
+            number: itemTrans.az?.number || item.number || canonical.number,
+            title: itemTrans.az?.title || item.title || canonical.title,
+            desc: itemTrans.az?.desc || item.desc || canonical.desc,
+            btnText: itemTrans.az?.btnText || item.btnText || canonical.btnText || 'Kəşf et'
+          },
+          en: sanitizeLang('en'),
+          tr: sanitizeLang('tr'),
+          ru: sanitizeLang('ru')
+        }
+      };
+    });
+  };
+
+  // Areas states & direct fields
+  const [cmsAreasList, setCmsAreasList] = useState(() => {
+    if (homeContent?.areas?.items && Array.isArray(homeContent.areas.items) && homeContent.areas.items.length > 0) {
+      return mergeAreasListWithDefaults(homeContent.areas.items);
+    }
+    return mergeAreasListWithDefaults(areasList);
+  });
+  const [openAreaTranslators, setOpenAreaTranslators] = useState({});
+  const [areaActiveLangs, setAreaActiveLangs] = useState({});
+
+  // Delete Confirmation State
+  const [itemToDelete, setItemToDelete] = useState(null); // { type: 'coach'|'pillar'|'testimonial'|'faq', item }
+
+  useEffect(() => {
+    if (homeContent) {
+      setCmsNavbar({ ...(homeContent.navbar || {}) });
+      setCmsHero({ ...(homeContent.hero || {}) });
+      setCmsAbout(mergeAboutWithDefaults(homeContent.about));
+      setCmsAreas({ ...(homeContent.areas || {}) });
+      setCmsAcademy(mergeAcademyWithDefaults(homeContent.academy));
+      setCmsClub(mergeClubWithDefaults(homeContent.club));
+      setCmsCoaches(mergeCoachesWithDefaults(homeContent.coaches));
+      setCmsEvents({ ...(homeContent.events || {}) });
+      setCmsCommunity(mergeCommunityWithDefaults(homeContent.community));
+      setCmsTestimonials({ ...(homeContent.testimonials || {}) });
+      setCmsFaq({ ...(homeContent.faq || {}) });
+      setCmsNewsletter(mergeNewsletterWithDefaults(homeContent.newsletter));
+      setCmsFooter({ ...(homeContent.footer || {}) });
+
+      if (homeContent.about?.pillars && Array.isArray(homeContent.about.pillars) && homeContent.about.pillars.length > 0) {
+        setCmsPillars(homeContent.about.pillars);
+      } else if (pillarsList && pillarsList.length > 0) {
+        setCmsPillars(pillarsList);
+      }
+
+      if (homeContent.areas?.items && Array.isArray(homeContent.areas.items) && homeContent.areas.items.length > 0) {
+        setCmsAreasList(mergeAreasListWithDefaults(homeContent.areas.items));
+      } else if (areasList && areasList.length > 0) {
+        setCmsAreasList(mergeAreasListWithDefaults(areasList));
+      }
+    }
+  }, [homeContent, pillarsList, areasList]);
+
+  const updatePillarAt = (idx, updaterOrVal) => {
+    setCmsPillars(prev => {
+      const copy = [...prev];
+      const cur = copy[idx] || {};
+      const next = typeof updaterOrVal === 'function' ? updaterOrVal(cur) : updaterOrVal;
+      copy[idx] = next;
+      return copy;
+    });
+  };
+
+  const removePillarAt = (idx) => {
+    setCmsPillars(prev => prev.filter((_, i) => i !== idx));
+    showToast('Kart siyahıdan silindi', 'info');
+  };
+
+  const addNewPillarCard = () => {
+    const newIdx = cmsPillars.length + 1;
+    const newP = {
+      id: 'pillar-' + Date.now(),
+      icon: 'psychology',
+      title: `Yeni İstiqamət ${newIdx}`,
+      desc: 'İstiqamət və dəyər haqqında qısa izah.',
+      translations: {
+        az: { title: `Yeni İstiqamət ${newIdx}`, desc: 'İstiqamət və dəyər haqqında qısa izah.' },
+        en: { title: `New Core Pillar ${newIdx}`, desc: 'Short description about this value pillar.' },
+        tr: { title: `Yeni İstikamet ${newIdx}`, desc: 'Bu değer sütunu hakkında kısa açıklama.' },
+        ru: { title: `Новое направление ${newIdx}`, desc: 'Краткое описание данного направления.' }
+      }
+    };
+    setCmsPillars(prev => [...prev, newP]);
+    showToast('Yeni dəyər kartı sahəsi əlavə edildi', 'success');
+  };
+
+  const updateAreaAt = (idx, updaterOrVal) => {
+    setCmsAreasList(prev => {
+      const copy = [...prev];
+      const cur = copy[idx] || {};
+      const next = typeof updaterOrVal === 'function' ? updaterOrVal(cur) : updaterOrVal;
+      copy[idx] = next;
+      return copy;
+    });
+  };
+
+  const removeAreaAt = (idx) => {
+    setCmsAreasList(prev => prev.filter((_, i) => i !== idx));
+    showToast('Sahə çıxarıldı', 'info');
+  };
+
+  const addNewAreaCard = () => {
+    const num = cmsAreasList.length + 1;
+    const padNum = String(num).padStart(2, '0');
+    const newArea = {
+      id: 'area-' + Date.now(),
+      number: `${padNum} / SAHƏ`,
+      title: `Yeni Sahə ${num}`,
+      icon: 'explore',
+      desc: 'İnkişaf istiqaməti və tematik modul haqqında ətraflı məlumat.',
+      btnText: 'Kəşf et',
+      link: '#akademiya',
+      translations: {
+        az: { number: `${padNum} / SAHƏ`, title: `Yeni Sahə ${num}`, desc: 'İnkişaf istiqaməti və tematik modul haqqında ətraflı məlumat.', btnText: 'Kəşf et' },
+        en: { number: `${padNum} / PILLAR`, title: `New Area ${num}`, desc: 'Detailed information about this personal development pillar.', btnText: 'Explore' },
+        tr: { number: `${padNum} / ALAN`, title: `Yeni Alan ${num}`, desc: 'Bu gelişim boyutu ve tematik modül hakkında detaylı bilgi.', btnText: 'Keşfet' },
+        ru: { number: `${padNum} / СФЕРА`, title: `Новая Сфера ${num}`, desc: 'Подробная информация о данном направлении личностного роста.', btnText: 'Исследовать' }
+      }
+    };
+    setCmsAreasList(prev => [...prev, newArea]);
+    showToast('Yeni inkişaf sahəsi əlavə edildi', 'success');
+  };
+
+  const resetAreasToDefaults = () => {
+    setCmsAreasList(mergeAreasListWithDefaults([]));
+    showToast('Fundamental sahələr və 4 dildəki bütün tərcümələri uğurla bərpa edildi!', 'success');
+  };
+
+  const saveBlock = (blockKey, data) => {
+    updateHomeBlock(blockKey, data);
+    if (blockKey === 'footer') {
+      const emailVal = data?.email || data?.translations?.az?.email;
+      const phoneVal = data?.phone || data?.translations?.az?.phone;
+      if (updatePlatformSettings) {
+        updatePlatformSettings({
+          ...(emailVal ? { contactEmail: emailVal, contact_email: emailVal } : {}),
+          ...(phoneVal ? { contactPhone: phoneVal, contact_phone: phoneVal } : {})
+        });
+      }
+    }
+    showToast('Məzmun yadda saxlandı!', 'success');
+  };
+
+  const saveAboutWithPillars = () => {
+    const payload = {
+      ...cmsAbout,
+      pillars: cmsPillars
+    };
+    saveBlock('about', payload);
+    if (updateAllPillars) {
+      updateAllPillars(cmsPillars);
+    }
+    showToast('Akademiyanın Məramı və bütün dəyər kartları yadda saxlandı!', 'success');
+  };
+
+  const saveAreasWithItems = () => {
+    const payload = {
+      ...cmsAreas,
+      items: cmsAreasList
+    };
+    saveBlock('areas', payload);
+    if (updateAllAreas) {
+      updateAllAreas(cmsAreasList);
+    }
+    showToast('Fundamental sahələr və bütün modullar yadda saxlandı!', 'success');
+  };
+
+  const confirmDeleteAction = () => {
+    if (!itemToDelete) return;
+    if (itemToDelete.type === 'coach') {
+      deleteCoach(itemToDelete.item.id);
+      showToast('Koç silindi.', 'info');
+    } else if (itemToDelete.type === 'pillar') {
+      deletePillar(itemToDelete.item.id);
+      showToast('Məram kartı silindi.', 'info');
+    } else if (itemToDelete.type === 'testimonial') {
+      deleteTestimonial(itemToDelete.item.id);
+      showToast('Rəy silindi.', 'info');
+    } else if (itemToDelete.type === 'faq') {
+      deleteFaq(itemToDelete.item.id);
+      showToast('Sual silindi.', 'info');
+    }
+    setItemToDelete(null);
+  };
+
+  return (
+    <AdminFieldContext.Provider value={{ activeLang: cmsLang, showAllLangs: cmsShowAllLangs, langs, showToast }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* Delete Confirmation Modal */}
+      <AdminConfirmModal
+        isOpen={Boolean(itemToDelete)}
+        title={
+          itemToDelete?.type === 'coach'
+            ? 'Koçu Silmək İstəyirsiniz?'
+            : itemToDelete?.type === 'pillar'
+            ? 'Məram Kartını Silmək İstəyirsiniz?'
+            : itemToDelete?.type === 'testimonial'
+            ? 'Rəyi Silmək İstəyirsiniz?'
+            : 'Sualı Silmək İstəyirsiniz?'
+        }
+        message="Bu elementi silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmır."
+        itemName={
+          itemToDelete?.item?.name ||
+          itemToDelete?.item?.title ||
+          itemToDelete?.item?.author ||
+          itemToDelete?.item?.question ||
+          ''
+        }
+        confirmText="Bəli, Sil"
+        onConfirm={confirmDeleteAction}
+        onCancel={() => setItemToDelete(null)}
+      />
+
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h4 className="admin-section-title">Səhifə Məzmunu İdarəetməsi (CMS)</h4>
+          <p className="admin-section-subtitle">Ana səhifənin bütün bloklarındakı mətnləri sistemin bütün dəstəklədiyi dillərdə idarə edin</p>
+        </div>
+        <span className="admin-count-badge">
+          12 Aktiv Blok · Çoxdilli (i18n)
+        </span>
+      </div>
+
+      {/* Multilingual Control Toolbar */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '10px',
+        padding: '12px 14px',
+        background: '#ffffff',
+        border: '1px solid #e2e8f0',
+        borderRadius: '10px',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#b45309' }}>translate</span>
+            <span>Məzmun Redaktə Dili:</span>
+          </span>
+          {langs.map(l => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => setCmsLang(l.code)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                border: cmsLang === l.code ? '1.5px solid #d4af37' : '1px solid #e2e8f0',
+                background: cmsLang === l.code ? '#fffbeb' : '#f8fafc',
+                color: cmsLang === l.code ? '#b45309' : '#475569',
+                transition: 'all 0.15s'
+              }}
+            >
+              <span>{l.flag}</span>
+              <span>{l.name}</span>
+              <span style={{
+                fontSize: '10px',
+                fontWeight: 700,
+                padding: '1px 5px',
+                borderRadius: '4px',
+                background: cmsLang === l.code ? '#fef3c7' : '#e2e8f0',
+                color: cmsLang === l.code ? '#92400e' : '#64748b'
+              }}>
+                {l.code.toUpperCase()}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCmsShowAllLangs(prev => !prev)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '6px 12px',
+            borderRadius: '6px',
+            fontSize: '11px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            border: cmsShowAllLangs ? '1.5px solid #b45309' : '1px solid #cbd5e1',
+            background: cmsShowAllLangs ? '#fef3c7' : '#ffffff',
+            color: cmsShowAllLangs ? '#92400e' : '#475569'
+          }}
+          title="Bütün dilləri eyni zamanda göstər və ya tək dil rejiminə keç"
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+            {cmsShowAllLangs ? 'splitscreen' : 'view_agenda'}
+          </span>
+          <span>{cmsShowAllLangs ? 'Bütün dillər açıqdır' : 'Bütün dilləri eyni vaxtda göstər'}</span>
+        </button>
+      </div>
+
+      {/* Block Switcher */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        {cmsBlocks.map(b => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => setCmsBlock(b.id)}
+            className={`admin-cms-pill ${cmsBlock === b.id ? 'active' : ''}`}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+
+      {/* NAVBAR */}
+      {cmsBlock === 'navbar' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>Loqo Tənzimləmələri</h5>
+            <ImageField
+              label="Sayt Loqosu (Header Logo)"
+              value={cmsNavbar.logoUrl}
+              onChange={v => setCmsNavbar(p => ({ ...p, logoUrl: v }))}
+            />
+            <p style={{ fontSize: '11px', color: '#64748b', margin: 0 }}>Qeyd: Əgər fərdi loqo yükləməsəniz, Monodoxia-nın rəsmi SVG simvolu və mətni göstərilir.</p>
+            <div>
+              <button onClick={() => saveBlock('navbar', cmsNavbar)} className="admin-btn-primary">Loqonu Yadda Saxla</button>
+            </div>
+          </div>
+
+          <Suspense fallback={<AdminLoadingSpinner message="Naviqasiya yüklənir..." />}>
+            <AdminNavigationTab />
+          </Suspense>
+        </div>
+      )}
+
+      {/* HERO */}
+      {cmsBlock === 'hero' && (
+        <Suspense fallback={<AdminLoadingSpinner message="Hero redaktoru yüklənir..." />}>
+          <CmsHeroSection
+            cmsHero={cmsHero}
+            setCmsHero={setCmsHero}
+            cmsLang={cmsLang}
+            saveBlock={saveBlock}
+            showToast={showToast}
+          />
+        </Suspense>
+      )}
+
+      {/* AKADEMİYANIN MƏRAMI (ABOUT) */}
+      {cmsBlock === 'about' && (
+        <Suspense fallback={<AdminLoadingSpinner message="Haqqımızda redaktoru yüklənir..." />}>
+          <CmsAboutSection
+            cmsAbout={cmsAbout}
+            setCmsAbout={setCmsAbout}
+            cmsPillars={cmsPillars}
+            updatePillarAt={updatePillarAt}
+            removePillarAt={removePillarAt}
+            addNewPillarCard={addNewPillarCard}
+            saveAboutWithPillars={saveAboutWithPillars}
+            showToast={showToast}
+          />
+        </Suspense>
+      )}
+
+      {/* FUNDAMENTAL SAHƏLƏR (AREAS) */}
+      {cmsBlock === 'areas' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Bölmə Başlıq və Təsviri */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0 }}>Fundamental Sahələr – Başlıq və Giriş Mətni</h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0 0' }}>Ana səhifə və Haqqımızda səhifəsindəki 8 inkişaf istiqamətinin üst başlığı, təsviri və keçid düyməsi</p>
+              </div>
+              <span style={{ fontSize: '11px', color: '#64748b', background: '#f1f5f9', padding: '2px 8px', borderRadius: '4px' }}>Ana Səhifə & Haqqımızda</span>
+            </div>
+            <Field label="Üst Etiket (Badge)" block={cmsAreas} setBlock={setCmsAreas} fieldKey="badge" />
+            <Field label="Əsas Başlıq" block={cmsAreas} setBlock={setCmsAreas} fieldKey="title" />
+            <Field label="Giriş Təsviri (desc)" block={cmsAreas} setBlock={setCmsAreas} fieldKey="desc" multiline rows={3} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <Field label="Ümumi Düymə Mətni" block={cmsAreas} setBlock={setCmsAreas} fieldKey="btnText" placeholder="Məs: Kəşf et" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label" style={{ margin: 0 }}>Ümumi Keçid Linki</label>
+                <input
+                  type="text"
+                  value={cmsAreas.link || ''}
+                  onChange={e => setCmsAreas(p => ({ ...p, link: e.target.value }))}
+                  className="admin-input"
+                  placeholder="Məs: #akademiya və ya /courses"
+                />
+              </div>
+            </div>
+            <div>
+              <button onClick={saveAreasWithItems} className="admin-btn-primary">Yadda Saxla</button>
+            </div>
+          </div>
+
+          {/* SAHƏLƏR (AREAS GRID) – BİRBAŞA REDAKTƏ SAHƏLƏRİ */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                  Fundamental Sahələr – İnkişaf İstiqamətləri ({cmsAreasList.length} Sahə)
+                </h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0 0' }}>
+                  Ana səhifədə qrid şəklində göstərilən bütün inkişaf sahələrini birbaşa redaktə edin və ya yenilərini əlavə edin (Bütün dillər: AZ, EN, TR, RU)
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={resetAreasToDefaults}
+                  className="admin-btn-secondary"
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}
+                  title="Orijinal 8 sahəni və bütün 4 dildəki rəsmi tərcümələri bərpa et"
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '16px', color: '#2563eb' }}>restart_alt</span>
+                  <span>Orijinal 8 Sahə & Tərcümələri Bərpa Et</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={addNewAreaCard}
+                  className="admin-btn-secondary"
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '16px', color: '#b45309' }}>add</span>
+                  <span>Yeni Sahə Əlavə Et</span>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
+              {cmsAreasList.map((a, idx) => {
+                const isTranslatorOpen = Boolean(openAreaTranslators[a.id || idx]);
+                const areaLang = areaActiveLangs[a.id || idx] || cmsLang || 'az';
+                const trans = a.translations || {};
+
+                return (
+                  <div
+                    key={a.id || idx}
+                    style={{
+                      padding: '16px',
+                      background: '#f8fafc',
+                      border: '1.5px solid #e2e8f0',
+                      borderRadius: '12px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '6px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: '#b45309',
+                          background: '#fef3c7',
+                          padding: '2px 8px',
+                          borderRadius: '4px'
+                        }}>
+                          Sahə #{idx + 1}
+                        </span>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#1e293b' }}>
+                          {a.title || `Sahə ${idx + 1}`}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: '#ffffff', padding: '2px 6px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                          {['az', 'en', 'tr', 'ru'].map(langCode => {
+                            const hasTrans = Boolean(trans[langCode]?.title || (langCode === 'az' && a.title));
+                            return (
+                              <span
+                                key={langCode}
+                                title={`${langCode.toUpperCase()}: ${hasTrans ? 'Doldurulub' : 'Boşdur'}`}
+                                style={{
+                                  fontSize: '9px',
+                                  fontWeight: 700,
+                                  textTransform: 'uppercase',
+                                  color: hasTrans ? '#16a34a' : '#94a3b8'
+                                }}
+                              >
+                                {langCode}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        {cmsAreasList.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeAreaAt(idx)}
+                            className="admin-btn-danger"
+                            style={{ padding: '2px 8px', fontSize: '11px' }}
+                            title="Bu sahəni sil"
+                          >
+                            Sil
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Nömrə / Kod Sahəsi (Məs: 01 / DƏRİNLİK) */}
+                    <Field
+                      label="Nömrə / Kod (Məs: 01 / DƏRİNLİK)"
+                      block={a}
+                      setBlock={updater => updateAreaAt(idx, updater)}
+                      fieldKey="number"
+                    />
+
+                    {/* İkon Sahəsi */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label className="admin-label" style={{ margin: 0 }}>İkon (Material Symbols)</label>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <span className="material-symbols-outlined" style={{ fontSize: '22px', color: '#b45309', background: '#ffffff', padding: '6px', borderRadius: '6px', border: '1px solid #cbd5e1' }}>
+                          {a.icon || 'explore'}
+                        </span>
+                        <input
+                          type="text"
+                          value={a.icon || ''}
+                          onChange={e => updateAreaAt(idx, prev => ({ ...prev, icon: e.target.value }))}
+                          className="admin-input"
+                          placeholder="Məs: psychology, trending_up, self_improvement, nest_eco_leaf, fingerprint..."
+                          style={{ flex: 1 }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Sahə Adı (Başlıq) */}
+                    <Field
+                      label="Sahə Adı (Başlıq)"
+                      block={a}
+                      setBlock={updater => updateAreaAt(idx, updater)}
+                      fieldKey="title"
+                    />
+
+                    {/* Sahə İzahı (Təsvir) */}
+                    <Field
+                      label="Sahə İzahı (Təsvir)"
+                      block={a}
+                      setBlock={updater => updateAreaAt(idx, updater)}
+                      fieldKey="desc"
+                      multiline
+                      rows={3}
+                    />
+
+                    {/* Düymə Mətni və Linki */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+                      <Field
+                        label="Düymə Mətni (fərdi)"
+                        block={a}
+                        setBlock={updater => updateAreaAt(idx, updater)}
+                        fieldKey="btnText"
+                        placeholder="Məs: Kəşf et (boşdursa ümumi)"
+                      />
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                        <label className="admin-label" style={{ margin: 0 }}>Keçid Linki (fərdi)</label>
+                        <input
+                          type="text"
+                          value={a.link || ''}
+                          onChange={e => updateAreaAt(idx, prev => ({ ...prev, link: e.target.value }))}
+                          className="admin-input"
+                          placeholder="Məs: #akademiya, /courses"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Çoxdilli Tərcümə Paneli (AZ, EN, TR, RU) */}
+                    <AdminInlineTranslator
+                      item={a}
+                      fields={[
+                        { key: 'number', label: 'Nömrə / Kod (01 / DƏRİNLİK)' },
+                        { key: 'title', label: 'Sahə Adı (Başlıq)', required: true },
+                        { key: 'desc', label: 'Sahə İzahı (Təsvir)', type: 'textarea' },
+                        { key: 'btnText', label: 'Düymə Mətni (Kəşf et)' }
+                      ]}
+                      activeLang={areaLang}
+                      setActiveLang={lang => setAreaActiveLangs(p => ({ ...p, [a.id || idx]: lang }))}
+                      onUpdate={updates => updateAreaAt(idx, prev => ({
+                        ...prev,
+                        ...updates,
+                        translations: {
+                          ...(prev.translations || {}),
+                          ...(updates.translations || {})
+                        }
+                      }))}
+                      isOpen={isTranslatorOpen}
+                      setIsOpen={open => setOpenAreaTranslators(p => ({ ...p, [a.id || idx]: open }))}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={{ paddingTop: '8px', display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={saveAreasWithItems}
+                className="admin-btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>save</span>
+                <span>Bütün Sahələri və Giriş Mətnini Yadda Saxla</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ACADEMY */}
+      {cmsBlock === 'academy' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Top Info & Quick Actions */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0 }}>Akademiya Bölməsi və Səhifəsi (#akademiya)</h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0' }}>Ana səhifədəki kurs vitrini (#akademiya) və daxili Akademiya səhifəsinin məzmunları</p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (setAdminModalOpen) setAdminModalOpen(false);
+                    if (navigateTo) navigateTo('akademiya');
+                  }}
+                  className="admin-btn-secondary"
+                  style={{ fontSize: '11px', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>visibility</span>
+                  <span>Canlı Baxış</span>
+                </button>
+                <span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: '#fef3c7', color: '#b45309' }}>📄 Akademiya</span>
+              </div>
+            </div>
+
+            {/* 1. Əsas Hero və Bölmə Başlıqları */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>1. Əsas Bölmə Başlığı və Təsviri</span>
+              <Field label="Üst Etiket (Badge)" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="badge" placeholder="Məs: Akademik Tədris" />
+              <Field label="Əsas Başlıq (Title)" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="title" placeholder="Məs: Kurslar və Sertifikasiya Proqramları" />
+              <Field label="Təsvir (Desc)" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="desc" multiline rows={3} placeholder="Akademiyanın təhsil istiqaməti haqqında geniş izah..." />
+              <Field label="Düymə Mətni (CTA)" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="ctaText" placeholder="Məs: Kurslara Bax" />
+
+              {/* Global Default Kurs Status Nişanı */}
+              <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  🏷️ Kurs Kartlarındakı Global Qəbul Nişanı (default)
+                </span>
+                <Field
+                  label="Nişan Mətni"
+                  block={cmsAcademy}
+                  setBlock={setCmsAcademy}
+                  fieldKey="defaultCourseStatus"
+                  placeholder="Qrup qəbulu aktivdir"
+                />
+                <span style={{ fontSize: '10px', color: '#78350f' }}>
+                  Ana səhifə kurs kartlarında göstərilən nişan. Hər kurs öz xüsusi statusuna sahib deyilsə bu mətn istifadə olunur. Admin › Kurslar panelindən tək-tək dəyişdirilə bilər.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Hero Altındakı 3 Qısa İkonlu Bənd */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>2. Akademiya Səhifəsi — 3 Qısa İkonlu Bənd</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label">1-ci Bənd İkonu</label>
+                <input type="text" className="admin-input" value={cmsAcademy.heroBadge1Icon || 'verified'} onChange={e => setCmsAcademy(p => ({ ...p, heroBadge1Icon: e.target.value }))} />
+                <Field label="1-ci Bənd Mətni" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="heroBadge1Text" placeholder="Beynəlxalq QR Sertifikat" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label">2-ci Bənd İkonu</label>
+                <input type="text" className="admin-input" value={cmsAcademy.heroBadge2Icon || 'psychology'} onChange={e => setCmsAcademy(p => ({ ...p, heroBadge2Icon: e.target.value }))} />
+                <Field label="2-ci Bənd Mətni" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="heroBadge2Text" placeholder="ICF & PhD Mentorlar" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label">3-cü Bənd İkonu</label>
+                <input type="text" className="admin-input" value={cmsAcademy.heroBadge3Icon || 'laptop_chromebook'} onChange={e => setCmsAcademy(p => ({ ...p, heroBadge3Icon: e.target.value }))} />
+                <Field label="3-cü Bənd Mətni" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="heroBadge3Text" placeholder="Ömürlük Giriş və LMS Arxiv" />
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Axtarış və Boş Nəticə Mesajları */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>3. Axtarış və Boş Nəticə Mesajları</span>
+            <Field label="Axtarış Giriş Mətni (Placeholder)" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="searchPlaceholder" placeholder="Kurs və ya kouç axtar..." />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+              <Field label="Aktiv Kurs Yoxdur — Başlıq" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="emptyTitle" placeholder="Hal-hazırda aktiv kurs mövcud deyil" />
+              <Field label="Aktiv Kurs Yoxdur — İzah" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="emptyDesc" multiline rows={2} placeholder="Yeni proqramlar və qeydiyyat tarixləri tezliklə elan olunacaqdır." />
+            </div>
+          </div>
+
+          {/* 4. Tədris Zəmanəti Kartları */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>4. Tədris Zəmanəti Kartları (3 Kart)</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+              {/* Kart 1 */}
+              <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#334155' }}>1-ci Kart (Sertifikat)</span>
+                <input type="text" className="admin-input" value={cmsAcademy.guarantee1Icon || 'verified'} onChange={e => setCmsAcademy(p => ({ ...p, guarantee1Icon: e.target.value }))} placeholder="İkon" />
+                <Field label="Başlıq" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="guarantee1Title" placeholder="Rəsmi QR Sertifikat" />
+                <Field label="Təsvir" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="guarantee1Desc" multiline rows={2} />
+              </div>
+              {/* Kart 2 */}
+              <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#334155' }}>2-ci Kart (Mentor)</span>
+                <input type="text" className="admin-input" value={cmsAcademy.guarantee2Icon || 'co_present'} onChange={e => setCmsAcademy(p => ({ ...p, guarantee2Icon: e.target.value }))} placeholder="İkon" />
+                <Field label="Başlıq" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="guarantee2Title" placeholder="Fərdi Mentor Əlaqəsi" />
+                <Field label="Təsvir" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="guarantee2Desc" multiline rows={2} />
+              </div>
+              {/* Kart 3 */}
+              <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#334155' }}>3-cü Kart (Material Girişi)</span>
+                <input type="text" className="admin-input" value={cmsAcademy.guarantee3Icon || 'all_inclusive'} onChange={e => setCmsAcademy(p => ({ ...p, guarantee3Icon: e.target.value }))} placeholder="İkon" />
+                <Field label="Başlıq" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="guarantee3Title" placeholder="Daimi Material Girişi" />
+                <Field label="Təsvir" block={cmsAcademy} setBlock={setCmsAcademy} fieldKey="guarantee3Desc" multiline rows={2} />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid #f1f5f9' }}>
+              <button
+                type="button"
+                onClick={() => saveBlock('academy', cmsAcademy)}
+                className="admin-btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>save</span>
+                <span>Akademiya Məzmununu Yadda Saxla</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CLUB */}
+      {cmsBlock === 'club' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Left section: General info & perks */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0 }}>Klub — Əsas Məlumatlar və Üstünlüklər (Sol Hissə)</h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0' }}>Bölmənin başlığı, təsviri, sol sütundakı imtiyaz bəndləri və müraciət düyməsi</p>
+              </div>
+              <span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: '#fef3c7', color: '#b45309' }}>Sol Blok</span>
+            </div>
+
+            <Field label="Üst Etiket (Badge)" block={cmsClub} setBlock={setCmsClub} fieldKey="badge" />
+            <Field label="Bölmə Başlığı (Title)" block={cmsClub} setBlock={setCmsClub} fieldKey="title" />
+            <Field label="Bölmə Təsviri (Desc)" block={cmsClub} setBlock={setCmsClub} fieldKey="desc" multiline rows={3} />
+            
+            <ImageField label="Klub Şəkli (opsional)" value={cmsClub.image} onChange={v => setCmsClub(p => ({ ...p, image: v }))} />
+
+            {/* Perks list */}
+            <Field
+              label="Klub İmtiyazları və Dəyərləri (Perks - Bəndlər)"
+              block={cmsClub}
+              setBlock={setCmsClub}
+              fieldKey="perks"
+              isArray={true}
+              multiline={true}
+              rows={5}
+              placeholder="Hər sətirdə bir imtiyaz qeyd edin..."
+              helpText="Sol sütunda 'verified' ikonu ilə göstərilən üstünlüklər. Hər sətirdə 1 bənd yazın."
+            />
+
+            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#c5a059' }}>smart_button</span>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Sol Düymə Mətni və Keçid Linki
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <Field
+                  label="Düymə Mətni (Normal / Qonaq)"
+                  block={cmsClub}
+                  setBlock={setCmsClub}
+                  fieldKey="ctaBtnText"
+                  placeholder="Məs: Kluba qoşul"
+                  helpText="İstifadəçi aktiv Üzv deyilsə görünən mətn"
+                />
+                <Field
+                  label="Düymə Keçid Linki (Normal)"
+                  block={cmsClub}
+                  setBlock={setCmsClub}
+                  fieldKey="ctaBtnLink"
+                  placeholder="Məs: /club, https://... (boş = ərizə forması)"
+                  helpText="Xüsusi səhifə və ya link. Boş saxladıqda müraciət pəncərəsi açılır."
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <Field
+                  label="Düymə Mətni (Aktiv Üzv Üçün)"
+                  block={cmsClub}
+                  setBlock={setCmsClub}
+                  fieldKey="ctaBtnActiveText"
+                  placeholder="Məs: Üzv Statusunuz Aktivdir"
+                  helpText="İstifadəçi aktiv Üzv olduqda görünən mətn"
+                />
+                <Field
+                  label="Düymə Keçid Linki (Aktiv Üzv)"
+                  block={cmsClub}
+                  setBlock={setCmsClub}
+                  fieldKey="ctaBtnActiveLink"
+                  placeholder="Məs: /club, /profile və ya link"
+                  helpText="Aktiv Üzv düyməyə kliklədikdə açılacaq səhifə və ya URL"
+                />
+              </div>
+
+              <Field label="Məhdudiyyət Xəbərdarlığı" block={cmsClub} setBlock={setCmsClub} fieldKey="limitedText" placeholder="Məs: Məhdud sayda yer: Aylıq qəbul" />
+            </div>
+          </div>
+
+          {/* Right section: Membership Tier Card */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0 }}>Klub — Üzvlük / Paket Kartı (Sağ Hissə)</h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0' }}>Sağ tərəfdəki ağ kart: etiket, paket adı, alt başlıq, qiymət, daxil olan xüsusiyyətlər və düymə</p>
+              </div>
+              <span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: '#ecfdf5', color: '#047857' }}>Sağ Kart</span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <Field label="Kart Üst Etiketi (Badge)" block={cmsClub} setBlock={setCmsClub} fieldKey="tierBadge" placeholder="Məs: PREMIUM Üzv" />
+              <Field label="Paket Adı / Başlığı" block={cmsClub} setBlock={setCmsClub} fieldKey="tierTitle" placeholder="Məs: Premium Üzv" />
+            </div>
+
+            <Field label="Paket İzahı (Alt Başlıq)" block={cmsClub} setBlock={setCmsClub} fieldKey="tierSubtitle" placeholder="Məs: Aylıq və ya illik daxil olma paketi" />
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+              <Field label="Məbləğ / Qiymət (Rəqəm)" block={cmsClub} setBlock={setCmsClub} fieldKey="tierPrice" placeholder="Məs: 95" />
+              <Field label="Ödəniş Dövrü (Period)" block={cmsClub} setBlock={setCmsClub} fieldKey="tierPeriod" placeholder="Məs: / aylıq" />
+              <Field label="Xüsusi Təklif / Endirim Qeydi" block={cmsClub} setBlock={setCmsClub} fieldKey="tierOffer" placeholder="Məs: İllik ödənişdə 2 ay hədiyyə" />
+            </div>
+
+            {/* Tier features list */}
+            <Field
+              label="Paketə Daxil Olan Xüsusiyyətlər (Features - Bəndlər)"
+              block={cmsClub}
+              setBlock={setCmsClub}
+              fieldKey="tierFeatures"
+              isArray={true}
+              multiline={true}
+              rows={6}
+              placeholder="Hər sətirdə bir xüsusiyyət qeyd edin..."
+              helpText="Sağ kartda 'check_circle' ikonu ilə göstərilən maddələr. Hər sətirdə 1 maddə yazın."
+            />
+
+            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#047857' }}>smart_button</span>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Sağ Kart Düyməsi Mətni və Keçid Linki
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <Field
+                  label="Kart Düymə Mətni (Normal / Qonaq)"
+                  block={cmsClub}
+                  setBlock={setCmsClub}
+                  fieldKey="tierCtaText"
+                  placeholder="Məs: Üzv ol"
+                  helpText="Qonaqlar üçün kartın altındakı əsas düymə mətni"
+                />
+                <Field
+                  label="Kart Düymə Keçid Linki (Normal)"
+                  block={cmsClub}
+                  setBlock={setCmsClub}
+                  fieldKey="tierCtaLink"
+                  placeholder="Məs: /club, https://... (boş = ərizə forması)"
+                  helpText="Xüsusi səhifə və ya link. Boş saxladıqda müraciət pəncərəsi açılır."
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <Field
+                  label="Kart Düymə Mətni (Aktiv Üzv Üçün)"
+                  block={cmsClub}
+                  setBlock={setCmsClub}
+                  fieldKey="tierCtaActiveText"
+                  placeholder="Məs: Aktiv Üzv"
+                  helpText="İstifadəçi aktiv Üzv olduqda kartda görünən mətn"
+                />
+                <Field
+                  label="Kart Düymə Keçid Linki (Aktiv Üzv)"
+                  block={cmsClub}
+                  setBlock={setCmsClub}
+                  fieldKey="tierCtaActiveLink"
+                  placeholder="Məs: /club, /profile və ya link"
+                  helpText="Aktiv Üzv kliklədikdə açılacaq səhifə və ya URL"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              onClick={() => {
+                saveBlock('club', cmsClub);
+                const premTier = clubTiersList.find(t => t.id === 'premium');
+                if (premTier && updateClubTier) {
+                  updateClubTier(premTier.id, {
+                    name: cmsClub.tierTitle || premTier.name,
+                    price: cmsClub.tierPrice || premTier.price,
+                    period: cmsClub.tierPeriod || premTier.period,
+                    features: (Array.isArray(cmsClub.tierFeatures) && cmsClub.tierFeatures.length > 0) ? cmsClub.tierFeatures : premTier.features,
+                    translations: {
+                      ...(premTier.translations || {}),
+                      az: {
+                        ...(premTier.translations?.az || {}),
+                        name: cmsClub.translations?.az?.tierTitle || cmsClub.tierTitle || premTier.name,
+                        period: cmsClub.translations?.az?.tierPeriod || cmsClub.tierPeriod || premTier.period,
+                        features: cmsClub.translations?.az?.tierFeatures || cmsClub.tierFeatures || premTier.features
+                      },
+                      en: {
+                        ...(premTier.translations?.en || {}),
+                        name: cmsClub.translations?.en?.tierTitle || premTier.translations?.en?.name || premTier.name,
+                        period: cmsClub.translations?.en?.tierPeriod || premTier.translations?.en?.period || premTier.period,
+                        features: cmsClub.translations?.en?.tierFeatures || premTier.translations?.en?.features || premTier.features
+                      },
+                      tr: {
+                        ...(premTier.translations?.tr || {}),
+                        name: cmsClub.translations?.tr?.tierTitle || premTier.translations?.tr?.name || premTier.name,
+                        period: cmsClub.translations?.tr?.tierPeriod || premTier.translations?.tr?.period || premTier.period,
+                        features: cmsClub.translations?.tr?.tierFeatures || premTier.translations?.tr?.features || premTier.features
+                      },
+                      ru: {
+                        ...(premTier.translations?.ru || {}),
+                        name: cmsClub.translations?.ru?.tierTitle || premTier.translations?.ru?.name || premTier.name,
+                        period: cmsClub.translations?.ru?.tierPeriod || premTier.translations?.ru?.period || premTier.period,
+                        features: cmsClub.translations?.ru?.tierFeatures || premTier.translations?.ru?.features || premTier.features
+                      }
+                    }
+                  });
+                }
+              }}
+              className="admin-btn-primary"
+            >
+              Klub Məzmununu Yadda Saxla
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* COACHES */}
+      {cmsBlock === 'coaches' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Header & Quick Action */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0 }}>Kouçinq Səhifəsi və Ekspertlər Vitrini (#koucinq)</h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0' }}>Ana səhifədəki mentorlar bölməsi və daxili Kouçinq səhifəsinin bütün mətn və standartları</p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (setAdminModalOpen) setAdminModalOpen(false);
+                    if (navigateTo) navigateTo('koucinq');
+                  }}
+                  className="admin-btn-secondary"
+                  style={{ fontSize: '11px', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>visibility</span>
+                  <span>Canlı Baxış</span>
+                </button>
+                <span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: '#fef3c7', color: '#b45309' }}>📄 Kouçinq</span>
+              </div>
+            </div>
+
+            {/* 1. Əsas Hero və Bölmə Başlıqları */}
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>1. Əsas Bölmə Başlığı və Təsviri</span>
+            <Field label="Üst Etiket (Badge)" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="badge" placeholder="Məs: Ekspert Heyəti" />
+            <Field label="Əsas Başlıq (Title)" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="title" placeholder="Məs: Fərdi Kouçinq və Mentorluq" />
+            <Field label="Təsvir (Desc)" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="desc" multiline rows={3} placeholder="Mütəxəssislər haqqında ümumi məlumat..." />
+          </div>
+
+          {/* 2. Hero 3 Sürətli Göstərici Bəndləri */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>2. Səhifə Üst Göstəriciləri (3 Bənd)</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label">1-ci Bənd İkonu</label>
+                <input type="text" className="admin-input" value={cmsCoaches.heroBadge1Icon || 'verified_user'} onChange={e => setCmsCoaches(p => ({ ...p, heroBadge1Icon: e.target.value }))} />
+                <Field label="1-ci Bənd Mətni" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="heroBadge1Text" placeholder="ICF Etik Məcəlləsi" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label">2-ci Bənd İkonu</label>
+                <input type="text" className="admin-input" value={cmsCoaches.heroBadge2Icon || 'lock'} onChange={e => setCmsCoaches(p => ({ ...p, heroBadge2Icon: e.target.value }))} />
+                <Field label="2-ci Bənd Mətni" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="heroBadge2Text" placeholder="100% Tam Konfidensiallıq" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label">3-cü Bənd İkonu</label>
+                <input type="text" className="admin-input" value={cmsCoaches.heroBadge3Icon || 'videocam'} onChange={e => setCmsCoaches(p => ({ ...p, heroBadge3Icon: e.target.value }))} />
+                <Field label="3-cü Bənd Mətni" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="heroBadge3Text" placeholder="Təhlükəsiz Onlayn Otaqlar" />
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Kouçinq Standartları və Metodologiyası (4 Addım) */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>3. Fərdi Kouçinq Standartları və 4 Addımlı Metodologiya</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+              <Field label="Bölmə Üst Etiketi" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="standardsBadge" placeholder="İş Metodologiyası" />
+              <Field label="Bölmə Başlığı" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="standardsTitle" placeholder="Monodoxia Fərdi Kouçinq Standartları" />
+            </div>
+            <Field label="Bölmə İzahı" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="standardsDesc" multiline rows={2} placeholder="Hər bir fərdlə iş prosesi elmi əsaslı psixoloji çərçivədə..." />
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', marginTop: '6px' }}>
+              {/* Addım 1 */}
+              <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <input type="text" className="admin-input" style={{ width: '45px', textAlign: 'center', fontWeight: 700 }} value={cmsCoaches.step1Num || '01'} onChange={e => setCmsCoaches(p => ({ ...p, step1Num: e.target.value }))} />
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#334155' }}>1-ci Addım</span>
+                </div>
+                <Field label="Başlıq" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="step1Title" placeholder="Daxili Diaqnostika" />
+                <Field label="İzah" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="step1Desc" multiline rows={2} />
+              </div>
+
+              {/* Addım 2 */}
+              <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <input type="text" className="admin-input" style={{ width: '45px', textAlign: 'center', fontWeight: 700 }} value={cmsCoaches.step2Num || '02'} onChange={e => setCmsCoaches(p => ({ ...p, step2Num: e.target.value }))} />
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#334155' }}>2-ci Addım</span>
+                </div>
+                <Field label="Başlıq" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="step2Title" placeholder="İnkişaf Strategiyası" />
+                <Field label="İzah" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="step2Desc" multiline rows={2} />
+              </div>
+
+              {/* Addım 3 */}
+              <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <input type="text" className="admin-input" style={{ width: '45px', textAlign: 'center', fontWeight: 700 }} value={cmsCoaches.step3Num || '03'} onChange={e => setCmsCoaches(p => ({ ...p, step3Num: e.target.value }))} />
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#334155' }}>3-cü Addım</span>
+                </div>
+                <Field label="Başlıq" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="step3Title" placeholder="Müntəzəm Seanslar" />
+                <Field label="İzah" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="step3Desc" multiline rows={2} />
+              </div>
+
+              {/* Addım 4 */}
+              <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <input type="text" className="admin-input" style={{ width: '45px', textAlign: 'center', fontWeight: 700 }} value={cmsCoaches.step4Num || '04'} onChange={e => setCmsCoaches(p => ({ ...p, step4Num: e.target.value }))} />
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#334155' }}>4-cü Addım</span>
+                </div>
+                <Field label="Başlıq" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="step4Title" placeholder="Davamlı Monitorinq" />
+                <Field label="İzah" block={cmsCoaches} setBlock={setCmsCoaches} fieldKey="step4Desc" multiline rows={2} />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid #f1f5f9' }}>
+              <button
+                type="button"
+                onClick={() => saveBlock('coaches', cmsCoaches)}
+                className="admin-btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>save</span>
+                <span>Kouçinq Məzmununu Yadda Saxla</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 4. Kouçinq Səhifəsi Alt Sitat / Testimonial Kartı */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>4. Səhifə Alt Sitat və Rəy Kartı (Testimonial Quote)</span>
+              {testimonialsList && testimonialsList.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>Mövcud rəylərdən doldur:</span>
+                  <select
+                    className="admin-select"
+                    style={{ fontSize: '11px', padding: '2px 8px' }}
+                    defaultValue=""
+                    onChange={(e) => {
+                      const sel = testimonialsList.find(t => t.id === e.target.value);
+                      if (sel) {
+                        setCmsCoaches(p => ({
+                          ...p,
+                          quote: sel.quote,
+                          quoteAuthor: sel.author,
+                          quoteRole: sel.role,
+                          translations: {
+                            ...(p.translations || {}),
+                            az: { ...(p.translations?.az || {}), quote: sel.translations?.az?.quote || sel.quote, quoteRole: sel.translations?.az?.role || sel.role },
+                            en: { ...(p.translations?.en || {}), quote: sel.translations?.en?.quote || sel.quote, quoteRole: sel.translations?.en?.role || sel.role },
+                            tr: { ...(p.translations?.tr || {}), quote: sel.translations?.tr?.quote || sel.quote, quoteRole: sel.translations?.tr?.role || sel.role },
+                            ru: { ...(p.translations?.ru || {}), quote: sel.translations?.ru?.quote || sel.quote, quoteRole: sel.translations?.ru?.role || sel.role },
+                          }
+                        }));
+                        showToast(`"${sel.author}" rəyi sitat kartına tətbiq edildi!`, 'info');
+                      }
+                    }}
+                  >
+                    <option value="">-- Rəy seçin --</option>
+                    {testimonialsList.map(t => (
+                      <option key={t.id} value={t.id}>{t.author} ({t.role})</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <Field
+              label="Sitat Mətni"
+              block={cmsCoaches}
+              setBlock={setCmsCoaches}
+              fieldKey="quote"
+              multiline
+              rows={3}
+              placeholder="Sitat və ya rəy mətni daxil edin..."
+            />
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+              <Field
+                label="Sitat Müəllifi (Ad Soyad)"
+                block={cmsCoaches}
+                setBlock={setCmsCoaches}
+                fieldKey="quoteAuthor"
+                placeholder="Məs: Aysel Məcidova"
+              />
+              <Field
+                label="Müəllifin Vəzifəsi / Statusu"
+                block={cmsCoaches}
+                setBlock={setCmsCoaches}
+                fieldKey="quoteRole"
+                placeholder="Məs: Memar & Şəxsi İnkişaf Məzunu"
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid #f1f5f9' }}>
+              <button
+                type="button"
+                onClick={() => saveBlock('coaches', cmsCoaches)}
+                className="admin-btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>save</span>
+                <span>Sitat və Məzmunu Yadda Saxla</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>Mövcud Koçlar və Ekspertlər</h5>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {coachesList.map(c => (
+                <div key={c.id} style={{ padding: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                  {editingCoach?.id === c.id ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#b45309' }}>Koçu Redaktə Et</span>
+                        <button onClick={() => setEditingCoach(null)} className="admin-btn-secondary" style={{ padding: '2px 8px', fontSize: '11px' }}>Ləğv et</button>
+                      </div>
+                      <Field label="Ad Soyad" block={editingCoach} setBlock={setEditingCoach} fieldKey="name" />
+                      <Field label="Vəzifə / Başlıq" block={editingCoach} setBlock={setEditingCoach} fieldKey="title" />
+                      <Field label="Bio" block={editingCoach} setBlock={setEditingCoach} fieldKey="bio" multiline />
+                      <ImageField label="Profil Şəkli" value={editingCoach.image} onChange={v => setEditingCoach(p => ({ ...p, image: v }))} />
+                      <Field label="İxtisaslar (vergüllə)" block={editingCoach} setBlock={setEditingCoach} fieldKey="specialties" />
+                      <div style={{ display: 'flex', gap: '8px', paddingTop: '4px' }}>
+                        <button
+                          onClick={() => {
+                            updateCoach(c.id, editingCoach);
+                            setEditingCoach(null);
+                            showToast('Koç məlumatları yeniləndi!', 'success');
+                          }}
+                          className="admin-btn-primary"
+                        >
+                          Saxla
+                        </button>
+                        <button
+                          onClick={() => setEditingCoach(null)}
+                          className="admin-btn-secondary"
+                        >
+                          Bağla
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                        {(() => {
+                          let coachImg = c.image || c.avatar;
+                          if (!coachImg) {
+                            const u = (usersList || []).find(usr => (c.userId && String(usr.id) === String(c.userId)) || (c.name && usr.name && usr.name.toLowerCase().trim() === c.name.toLowerCase().trim()));
+                            coachImg = u?.avatar || u?.image || '';
+                          }
+                          if (!coachImg) {
+                            try {
+                              const store = JSON.parse(localStorage.getItem('monodoxia_coach_images') || '{}');
+                              if (store[c.id]) coachImg = store[c.id];
+                            } catch (e) {}
+                          }
+                          return coachImg ? (
+                            <img
+                              src={coachImg}
+                              alt={c.name}
+                              style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #e2e8f0', flexShrink: 0 }}
+                            />
+                          ) : (
+                            <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#0f172a', color: '#c5a059', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '14px', flexShrink: 0 }}>
+                              {c.name ? c.name[0] : 'K'}
+                            </div>
+                          );
+                        })()}
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>{c.name}</div>
+                          <div style={{ fontSize: '11px', color: '#64748b' }}>{c.title}</div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                        <button
+                          onClick={() => setEditingCoach({ ...c })}
+                          className="admin-btn-edit"
+                        >
+                          Redaktə Et
+                        </button>
+                        <button
+                          onClick={() => setItemToDelete({ type: 'coach', item: c })}
+                          className="admin-btn-danger"
+                        >
+                          Sil
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Add New Coach */}
+            <div style={{ paddingTop: '16px', borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <h5 style={{ fontSize: '12px', fontWeight: 700, color: '#b45309', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>Yeni Ekspert / Koç Təyin Et</h5>
+              <div>
+                <label className="admin-label">Qeydiyyatlı Üzvlər Arasından Seçin</label>
+                <select
+                  value={newCoachUserId}
+                  onChange={(e) => {
+                    const uId = e.target.value;
+                    setNewCoachUserId(uId);
+                    const foundUser = usersList.find(u => u.id === uId);
+                    if (foundUser) {
+                      setNewCoachName(foundUser.name);
+                      setNewCoachTitle('Psixologiya və Fərdi İnkişaf Mütəxəssisi');
+                      setNewCoachBio(`${foundUser.name} — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir.`);
+                      setNewCoachSpecialties('Fərdi İnkişaf, Şüurlu Fərqindəlik');
+                      if (foundUser.avatar || foundUser.image) {
+                        setNewCoachImage(foundUser.avatar || foundUser.image);
+                      }
+                    }
+                  }}
+                  className="admin-select"
+                >
+                  <option value="">-- Qeydiyyatlı Üzv Seçin (və ya aşağıda birbaşa daxil edin) --</option>
+                  {usersList.map(u => {
+                    const isAlreadyCoach = coachesList.some(c => c.userId === u.id || c.name === u.name);
+                    return (
+                      <option key={u.id} value={u.id} disabled={isAlreadyCoach}>
+                        {u.name} ({u.email}) — Rol: {u.role} {isAlreadyCoach ? '✓ (Artıq Ekspertdir)' : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <Field label="Ad Soyad" value={newCoachName} onChange={setNewCoachName} />
+              <Field label="Vəzifə / Başlıq" value={newCoachTitle} onChange={setNewCoachTitle} />
+              <Field label="Bio" value={newCoachBio} onChange={setNewCoachBio} multiline />
+              <ImageField label="Profil Şəkli" value={newCoachImage} onChange={setNewCoachImage} />
+              <Field label="İxtisaslar (vergüllə)" value={newCoachSpecialties} onChange={setNewCoachSpecialties} />
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newCoachName.trim()) {
+                      showToast('Zəhmət olmasa koçun adını qeyd edin', 'warning');
+                      return;
+                    }
+                    const targetUser = usersList.find(u => u.id === newCoachUserId);
+                    const finalImage = newCoachImage || targetUser?.avatar || targetUser?.image || '';
+                    addCoach({
+                      userId: newCoachUserId || null,
+                      name: newCoachName.trim(),
+                      title: newCoachTitle || 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
+                      bio: newCoachBio || `${newCoachName} — Monodoxia Academy ekspertidir.`,
+                      image: finalImage,
+                      specialties: newCoachSpecialties.split(',').map(s => s.trim()).filter(Boolean)
+                    });
+                    setNewCoachUserId('');
+                    setNewCoachName('');
+                    setNewCoachTitle('');
+                    setNewCoachBio('');
+                    setNewCoachImage('');
+                    setNewCoachSpecialties('');
+                    showToast('Yeni koç uğurla əlavə edildi!', 'success');
+                  }}
+                  className="admin-btn-primary"
+                >
+                  Ekspert Təyin Et
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EVENTS / TƏDBİRLƏR SƏHİFƏSİ */}
+      {cmsBlock === 'events' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#c5a059' }}>event</span>
+                  <span>Tədbirlər Səhifəsi və Əsas Səhifə Təqvimi</span>
+                </h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0' }}>Həm əsas səhifədəki tədbirlər bölməsi, həm də daxili tədbirlər səhifəsinin mətnləri</p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: '#fef3c7', color: '#b45309' }}>📄 Tədbirlər Səhifəsi</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (setAdminModalOpen) setAdminModalOpen(false);
+                    if (navigateTo) navigateTo('tedbirler');
+                  }}
+                  className="admin-btn-secondary"
+                  style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>open_in_new</span>
+                  <span>Saytda Bax</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 1. Əsas Başlıq və Təsvir */}
+            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>1. Əsas Başlıq və Təsvir</span>
+              <Field label="Üst Etiket (Badge)" block={cmsEvents} setBlock={setCmsEvents} fieldKey="badge" placeholder="Məs: Canlı Təqvim" />
+              <Field label="Səhifə Başlığı (Title)" block={cmsEvents} setBlock={setCmsEvents} fieldKey="title" placeholder="Məs: Yaxınlaşan Tədbirlər və Masterklaslar" />
+              <Field label="Təsvir (Desc - Həm Əsas Səhifə, həm Tədbirlər Səhifəsi)" block={cmsEvents} setBlock={setCmsEvents} fieldKey="desc" multiline rows={3} placeholder="Məs: Canlı interaktiv vebinarlar, psixoloji emalatxanalar..." />
+              <Field label="Təqvim Düyməsi Mətni" block={cmsEvents} setBlock={setCmsEvents} fieldKey="calendarBtnText" placeholder="Məs: Bütün Təqvim" />
+            </div>
+
+            {/* 2. Hero 3 Qısa İkonlu Bənd */}
+            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>2. Daxili Tədbirlər Səhifəsinin 3 Üst Bəndi</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <label className="admin-label">1-ci Bənd İkonu</label>
+                  <input type="text" className="admin-input" value={cmsEvents.heroBadge1Icon || 'calendar_month'} onChange={e => setCmsEvents(p => ({ ...p, heroBadge1Icon: e.target.value }))} />
+                  <Field label="1-ci Bənd Mətni" block={cmsEvents} setBlock={setCmsEvents} fieldKey="heroBadge1Text" placeholder="Canlı Təqvim Qrafiki" />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <label className="admin-label">2-ci Bənd İkonu</label>
+                  <input type="text" className="admin-input" value={cmsEvents.heroBadge2Icon || 'co_present'} onChange={e => setCmsEvents(p => ({ ...p, heroBadge2Icon: e.target.value }))} />
+                  <Field label="2-ci Bənd Mətni" block={cmsEvents} setBlock={setCmsEvents} fieldKey="heroBadge2Text" placeholder="İnteraktiv Q&A Sessiyaları" />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <label className="admin-label">3-cü Bənd İkonu</label>
+                  <input type="text" className="admin-input" value={cmsEvents.heroBadge3Icon || 'mic'} onChange={e => setCmsEvents(p => ({ ...p, heroBadge3Icon: e.target.value }))} />
+                  <Field label="3-cü Bənd Mətni" block={cmsEvents} setBlock={setCmsEvents} fieldKey="heroBadge3Text" placeholder="Spikerlik İmkanı" />
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Spikerlik və Əməkdaşlıq Bölməsi */}
+            <div style={{ background: '#fefce8', padding: '14px', borderRadius: '8px', border: '1.5px solid #fef08a', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 800, color: '#854d0e' }}>3. Spikerlik & Əməkdaşlıq Bölməsi</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                <Field label="Bölmə Üst Etiketi" block={cmsEvents} setBlock={setCmsEvents} fieldKey="speakerBadge" placeholder="Spikerlik & Əməkdaşlıq" />
+                <Field label="Bölmə Başlığı" block={cmsEvents} setBlock={setCmsEvents} fieldKey="speakerTitle" placeholder="Monodoxia Platformasında Öz Vebinarını və ya Tədbirini Təşkil Et" />
+              </div>
+              <Field label="Bölmə İzahı" block={cmsEvents} setBlock={setCmsEvents} fieldKey="speakerDesc" multiline rows={2} />
+              <Field label="Düymə Mətni (CTA)" block={cmsEvents} setBlock={setCmsEvents} fieldKey="speakerBtnText" placeholder="Spiker kimi Müraciət Et" />
+            </div>
+
+            <div style={{ paddingTop: '4px' }}>
+              <button onClick={() => saveBlock('events', cmsEvents)} className="admin-btn-primary">
+                Tədbirlər Məzmununu Yadda Saxla
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Events Overview / Status */}
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>
+              <div>
+                <h5 style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                  Aktiv Tədbirlər Siyahısı ({eventsList?.length || 0})
+                </h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0' }}>
+                  Əsas səhifədə və tədbirlər təqvimində nümayiş olunan cari kartlar
+                </p>
+              </div>
+              <span style={{ fontSize: '11px', fontWeight: 600, color: '#047857', background: '#d1fae5', padding: '2px 8px', borderRadius: '4px' }}>
+                Canlı Sinxronizasiya
+              </span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '10px' }}>
+              {(eventsList || []).map(ev => (
+                <div
+                  key={ev.id}
+                  style={{
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    padding: '10px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '4px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: '#f1f5f9', color: '#475569' }}>
+                      {ev.typeBadge || 'VEBİNAR'}
+                    </span>
+                    <span style={{ fontSize: '10px', color: '#94a3b8' }}>{ev.datetime}</span>
+                  </div>
+                  <strong style={{ fontSize: '12px', color: '#0f172a', margin: '2px 0' }}>{ev.title}</strong>
+                  <p style={{ fontSize: '11px', color: '#64748b', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                    {ev.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* COMMUNITY */}
+      {cmsBlock === 'community' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#c5a059' }}>forum</span>
+                  <span>İcma Səhifəsi və Əsas Səhifə İcma Bölməsi</span>
+                </h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0' }}>İntellektual forum, üst 2 bənd, qaydalar və həftənin fəlsəfi mövzusu</p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px', background: '#fef3c7', color: '#b45309' }}>📄 İcma Səhifəsi</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (setAdminModalOpen) setAdminModalOpen(false);
+                    if (navigateTo) navigateTo('icma');
+                  }}
+                  className="admin-btn-secondary"
+                  style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>open_in_new</span>
+                  <span>Saytda Bax</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 1. Əsas Başlıq və Təsvir */}
+            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>1. Əsas Başlıq və Təsvir</span>
+              <Field label="Üst Etiket (Badge)" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="badge" placeholder="Məs: İntellektual Şəbəkə" />
+              <Field label="Səhifə Başlığı (Title)" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="title" placeholder="Məs: Düşüncə və Təcrübə Mübadiləsi" />
+              <Field label="Təsvir (Desc)" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="desc" multiline rows={3} placeholder="Məs: Akademiyamızın tələbələri üçün gündəlik dialoq sahəsi..." />
+              <Field label="Yeni Mövzu Düymə Mətni" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="newTopicBtnText" placeholder="Məs: Yeni Mövzu Başlat" />
+              <Field
+                label="Əsas Səhifə Xüsusiyyət Siyahısı (Bullets)"
+                block={cmsCommunity}
+                setBlock={setCmsCommunity}
+                fieldKey="bullets"
+                multiline
+                isArray={true}
+                rows={3}
+                placeholder="Hər sətirdə bir bənd..."
+              />
+            </div>
+
+            {/* 2. Hero Altındakı Qısa İkonlu Bəndlər */}
+            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>2. İcma Səhifəsinin Üst Bəndləri (Hero Badges)</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <label className="admin-label">1-ci Bənd İkonu</label>
+                  <input type="text" className="admin-input" value={cmsCommunity.heroBadge1Icon || 'verified_user'} onChange={e => setCmsCommunity(p => ({ ...p, heroBadge1Icon: e.target.value }))} />
+                  <Field label="1-ci Bənd Mətni" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="heroBadge1Text" placeholder="Konfidensiallıq və Qarşılıqlı Hörmət" />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <label className="admin-label">2-ci Bənd İkonu</label>
+                  <input type="text" className="admin-input" value={cmsCommunity.heroBadge2Icon || 'psychology'} onChange={e => setCmsCommunity(p => ({ ...p, heroBadge2Icon: e.target.value }))} />
+                  <Field label="2-ci Bənd Mətni" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="heroBadge2Text" placeholder="Moderasiya Olunan Dərin Dialoq" />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <label className="admin-label">3-cü Bənd İkonu (Əlavə)</label>
+                  <input type="text" className="admin-input" value={cmsCommunity.heroBadge3Icon || 'forum'} onChange={e => setCmsCommunity(p => ({ ...p, heroBadge3Icon: e.target.value }))} />
+                  <Field label="3-cü Bənd Mətni" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="heroBadge3Text" placeholder="Aktiv Müzakirələr" />
+                </div>
+              </div>
+            </div>
+
+            {/* 3. İcma Etikası və Qaydaları Kartı */}
+            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '10px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <label className="admin-label">Qaydalar İkonu</label>
+                  <input type="text" className="admin-input" value={cmsCommunity.rulesIcon || 'shield'} onChange={e => setCmsCommunity(p => ({ ...p, rulesIcon: e.target.value }))} />
+                </div>
+                <Field label="3. Qaydalar Kartı Başlığı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="rulesTitle" placeholder="İcma Etikası və Qaydaları" />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                <div style={{ background: '#ffffff', padding: '10px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <Field label="1-ci Qayda Başlığı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="rule1Title" placeholder="Məxfilik prinsipi:" />
+                  <Field label="1-ci Qayda İzahı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="rule1Desc" multiline rows={2} />
+                </div>
+                <div style={{ background: '#ffffff', padding: '10px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <Field label="2-ci Qayda Başlığı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="rule2Title" placeholder="Konstruktiv yanaşma:" />
+                  <Field label="2-ci Qayda İzahı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="rule2Desc" multiline rows={2} />
+                </div>
+                <div style={{ background: '#ffffff', padding: '10px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <Field label="3-cü Qayda Başlığı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="rule3Title" placeholder="Səthilikdən uzaq:" />
+                  <Field label="3-cü Qayda İzahı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="rule3Desc" multiline rows={2} />
+                </div>
+              </div>
+            </div>
+
+            {/* 4. Həftənin Fəlsəfi Mövzusu */}
+            <div style={{ background: '#fefce8', padding: '14px', borderRadius: '8px', border: '1.5px solid #fef08a', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 800, color: '#854d0e' }}>4. Həftənin Fəlsəfi Mövzusu Bölməsi</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                <Field label="Mövzu Üst Etiketi" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="weeklyBadge" placeholder="Həftənin Fəlsəfi Mövzusu" />
+                <Field label="Mövzu Başlığı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="weeklyTitle" placeholder="Daxili təzyiq qarşısında şüurlu müşahidəçi qalmaq necə mümkündür?" />
+              </div>
+              <Field label="Mövzu İzahı" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="weeklyDesc" multiline rows={2} />
+              <Field label="Düymə Mətni (CTA)" block={cmsCommunity} setBlock={setCmsCommunity} fieldKey="weeklyBtnText" placeholder="Müzakirəyə Qoşul" />
+            </div>
+
+            <div style={{ paddingTop: '4px' }}>
+              <button onClick={() => saveBlock('community', cmsCommunity)} className="admin-btn-primary">
+                İcma Məzmununu Yadda Saxla
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TESTIMONIALS */}
+      {cmsBlock === 'testimonials' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>Rəylər – Başlıq</h5>
+            <Field label="Üst Etiket" block={cmsTestimonials} setBlock={setCmsTestimonials} fieldKey="badge" />
+            <Field label="Başlıq" block={cmsTestimonials} setBlock={setCmsTestimonials} fieldKey="title" />
+            <div>
+              <button onClick={() => saveBlock('testimonials', cmsTestimonials)} className="admin-btn-primary">Yadda Saxla</button>
+            </div>
+          </div>
+
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>Mövcud Rəylər ({testimonialsList.length})</h5>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {testimonialsList.map(item => (
+                <div key={item.id} style={{ padding: '12px', background: '#f8fafc', border: editingTestimonial?.id === item.id ? '1px solid #c5a059' : '1px solid #e2e8f0', borderRadius: '8px' }}>
+                  {editingTestimonial?.id === item.id ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#b45309' }}>Rəyi Redaktə Et: {item.author}</span>
+                        <button type="button" onClick={() => setEditingTestimonial(null)} className="admin-btn-secondary" style={{ padding: '2px 8px', fontSize: '11px' }}>Ləğv et</button>
+                      </div>
+                      <Field label="Sitat (quote) *" block={editingTestimonial} setBlock={setEditingTestimonial} fieldKey="quote" multiline />
+                      <Field label="Ad Soyad (author) *" block={editingTestimonial} setBlock={setEditingTestimonial} fieldKey="author" />
+                      <Field label="Vəzifə / Tələbə statusu (role)" block={editingTestimonial} setBlock={setEditingTestimonial} fieldKey="role" />
+                      <div style={{ display: 'flex', gap: '8px', paddingTop: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const quoteVal = editingTestimonial.quote || editingTestimonial.translations?.az?.quote || '';
+                            const authorVal = editingTestimonial.author || editingTestimonial.translations?.az?.author || '';
+                            if (!quoteVal.trim() || !authorVal.trim()) {
+                              showToast('Zəhmət olmasa sitat və müəllif sahələrini doldurun', 'warning');
+                              return;
+                            }
+                            const roleVal = editingTestimonial.role || editingTestimonial.translations?.az?.role || 'Tələbə';
+                            const updatedItem = {
+                              ...editingTestimonial,
+                              quote: quoteVal.trim(),
+                              author: authorVal.trim(),
+                              role: roleVal.trim(),
+                              translations: {
+                                ...(editingTestimonial.translations || {}),
+                                az: {
+                                  ...(editingTestimonial.translations?.az || {}),
+                                  quote: quoteVal.trim(),
+                                  author: authorVal.trim(),
+                                  role: roleVal.trim()
+                                }
+                              }
+                            };
+                            updateTestimonial(item.id, updatedItem);
+                            setEditingTestimonial(null);
+                            showToast('Rəy məlumatları və tərcümələri yeniləndi!', 'success');
+                          }}
+                          className="admin-btn-primary"
+                        >
+                          Saxla
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingTestimonial(null)}
+                          className="admin-btn-secondary"
+                        >
+                          Bağla
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>{item.author}</span>
+                          <span style={{ fontSize: '11px', color: '#64748b' }}>({item.role})</span>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '4px' }}>
+                            {langs.map(l => {
+                              const hasTrans = l.code === 'az' ? Boolean(item.quote) : Boolean(item.translations?.[l.code]?.quote);
+                              return (
+                                <span
+                                  key={l.code}
+                                  title={`${l.name} (${l.code.toUpperCase()}): ${hasTrans ? 'Tərcümə mövcuddur' : 'Tərcümə edilməyib'}`}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    padding: '1px 5px',
+                                    borderRadius: '3px',
+                                    fontSize: '9px',
+                                    fontWeight: 700,
+                                    background: hasTrans ? '#dcfce7' : '#f1f5f9',
+                                    color: hasTrans ? '#15803d' : '#94a3b8'
+                                  }}
+                                >
+                                  {l.code.toUpperCase()}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px', lineHeight: 1.4 }}>
+                          "{item.quote}"
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingTestimonial({
+                              ...item,
+                              translations: {
+                                az: {
+                                  quote: item.translations?.az?.quote || item.quote || '',
+                                  author: item.translations?.az?.author || item.author || '',
+                                  role: item.translations?.az?.role || item.role || ''
+                                },
+                                en: {
+                                  quote: item.translations?.en?.quote || '',
+                                  author: item.translations?.en?.author || '',
+                                  role: item.translations?.en?.role || ''
+                                },
+                                tr: {
+                                  quote: item.translations?.tr?.quote || '',
+                                  author: item.translations?.tr?.author || '',
+                                  role: item.translations?.tr?.role || ''
+                                },
+                                ru: {
+                                  quote: item.translations?.ru?.quote || '',
+                                  author: item.translations?.ru?.author || '',
+                                  role: item.translations?.ru?.role || ''
+                                },
+                                ...(item.translations || {})
+                              }
+                            });
+                          }}
+                          className="admin-btn-edit"
+                          style={{ padding: '4px 8px', fontSize: '11px' }}
+                        >
+                          Redaktə Et
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setItemToDelete({ type: 'testimonial', item })}
+                          className="admin-btn-danger"
+                          style={{ padding: '4px 8px', fontSize: '11px' }}
+                        >
+                          Sil
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div style={{ paddingTop: '14px', borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <h5 style={{ fontSize: '12px', fontWeight: 700, color: '#b45309', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>Yeni Rəy Əlavə Et</h5>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>🌐 4 Dil düyməsi ilə digər dilləri daxil edə bilərsiniz</span>
+              </div>
+              <Field label="Sitat (quote) *" block={newTestimonial} setBlock={setNewTestimonial} fieldKey="quote" multiline />
+              <Field label="Ad Soyad (author) *" block={newTestimonial} setBlock={setNewTestimonial} fieldKey="author" />
+              <Field label="Vəzifə / Tələbə statusu (role)" block={newTestimonial} setBlock={setNewTestimonial} fieldKey="role" />
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const quoteVal = newTestimonial.quote || newTestimonial.translations?.az?.quote || '';
+                    const authorVal = newTestimonial.author || newTestimonial.translations?.az?.author || '';
+                    if (!quoteVal.trim() || !authorVal.trim()) {
+                      showToast('Zəhmət olmasa sitat və müəllif sahələrini doldurun', 'warning');
+                      return;
+                    }
+                    const roleVal = newTestimonial.role || newTestimonial.translations?.az?.role || 'Tələbə';
+                    addTestimonial({
+                      quote: quoteVal.trim(),
+                      author: authorVal.trim(),
+                      role: roleVal.trim(),
+                      translations: {
+                        az: {
+                          quote: quoteVal.trim(),
+                          author: authorVal.trim(),
+                          role: roleVal.trim(),
+                          ...(newTestimonial.translations?.az || {})
+                        },
+                        en: newTestimonial.translations?.en || {},
+                        tr: newTestimonial.translations?.tr || {},
+                        ru: newTestimonial.translations?.ru || {}
+                      }
+                    });
+                    setNewTestimonial(emptyTestimonial);
+                    showToast('Yeni rəy və tərcümələri əlavə edildi!', 'success');
+                  }}
+                  className="admin-btn-primary"
+                >
+                  Rəy Əlavə Et
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* FAQ */}
+      {cmsBlock === 'faq' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>FAQ – Başlıq</h5>
+            <Field label="Üst Etiket" block={cmsFaq} setBlock={setCmsFaq} fieldKey="badge" />
+            <Field label="Başlıq" block={cmsFaq} setBlock={setCmsFaq} fieldKey="title" />
+            <div>
+              <button onClick={() => saveBlock('faq', cmsFaq)} className="admin-btn-primary">Yadda Saxla</button>
+            </div>
+          </div>
+
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>Mövcud Suallar ({faqsList.length})</h5>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {faqsList.map(item => (
+                <div key={item.id} style={{ padding: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                  {editingFaq && editingFaq.id === item.id ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#b45309' }}>Sualı Redaktə Et</span>
+                        <button type="button" onClick={() => setEditingFaq(null)} className="admin-btn-secondary" style={{ padding: '2px 8px', fontSize: '11px' }}>Ləğv et</button>
+                      </div>
+                      <Field label="Sual *" block={editingFaq} setBlock={setEditingFaq} fieldKey="question" />
+                      <Field label="Cavab *" block={editingFaq} setBlock={setEditingFaq} fieldKey="answer" multiline />
+                      <div style={{ display: 'flex', gap: '8px', paddingTop: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const qVal = editingFaq.question || editingFaq.translations?.az?.question || '';
+                            const aVal = editingFaq.answer || editingFaq.translations?.az?.answer || '';
+                            if (!qVal.trim() || !aVal.trim()) {
+                              showToast('Zəhmət olmasa sual və cavab sahələrini doldurun', 'warning');
+                              return;
+                            }
+                            const updatedItem = {
+                              ...editingFaq,
+                              question: qVal.trim(),
+                              answer: aVal.trim(),
+                              translations: {
+                                ...(editingFaq.translations || {}),
+                                az: {
+                                  ...(editingFaq.translations?.az || {}),
+                                  question: qVal.trim(),
+                                  answer: aVal.trim()
+                                }
+                              }
+                            };
+                            updateFaq(item.id, updatedItem);
+                            setEditingFaq(null);
+                            showToast('Sual məlumatları və tərcümələri yeniləndi!', 'success');
+                          }}
+                          className="admin-btn-primary"
+                        >
+                          Saxla
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingFaq(null)}
+                          className="admin-btn-secondary"
+                        >
+                          Bağla
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>{item.question}</span>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '4px' }}>
+                            {langs.map(l => {
+                              const hasTrans = l.code === 'az' ? Boolean(item.question) : Boolean(item.translations?.[l.code]?.question);
+                              return (
+                                <span
+                                  key={l.code}
+                                  title={`${l.name} (${l.code.toUpperCase()}): ${hasTrans ? 'Tərcümə mövcuddur' : 'Tərcümə edilməyib'}`}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    padding: '1px 5px',
+                                    borderRadius: '3px',
+                                    fontSize: '9px',
+                                    fontWeight: 700,
+                                    background: hasTrans ? '#dcfce7' : '#f1f5f9',
+                                    color: hasTrans ? '#15803d' : '#94a3b8'
+                                  }}
+                                >
+                                  {l.code.toUpperCase()}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px', lineHeight: 1.4 }}>
+                          {item.answer}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingFaq({
+                              ...item,
+                              translations: {
+                                az: {
+                                  question: item.translations?.az?.question || item.question || '',
+                                  answer: item.translations?.az?.answer || item.answer || ''
+                                },
+                                en: {
+                                  question: item.translations?.en?.question || '',
+                                  answer: item.translations?.en?.answer || ''
+                                },
+                                tr: {
+                                  question: item.translations?.tr?.question || '',
+                                  answer: item.translations?.tr?.answer || ''
+                                },
+                                ru: {
+                                  question: item.translations?.ru?.question || '',
+                                  answer: item.translations?.ru?.answer || ''
+                                },
+                                ...(item.translations || {})
+                              }
+                            });
+                          }}
+                          className="admin-btn-edit"
+                          style={{ padding: '4px 8px', fontSize: '11px' }}
+                        >
+                          Redaktə Et
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setItemToDelete({ type: 'faq', item })}
+                          className="admin-btn-danger"
+                          style={{ padding: '4px 8px', fontSize: '11px' }}
+                        >
+                          Sil
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div style={{ paddingTop: '14px', borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <h5 style={{ fontSize: '12px', fontWeight: 700, color: '#b45309', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>Yeni Sual Əlavə Et</h5>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>🌐 4 Dil düyməsi ilə digər dilləri daxil edə bilərsiniz</span>
+              </div>
+              <Field label="Sual *" block={newFaq} setBlock={setNewFaq} fieldKey="question" />
+              <Field label="Cavab *" block={newFaq} setBlock={setNewFaq} fieldKey="answer" multiline />
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const qVal = newFaq.question || newFaq.translations?.az?.question || '';
+                    const aVal = newFaq.answer || newFaq.translations?.az?.answer || '';
+                    if (!qVal.trim() || !aVal.trim()) {
+                      showToast('Zəhmət olmasa sual və cavab sahələrini doldurun', 'warning');
+                      return;
+                    }
+                    addFaq({
+                      question: qVal.trim(),
+                      answer: aVal.trim(),
+                      translations: {
+                        az: {
+                          question: qVal.trim(),
+                          answer: aVal.trim(),
+                          ...(newFaq.translations?.az || {})
+                        },
+                        en: newFaq.translations?.en || {},
+                        tr: newFaq.translations?.tr || {},
+                        ru: newFaq.translations?.ru || {}
+                      }
+                    });
+                    setNewFaq(emptyFaq);
+                    showToast('Yeni sual və tərcümələri əlavə edildi!', 'success');
+                  }}
+                  className="admin-btn-primary"
+                >
+                  Sual Əlavə Et
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* NEWSLETTER */}
+      {/* NEWSLETTER */}
+      {cmsBlock === 'newsletter' && (
+        <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '8px' }}>
+            <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0 }}>Bülletenə Abunəlik Bölməsi</h5>
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('bulleten') || document.querySelector('section[id*="newsletter"]') || document.querySelector('footer');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="admin-btn-secondary"
+              style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>open_in_new</span>
+              <span>Saytda Bax</span>
+            </button>
+          </div>
+          <Field label="Üst Etiket" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="badge" />
+          <Field label="Başlıq" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="title" />
+          <Field label="Təsvir" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="desc" multiline />
+
+          {/* BÜLLETEN ZƏMANƏT VƏ XÜSUSİYYƏT BƏNDLƏRİ (3 İNDİKATOR - İKON VƏ MƏTN) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '4px', borderBottom: '1px solid #e2e8f0' }}>
+              <label className="admin-label" style={{ color: '#0f172a', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '16px', color: '#c5a059' }}>verified_user</span>
+                <span>Bülleten Üstünlük / Zəmanət Bəndləri (3 İkon və Mətn)</span>
+              </label>
+              <span style={{ fontSize: '10px', color: '#64748b' }}>Əsas Səhifə</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label" style={{ color: '#475569', fontSize: '11px' }}>1-ci İkon</label>
+                <input
+                  type="text"
+                  className="admin-input"
+                  value={cmsNewsletter.benefit1Icon || 'verified'}
+                  onChange={e => setCmsNewsletter(p => ({ ...p, benefit1Icon: e.target.value }))}
+                  placeholder="verified"
+                />
+                <Field label="1-ci Mətn" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="benefit1Text" placeholder="Hər bazar günü" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label" style={{ color: '#475569', fontSize: '11px' }}>2-ci İkon</label>
+                <input
+                  type="text"
+                  className="admin-input"
+                  value={cmsNewsletter.benefit2Icon || 'psychology'}
+                  onChange={e => setCmsNewsletter(p => ({ ...p, benefit2Icon: e.target.value }))}
+                  placeholder="psychology"
+                />
+                <Field label="2-ci Mətn" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="benefit2Text" placeholder="Elmi & fəlsəfi qeydlər" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label className="admin-label" style={{ color: '#475569', fontSize: '11px' }}>3-cü İkon</label>
+                <input
+                  type="text"
+                  className="admin-input"
+                  value={cmsNewsletter.benefit3Icon || 'lock'}
+                  onChange={e => setCmsNewsletter(p => ({ ...p, benefit3Icon: e.target.value }))}
+                  placeholder="lock"
+                />
+                <Field label="3-cü Mətn" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="benefit3Text" placeholder="Spam yoxdur" />
+              </div>
+            </div>
+          </div>
+
+          <Field label="Placeholder (email)" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="placeholder" />
+          <Field label="Düymə Mətni" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="btnText" />
+          <Field label="Disclaimer mətni" block={cmsNewsletter} setBlock={setCmsNewsletter} fieldKey="disclaimer" />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '6px' }}>
+            <button
+              onClick={() => saveBlock('newsletter', cmsNewsletter)}
+              className="admin-btn-primary"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>save</span>
+              <span>Bülleten Məzmununu Yadda Saxla</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* FOOTER */}
+      {cmsBlock === 'footer' && (
+        <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>Footer Bölməsi</h5>
+          <ImageField label="Footer Loqo Şəkli" value={cmsFooter.logoUrl} onChange={v => setCmsFooter(p => ({ ...p, logoUrl: v }))} />
+          <Field label="Təsvir (desc)" block={cmsFooter} setBlock={setCmsFooter} fieldKey="desc" multiline />
+          <Field label="Ünvan" block={cmsFooter} setBlock={setCmsFooter} fieldKey="address" />
+          <Field label="E-poçt" block={cmsFooter} setBlock={setCmsFooter} fieldKey="email" />
+          <Field label="Telefon" block={cmsFooter} setBlock={setCmsFooter} fieldKey="phone" />
+          <Field label="Copyright mətni" block={cmsFooter} setBlock={setCmsFooter} fieldKey="copyright" />
+          <div>
+            <button onClick={() => saveBlock('footer', cmsFooter)} className="admin-btn-primary">Yadda Saxla</button>
+          </div>
+        </div>
+      )}
+    </div>
+    </AdminFieldContext.Provider>
+  );
+}

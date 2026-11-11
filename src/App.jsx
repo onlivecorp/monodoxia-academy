@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+﻿import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { getLocalized } from './i18n/localize';
 import { AppProvider, useApp } from './context/AppContext';
@@ -17,7 +17,7 @@ const OnboardingModal = lazyRetry(() => import('./components/modals/OnboardingMo
 const PlayerModal = lazyRetry(() => import('./components/modals/PlayerModal'));
 const CertificateModal = lazyRetry(() => import('./components/modals/CertificateModal'));
 const BookingModal = lazyRetry(() => import('./components/modals/BookingModal'));
-const AdminModal = lazyRetry(() => import('./components/modals/AdminModal'));
+const AdminModal = lazyRetry(() => import('./admin/AdminModal'));
 const NewTopicModal = lazyRetry(() => import('./components/modals/NewTopicModal'));
 const ProfileModal = lazyRetry(() => import('./components/modals/ProfileModal'));
 const ApplicationModal = lazyRetry(() => import('./components/modals/ApplicationModal'));

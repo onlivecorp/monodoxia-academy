@@ -904,7 +904,26 @@ if ($action === 'get_all') {
         }
     };
 
-    $users = $safeQuery("SELECT id, name, email, role, tier, status, joined_date FROM mdx_users");
+    $sessionUser = getSessionUser($pdo);
+    $isAdminSession = $sessionUser && (
+        $sessionUser['role'] === 'Admin' ||
+        userHasPermission($pdo, $sessionUser['role'], 'admin.access')
+    );
+
+    if ($isAdminSession) {
+        $users = $safeQuery("SELECT id, name, email, role, tier, status, joined_date FROM mdx_users");
+    } elseif ($sessionUser) {
+        $rawUsers = $safeQuery("SELECT id, name, email, role, tier, status, joined_date FROM mdx_users");
+        $users = array_map(function($u) use ($sessionUser) {
+            if (($u['id'] ?? '') !== ($sessionUser['id'] ?? '')) {
+                $u['email'] = '';
+            }
+            return $u;
+        }, $rawUsers);
+    } else {
+        $users = [];
+    }
+
     $courses = $safeQuery("SELECT * FROM mdx_courses");
     $tiers = $safeQuery("SELECT * FROM mdx_club_tiers");
     $events = $safeQuery("SELECT * FROM mdx_events");
@@ -923,9 +942,37 @@ if ($action === 'get_all') {
     $seo_redirects = $safeQuery("SELECT * FROM mdx_seo_redirects ORDER BY id DESC");
     $languages = $safeQuery("SELECT * FROM mdx_languages WHERE is_active = 1 ORDER BY sort_order ASC");
     $translations = $safeQuery("SELECT * FROM mdx_translations");
-    $applications = $safeQuery("SELECT * FROM mdx_applications WHERE archived = 0 ORDER BY applied_at DESC");
+
+    if ($isAdminSession) {
+        $applications = $safeQuery("SELECT * FROM mdx_applications WHERE archived = 0 ORDER BY applied_at DESC");
+    } elseif ($sessionUser) {
+        try {
+            $aStmt = $pdo->prepare("SELECT * FROM mdx_applications WHERE archived = 0 AND user_id = ? ORDER BY applied_at DESC");
+            $aStmt->execute([$sessionUser['id']]);
+            $applications = $aStmt->fetchAll();
+        } catch (PDOException $e) {
+            $applications = [];
+        }
+    } else {
+        $applications = [];
+    }
+
     $form_fields = $safeQuery("SELECT * FROM mdx_application_form_fields ORDER BY sort_order ASC");
-    $notifications = $safeQuery("SELECT * FROM mdx_notifications ORDER BY created_at DESC LIMIT 50");
+
+    if ($isAdminSession) {
+        $notifications = $safeQuery("SELECT * FROM mdx_notifications ORDER BY created_at DESC LIMIT 50");
+    } elseif ($sessionUser) {
+        try {
+            $nStmt = $pdo->prepare("SELECT * FROM mdx_notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50");
+            $nStmt->execute([$sessionUser['id']]);
+            $notifications = $nStmt->fetchAll();
+        } catch (PDOException $e) {
+            $notifications = [];
+        }
+    } else {
+        $notifications = [];
+    }
+
     $categories = $safeQuery("SELECT * FROM mdx_categories ORDER BY created_at ASC");
     $roles = $safeQuery("SELECT * FROM mdx_roles ORDER BY is_system DESC, name ASC");
 
@@ -990,7 +1037,6 @@ if ($action === 'get_all') {
     $student_progress = [];
     $student_certificates = [];
     $bookings = [];
-    $sessionUser = getSessionUser($pdo);
     if ($sessionUser) {
         try {
             $pStmt = $pdo->prepare("SELECT course_id, completed_lessons_json, percent FROM mdx_student_progress WHERE user_id = ?");
@@ -1058,9 +1104,11 @@ if ($action === 'get_all') {
     } catch (PDOException $e) {}
 
     $unread_contact_messages_count = 0;
-    try {
-        $unread_contact_messages_count = (int)$pdo->query("SELECT COUNT(*) FROM mdx_contact_messages WHERE is_read = 0")->fetchColumn();
-    } catch (PDOException $e) {}
+    if ($isAdminSession) {
+        try {
+            $unread_contact_messages_count = (int)$pdo->query("SELECT COUNT(*) FROM mdx_contact_messages WHERE is_read = 0")->fetchColumn();
+        } catch (PDOException $e) {}
+    }
 
     echo json_encode([
         'status' => 'success',

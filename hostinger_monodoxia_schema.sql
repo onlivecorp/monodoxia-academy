@@ -1,4 +1,4 @@
-﻿-- ========================================================
+-- ========================================================
 -- Monodoxia Academy - Hostinger MySQL Database Schema & Seed
 -- Verilənlər Bazası: u310078278_monodoxia
 -- Server Mühərriki: MySQL / MariaDB (InnoDB, UTF-8 MB4)
