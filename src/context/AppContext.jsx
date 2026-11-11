@@ -2993,7 +2993,7 @@ export function AppProvider({ children }) {
     }
   };
 
-  const addCommentToTopic = (topicId, commentText, guestName = '', parentCommentId = null) => {
+  const addCommentToTopic = async (topicId, commentText, guestName = '', parentCommentId = null) => {
     if (!commentText || !commentText.trim()) {
       showToast('Zəhmət olmasa rəyinizi daxil edin', 'warning');
       return false;
@@ -3007,7 +3007,7 @@ export function AppProvider({ children }) {
     const authorRole = currentUser?.role || (currentUser ? 'Klub Üzvü' : 'İcma Ziyarətçisi');
 
     const newComment = {
-      id: 'c-' + Date.now(),
+      id: 'c-' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now()),
       author: authorName,
       authorRole: authorRole,
       avatar: currentUser?.avatar || null,
@@ -3017,6 +3017,10 @@ export function AppProvider({ children }) {
       parentId: parentCommentId || null,
       replies: []
     };
+
+    // DATA-07: Rollback üçün əvvəlki state saxlanılır
+    const prevTopics = communityTopics;
+    const prevSelected = selectedTopic;
 
     let updatedItem = null;
 
@@ -3087,9 +3091,25 @@ export function AppProvider({ children }) {
       return prev;
     });
 
-    apiCall('save_community_post', updatedItem || { id: topicId });
-    showToast(parentCommentId ? 'Cavabınız uğurla əlavə edildi' : 'Rəyiniz uğurla əlavə edildi', 'success');
-    return true;
+    try {
+      const res = await apiCall('save_community_post', updatedItem || { id: topicId });
+      if (res && res.status !== 'success' && res.error) {
+        // Rollback
+        setCommunityTopics(prevTopics);
+        safeSetLocalStorage('monodoxia_admin_topics', prevTopics);
+        setSelectedTopic(prevSelected);
+        showToast(res.message || 'Rəy serverdə yadda saxlanılmadı', 'warning');
+        return false;
+      }
+      showToast(parentCommentId ? 'Cavabınız uğurla əlavə edildi' : 'Rəyiniz uğurla əlavə edildi', 'success');
+      return true;
+    } catch (err) {
+      setCommunityTopics(prevTopics);
+      safeSetLocalStorage('monodoxia_admin_topics', prevTopics);
+      setSelectedTopic(prevSelected);
+      showToast('Şəbəkə xətası: rəy əlavə olunmadı', 'warning');
+      return false;
+    }
   };
 
   const addTopic = async (title, content, badge = "Bloq Məqaləsi", author = null, translations = {}, extraData = {}) => {
