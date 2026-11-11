@@ -1280,14 +1280,8 @@ export function AppProvider({ children }) {
                 tags: parsedTags
               };
             });
-            if (mappedCourses.length > 0) {
-              setCoursesList(mappedCourses);
-              localStorage.setItem('monodoxia_admin_courses', JSON.stringify(mappedCourses));
-            } else if (COURSES && COURSES.length > 0) {
-              setCoursesList(COURSES);
-              localStorage.setItem('monodoxia_admin_courses', JSON.stringify(COURSES));
-              COURSES.forEach(c => apiCall('save_course', c).catch(() => {}));
-            }
+            setCoursesList(mappedCourses);
+            localStorage.setItem('monodoxia_admin_courses', JSON.stringify(mappedCourses));
           } else if (COURSES && COURSES.length > 0) {
             setCoursesList(COURSES);
             localStorage.setItem('monodoxia_admin_courses', JSON.stringify(COURSES));
