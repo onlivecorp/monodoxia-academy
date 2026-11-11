@@ -36,7 +36,6 @@ export default function AdminCommunityTab() {
   const [newTopicAuthor, setNewTopicAuthor] = useState('Monodoxia Komandası');
   const [newTopicContent, setNewTopicContent] = useState('');
   const [newTopicCoverImage, setNewTopicCoverImage] = useState('');
-  const [newTopicReadTime, setNewTopicReadTime] = useState('4 dəq');
   const [newTopicStatus, setNewTopicStatus] = useState('published');
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [newTopicTranslations, setNewTopicTranslations] = useState({});
@@ -94,7 +93,6 @@ export default function AdminCommunityTab() {
         newTopicTranslations,
         {
           coverImage: newTopicCoverImage.trim(),
-          readTime: newTopicReadTime.trim() || '4 dəq',
           status: newTopicStatus,
           category: newTopicCategory
         }
@@ -102,7 +100,6 @@ export default function AdminCommunityTab() {
       setNewTopicTitle('');
       setNewTopicContent('');
       setNewTopicCoverImage('');
-      setNewTopicReadTime('4 dəq');
       setNewTopicStatus('published');
       setNewTopicTranslations({});
       setNewTopicTransOpen(false);
@@ -315,16 +312,6 @@ export default function AdminCommunityTab() {
                 />
               </div>
               <div>
-                <label className="admin-label">Mütaliə Müddəti</label>
-                <input
-                  type="text"
-                  placeholder="məsələn: 5 dəq"
-                  value={editingTopic.readTime || editingTopic.read_time || '4 dəq'}
-                  onChange={(e) => setEditingTopic({ ...editingTopic, readTime: e.target.value })}
-                  className="admin-input"
-                />
-              </div>
-              <div>
                 <label className="admin-label">Status</label>
                 <select
                   value={editingTopic.status || 'published'}
@@ -463,16 +450,6 @@ export default function AdminCommunityTab() {
                 value={newTopicAuthor}
                 onChange={(e) => setNewTopicAuthor(e.target.value)}
                 placeholder="Monodoxia Komandası"
-                className="admin-input"
-              />
-            </div>
-            <div>
-              <label className="admin-label">Mütaliə Müddəti</label>
-              <input
-                type="text"
-                value={newTopicReadTime}
-                onChange={(e) => setNewTopicReadTime(e.target.value)}
-                placeholder="məs: 4 dəq"
                 className="admin-input"
               />
             </div>
