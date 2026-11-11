@@ -33,11 +33,11 @@ export default function CoachCard({ coach: c, variant = 'page' }) {
         {/* Coach Avatar & Role */}
         <div className="flex items-center gap-4 mb-6">
           <div className="relative shrink-0">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-[#c5a059]/40 p-0.5 bg-gradient-to-br from-[#071326] to-[#0c2242] shadow-md group-hover:border-[#c5a059] transition-all">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-[#c5a059]/30 bg-[#faf8f5] shadow-md group-hover:border-[#c5a059]/60 transition-all">
               <img
                 src={avatarUrl}
                 alt={coachName}
-                className="w-full h-full object-cover rounded-[14px] group-hover:scale-105 transition-transform duration-300"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 onError={(e) => {
                   e.target.onerror = null;
                   e.target.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(coachName) + '&background=071326&color=c5a059&size=160';
