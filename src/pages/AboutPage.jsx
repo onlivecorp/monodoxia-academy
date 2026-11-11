@@ -73,7 +73,7 @@ export default function AboutPage() {
       </PageHero>
 
       {/* About Section: Frame Stili, Video və 4 Məram Dəyər Kartı */}
-      <About />
+      <About hideHeader={true} />
 
       {/* 8 Fundamental Sahə */}
       <Areas />

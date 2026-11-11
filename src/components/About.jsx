@@ -4,7 +4,7 @@ import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
 import { getAboutMediaStyles, parseVideoUrl } from '../utils/heroMediaHelper';
 
-export default function About() {
+export default function About({ hideHeader = false }) {
   const { t, currentLang, defaultLang } = useLanguage();
   const { homeContent, pillarsList } = useApp();
   const about = homeContent?.about || {};
@@ -120,23 +120,27 @@ export default function About() {
 
           {/* CONTENT BLOCK */}
           <div className="lg:col-span-7 space-y-6">
-            {/* BADGE */}
-            <div className="inline-flex items-center gap-3 anim-about-badge">
-              <span className="h-[2px] bg-gradient-to-r from-[#8a6a1f] to-[#c5a059] rounded-full anim-about-line"></span>
-              <span className="text-xs font-semibold text-[#775a19] tracking-[0.22em] uppercase font-sans">
-                {badgeText}
-              </span>
-            </div>
+            {!hideHeader && (
+              <>
+                {/* BADGE */}
+                <div className="inline-flex items-center gap-3 anim-about-badge">
+                  <span className="h-[2px] bg-gradient-to-r from-[#8a6a1f] to-[#c5a059] rounded-full anim-about-line"></span>
+                  <span className="text-xs font-semibold text-[#775a19] tracking-[0.22em] uppercase font-sans">
+                    {badgeText}
+                  </span>
+                </div>
 
-            {/* HEADLINE */}
-            <h2 className="text-2xl sm:text-3xl lg:text-[2.6rem] text-[#070f1e] font-serif font-medium tracking-tight leading-[1.22] anim-about-title">
-              {titleText}
-            </h2>
+                {/* HEADLINE */}
+                <h2 className="text-2xl sm:text-3xl lg:text-[2.6rem] text-[#070f1e] font-serif font-medium tracking-tight leading-[1.22] anim-about-title">
+                  {titleText}
+                </h2>
 
-            {/* DESCRIPTION */}
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal max-w-2xl anim-subtext">
-              {descText}
-            </p>
+                {/* DESCRIPTION */}
+                <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal max-w-2xl anim-subtext">
+                  {descText}
+                </p>
+              </>
+            )}
 
             {/* PILLARS DYNAMIC LIST */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 pt-3">
