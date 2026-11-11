@@ -39,9 +39,32 @@ export default function Footer() {
               {getLocalized(footer, 'desc', currentLang, defaultLang) || t('footer_desc')}
             </p>
             <div className="flex items-center space-x-4 pt-2">
-              <span className="material-symbols-outlined text-[20px] text-secondary cursor-pointer">psychology</span>
-              <span className="material-symbols-outlined text-[20px] text-secondary cursor-pointer">public</span>
-              <span className="material-symbols-outlined text-[20px] text-secondary cursor-pointer">mail</span>
+              <a
+                href={`mailto:${contactEmail}`}
+                className="text-secondary hover:text-[#e5c57d] transition-colors p-1"
+                aria-label="Bizə e-poçt yazın"
+                title={contactEmail}
+              >
+                <span className="material-symbols-outlined text-[20px]">mail</span>
+              </a>
+              <a
+                href={getPageUrl ? getPageUrl('elaqe') : '/elaqe'}
+                onClick={(e) => { e.preventDefault(); navigateTo('elaqe'); }}
+                className="text-secondary hover:text-[#e5c57d] transition-colors p-1"
+                aria-label="Əlaqə səhifəsi"
+                title="Bizimlə Əlaqə"
+              >
+                <span className="material-symbols-outlined text-[20px]">public</span>
+              </a>
+              <a
+                href={getPageUrl ? getPageUrl('haqqimizda') : '/haqqimizda'}
+                onClick={(e) => { e.preventDefault(); navigateTo('haqqimizda'); }}
+                className="text-secondary hover:text-[#e5c57d] transition-colors p-1"
+                aria-label="Monodoxia Fəlsəfəsi"
+                title="Fəlsəfəmiz Haqqında"
+              >
+                <span className="material-symbols-outlined text-[20px]">psychology</span>
+              </a>
             </div>
           </div>
 
