@@ -8,11 +8,19 @@ export default function PageHero({
   description,
   breadcrumbs = [],
   adminCmsBlock,
+  heroImage,
   children
 }) {
-  const { navigateTo, currentUser, canAccessAdmin, setAdminModalOpen, setAdminModalTab } = useApp();
+  const { navigateTo, currentUser, canAccessAdmin, setAdminModalOpen, setAdminModalTab, homeContent } = useApp();
   const { t } = useLanguage();
   const isAdminUser = currentUser?.role === 'Admin' || Boolean(canAccessAdmin?.(currentUser));
+
+  const blockData = adminCmsBlock ? homeContent?.[adminCmsBlock] : null;
+  const effectiveHeroImage = (heroImage || blockData?.hero_image || '').trim();
+  const hasHeroImage = Boolean(effectiveHeroImage);
+  const overlayOpacity = blockData?.hero_overlay_opacity !== undefined && blockData?.hero_overlay_opacity !== null
+    ? Math.max(0, Math.min(100, Number(blockData.hero_overlay_opacity)))
+    : 50;
 
   const handleAdminEdit = () => {
     if (setAdminModalTab) setAdminModalTab('pages');
@@ -20,33 +28,63 @@ export default function PageHero({
   };
 
   return (
-    <div className="relative overflow-hidden bg-gradient-to-b from-surface-container-low via-surface to-background border-b border-outline-variant/60 pt-8 pb-12 sm:pt-12 sm:pb-16">
-      {/* Decorative luxury background glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-64 bg-radial from-secondary/10 via-transparent to-transparent pointer-events-none blur-3xl opacity-70" />
+    <div
+      className={`relative overflow-hidden border-b border-outline-variant/60 pt-8 pb-12 sm:pt-12 sm:pb-16 ${
+        hasHeroImage
+          ? 'bg-[#071326] bg-cover bg-center bg-no-repeat'
+          : 'bg-gradient-to-b from-surface-container-low via-surface to-background'
+      }`}
+      style={
+        hasHeroImage
+          ? { backgroundImage: `url("${effectiveHeroImage}")` }
+          : undefined
+      }
+    >
+      {/* Semi-transparent readability overlay when custom hero image is active */}
+      {hasHeroImage ? (
+        <>
+          <img
+            src={effectiveHeroImage}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            aria-hidden="true"
+            className="sr-only"
+          />
+          <div
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+            style={{ backgroundColor: `rgba(7, 19, 38, ${overlayOpacity / 100})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#071326]/65 via-transparent to-[#071326]/30 pointer-events-none" />
+        </>
+      ) : (
+        /* Decorative luxury background glow (default fallback) */
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-64 bg-radial from-secondary/10 via-transparent to-transparent pointer-events-none blur-3xl opacity-70" />
+      )}
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Navigation Breadcrumb Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <nav className="flex items-center gap-2 text-xs text-on-surface-variant font-medium">
+          <nav className={`flex items-center gap-2 text-xs font-medium ${hasHeroImage ? 'text-slate-200' : 'text-on-surface-variant'}`}>
             <button
               onClick={() => navigateTo('home')}
-              className="hover:text-secondary flex items-center gap-1 transition-colors group cursor-pointer"
+              className={`flex items-center gap-1 transition-colors group cursor-pointer ${hasHeroImage ? 'hover:text-[#e5c57d]' : 'hover:text-secondary'}`}
             >
               <span className="material-symbols-outlined text-[15px] group-hover:-translate-x-0.5 transition-transform">arrow_back</span>
               <span>{t('common_home') || 'Ana Səhifə'}</span>
             </button>
             {breadcrumbs.map((bc, idx) => (
               <React.Fragment key={idx}>
-                <span className="text-outline-variant">/</span>
+                <span className={hasHeroImage ? 'text-slate-400' : 'text-outline-variant'}>/</span>
                 {bc.page ? (
                   <button
                     onClick={() => navigateTo(bc.page)}
-                    className="hover:text-secondary transition-colors cursor-pointer"
+                    className={`transition-colors cursor-pointer ${hasHeroImage ? 'hover:text-[#e5c57d]' : 'hover:text-secondary'}`}
                   >
                     {bc.label}
                   </button>
                 ) : (
-                  <span className="text-secondary font-semibold">{bc.label}</span>
+                  <span className={`font-semibold ${hasHeroImage ? 'text-[#e5c57d]' : 'text-secondary'}`}>{bc.label}</span>
                 )}
               </React.Fragment>
             ))}
@@ -56,7 +94,11 @@ export default function PageHero({
           {isAdminUser && (
             <button
               onClick={handleAdminEdit}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-secondary/10 text-secondary border border-secondary/30 hover:bg-secondary/20 transition-all cursor-pointer"
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                hasHeroImage
+                  ? 'bg-white/15 backdrop-blur-md text-[#e5c57d] border border-[#e5c57d]/40 hover:bg-white/25'
+                  : 'bg-secondary/10 text-secondary border border-secondary/30 hover:bg-secondary/20'
+              }`}
               title={t('hero_admin_edit_title') || 'Bu səhifəni Səhifələr İdarəetməsi ekranında redaktə et'}
             >
               <span className="material-symbols-outlined text-[14px]">edit_note</span>
@@ -68,18 +110,26 @@ export default function PageHero({
         {/* Hero Title & Subtitle */}
         <div className="max-w-3xl">
           {badge && (
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary-container/30 border border-secondary/20 text-secondary font-label-sm text-xs font-semibold tracking-wider uppercase mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" />
+            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full font-label-sm text-xs font-semibold tracking-wider uppercase mb-4 ${
+              hasHeroImage
+                ? 'bg-white/15 backdrop-blur-md border border-[#e5c57d]/40 text-[#e5c57d]'
+                : 'bg-secondary-container/30 border border-secondary/20 text-secondary'
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${hasHeroImage ? 'bg-[#e5c57d]' : 'bg-secondary'}`} />
               <span>{badge}</span>
             </div>
           )}
 
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-primary tracking-tight leading-tight mb-4">
+          <h1 className={`font-serif text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight mb-4 ${
+            hasHeroImage ? 'text-white drop-shadow-sm' : 'text-primary'
+          }`}>
             {title}
           </h1>
 
           {description && (
-            <p className="font-body-lg text-base sm:text-lg text-on-surface-variant leading-relaxed mb-6 max-w-2xl">
+            <p className={`font-body-lg text-base sm:text-lg leading-relaxed mb-6 max-w-2xl ${
+              hasHeroImage ? 'text-slate-100 drop-shadow-xs' : 'text-on-surface-variant'
+            }`}>
               {description}
             </p>
           )}

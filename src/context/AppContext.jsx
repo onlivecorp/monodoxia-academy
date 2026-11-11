@@ -1567,7 +1567,12 @@ export function AppProvider({ children }) {
             const blockMap = {};
             data.cms_blocks.forEach(b => {
               try {
-                blockMap[b.block_key] = typeof b.content_json === 'string' ? JSON.parse(b.content_json) : b.content_json;
+                const parsed = typeof b.content_json === 'string' ? JSON.parse(b.content_json) : (b.content_json || {});
+                if (b.hero_image !== undefined) parsed.hero_image = b.hero_image;
+                if (b.hero_overlay_opacity !== undefined && b.hero_overlay_opacity !== null) {
+                  parsed.hero_overlay_opacity = Number(b.hero_overlay_opacity);
+                }
+                blockMap[b.block_key] = parsed;
               } catch (e) {}
             });
             setHomeContent(prev => {
@@ -4923,6 +4928,77 @@ export function AppProvider({ children }) {
     }
   };
 
+  const uploadHeroImage = async (blockKey, file) => {
+    const token = csrfToken || sessionStorage.getItem('monodoxia_csrf') || '';
+    const formData = new FormData();
+    formData.append('block_key', blockKey);
+    formData.append('image', file);
+
+    try {
+      const res = await fetch('/api.php?action=upload_hero_image', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-Token': token
+        },
+        credentials: 'include',
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok || data.status !== 'success') {
+        return { success: false, message: data?.message || 'Şəkil yüklənə bilmədi' };
+      }
+      const newUrl = data.url || data.hero_image;
+      setHomeContent(prev => {
+        const curBlock = prev?.[blockKey] || {};
+        const nextContent = {
+          ...prev,
+          [blockKey]: {
+            ...curBlock,
+            hero_image: newUrl
+          }
+        };
+        try { localStorage.setItem('monodoxia_home_content', JSON.stringify(nextContent)); } catch (e) {}
+        return nextContent;
+      });
+      return { success: true, url: newUrl, message: data.message };
+    } catch (err) {
+      return { success: false, message: 'Server ilə bağlantı xətası baş verdi' };
+    }
+  };
+
+  const deleteHeroImage = async (blockKey) => {
+    const token = csrfToken || sessionStorage.getItem('monodoxia_csrf') || '';
+    try {
+      const res = await fetch('/api.php?action=delete_hero_image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': token
+        },
+        credentials: 'include',
+        body: JSON.stringify({ block_key: blockKey })
+      });
+      const data = await res.json();
+      if (!res.ok || data.status !== 'success') {
+        return { success: false, message: data?.message || 'Şəkil silinə bilmədi' };
+      }
+      setHomeContent(prev => {
+        const curBlock = prev?.[blockKey] || {};
+        const updatedBlock = { ...curBlock };
+        delete updatedBlock.hero_image;
+        const nextContent = {
+          ...prev,
+          [blockKey]: updatedBlock
+        };
+        try { localStorage.setItem('monodoxia_home_content', JSON.stringify(nextContent)); } catch (e) {}
+        return nextContent;
+      });
+      return { success: true, message: data.message };
+    } catch (err) {
+      return { success: false, message: 'Server ilə bağlantı xətası baş verdi' };
+    }
+  };
+
   // Navigation Menu Items Operations
   const updateNavItems = (newItems) => {
     const sorted = [...(newItems || [])].map((item, idx) => ({
@@ -5473,6 +5549,8 @@ export function AppProvider({ children }) {
     homeContent,
     updateHomeBlock,
     resetHomeBlock,
+    uploadHeroImage,
+    deleteHeroImage,
     updateNavItems,
     resetNavItems,
     DEFAULT_NAVBAR_ITEMS,

@@ -213,20 +213,52 @@ export default function Hero() {
     return ['Özünü', 'tanı.'];
   }, [title1]);
 
+  const heroBgImage = (hero.hero_image || '').trim();
+  const hasHeroBgImage = Boolean(heroBgImage);
+  const heroOverlayOpacity = hero.hero_overlay_opacity !== undefined && hero.hero_overlay_opacity !== null
+    ? Math.max(0, Math.min(100, Number(hero.hero_overlay_opacity)))
+    : 50;
+
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 md:pt-16 md:pb-28 border-b border-[#e2d9c8]/70 bg-[#fbf9f5]">
-      {/* AMBIENT LUXURY GLOW & GEOMETRIC ACCENTS */}
-      <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#c5a059]/15 to-transparent blur-3xl" />
-        <div className="absolute top-1/4 -right-24 w-[32rem] h-[32rem] rounded-full bg-gradient-to-bl from-[#0a192f]/5 via-[#c5a059]/10 to-transparent blur-3xl" />
-        <div 
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage: `radial-gradient(circle at 1px 1px, #070f1e 1px, transparent 0)`,
-            backgroundSize: '36px 36px'
-          }}
-        />
-      </div>
+    <section
+      className={`relative overflow-hidden pt-12 pb-20 md:pt-16 md:pb-28 border-b border-[#e2d9c8]/70 ${
+        hasHeroBgImage ? 'bg-[#fbf9f5] bg-cover bg-center bg-no-repeat' : 'bg-[#fbf9f5]'
+      }`}
+      style={
+        hasHeroBgImage
+          ? { backgroundImage: `url("${heroBgImage}")` }
+          : undefined
+      }
+    >
+      {/* AMBIENT LUXURY GLOW & GEOMETRIC ACCENTS (OR BACKGROUND IMAGE OVERLAY) */}
+      {hasHeroBgImage ? (
+        <>
+          <img
+            src={heroBgImage}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            aria-hidden="true"
+            className="sr-only"
+          />
+          <div
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+            style={{ backgroundColor: `rgba(251, 249, 245, ${heroOverlayOpacity / 100})` }}
+          />
+        </>
+      ) : (
+        <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-gradient-to-br from-[#c5a059]/15 to-transparent blur-3xl" />
+          <div className="absolute top-1/4 -right-24 w-[32rem] h-[32rem] rounded-full bg-gradient-to-bl from-[#0a192f]/5 via-[#c5a059]/10 to-transparent blur-3xl" />
+          <div 
+            className="absolute inset-0 opacity-[0.03]"
+            style={{
+              backgroundImage: `radial-gradient(circle at 1px 1px, #070f1e 1px, transparent 0)`,
+              backgroundSize: '36px 36px'
+            }}
+          />
+        </div>
+      )}
 
       <div className="relative max-w-7xl mx-auto px-6 md:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">

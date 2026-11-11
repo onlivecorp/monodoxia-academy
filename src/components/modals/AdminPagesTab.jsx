@@ -359,6 +359,232 @@ function PageImageField({ label, value, onChange }) {
   );
 }
 
+function HeroBackgroundImageField({
+  blockKey,
+  heroImage = '',
+  overlayOpacity = 50,
+  onUpload,
+  onDelete,
+  onImageChange,
+  onOpacityChange
+}) {
+  const { showToast } = useContext(PagesFieldContext);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const effectiveOpacity = overlayOpacity !== undefined && overlayOpacity !== null ? Number(overlayOpacity) : 50;
+
+  const handleFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setErrorMsg('');
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+
+    if (!allowedExts.includes(ext) || (file.type && !allowedTypes.includes(file.type))) {
+      const msg = 'Yalnız .jpg, .jpeg, .png və .webp formatlı şəkillər qəbul edilir.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      const msg = 'Şəkil faylının ölçüsü maksimum 5 MB ola bilər.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
+      return;
+    }
+
+    setIsUploading(true);
+    const res = await onUpload(blockKey, file);
+    setIsUploading(false);
+
+    if (res?.success) {
+      onImageChange(res.url);
+      showToast(res.message || 'Hero arxa plan şəkli yükləndi!', 'success');
+    } else {
+      const msg = res?.message || 'Şəkil yüklənərkən xəta baş verdi.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
+    }
+  };
+
+  const handleDeleteClick = async () => {
+    setErrorMsg('');
+    setIsDeleting(true);
+    const res = await onDelete(blockKey);
+    setIsDeleting(false);
+
+    if (res?.success) {
+      onImageChange('');
+      showToast(res.message || 'Hero arxa plan şəkli silindi.', 'info');
+    } else {
+      const msg = res?.message || 'Şəkil silinərkən xəta baş verdi.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
+    }
+  };
+
+  return (
+    <div style={{
+      background: 'linear-gradient(135deg, #fffdf9 0%, #f8fafc 100%)',
+      padding: '14px',
+      borderRadius: '10px',
+      border: '1.5px solid rgba(197, 160, 89, 0.4)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '10px'
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span className="material-symbols-outlined" style={{ fontSize: '20px', color: '#c5a059' }}>wallpaper</span>
+          <div>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', display: 'block' }}>
+              Hero Arxa Plan Şəkli
+            </span>
+            <span style={{ fontSize: '10px', color: '#64748b', display: 'block' }}>
+              Maksimum 5 MB (.jpg, .jpeg, .png, .webp). Təyin edilməzsə standart dizayn görünür.
+            </span>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <label
+            className="admin-btn-secondary"
+            style={{
+              cursor: isUploading ? 'wait' : 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              fontSize: '11px',
+              fontWeight: 600,
+              opacity: isUploading ? 0.6 : 1
+            }}
+          >
+            <span className={`material-symbols-outlined ${isUploading ? 'animate-spin' : ''}`} style={{ fontSize: '15px', color: '#c5a059' }}>
+              {isUploading ? 'sync' : 'upload'}
+            </span>
+            <span>{isUploading ? 'Yüklənir...' : (heroImage ? 'Şəkli Dəyiş' : 'Şəkil Seç & Yüklə')}</span>
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp"
+              style={{ display: 'none' }}
+              disabled={isUploading || isDeleting}
+              onChange={handleFileSelect}
+            />
+          </label>
+
+          {heroImage && (
+            <button
+              type="button"
+              disabled={isUploading || isDeleting}
+              onClick={handleDeleteClick}
+              className="admin-btn-danger"
+              style={{
+                padding: '6px 12px',
+                fontSize: '11px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                opacity: isDeleting ? 0.6 : 1
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>delete</span>
+              <span>{isDeleting ? 'Silinir...' : 'Sil'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div style={{
+          padding: '8px 12px',
+          borderRadius: '6px',
+          background: '#fef2f2',
+          border: '1px solid #fecaca',
+          color: '#b91c1c',
+          fontSize: '11px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px'
+        }}>
+          <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>error</span>
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {heroImage ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', alignItems: 'center' }}>
+          {/* Live Hero Preview Box */}
+          <div style={{
+            position: 'relative',
+            height: '110px',
+            borderRadius: '8px',
+            overflow: 'hidden',
+            border: '1px solid #cbd5e1',
+            backgroundImage: `url("${heroImage}")`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '12px'
+          }}>
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundColor: `rgba(7, 19, 38, ${effectiveOpacity / 100})`
+            }} />
+            <div style={{ position: 'relative', zIndex: 1, textAlign: 'center', color: '#ffffff' }}>
+              <span style={{ fontSize: '10px', letterSpacing: '0.15em', textTransform: 'uppercase', color: '#e5c57d', fontWeight: 700, display: 'block' }}>
+                CANLI ÖNİZLƏMƏ
+              </span>
+              <span style={{ fontSize: '14px', fontFamily: 'serif', fontWeight: 700 }}>
+                Nümunə Səhifə Başlığı
+              </span>
+            </div>
+          </div>
+
+          {/* Overlay Opacity Control */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <label style={{ fontSize: '11px', fontWeight: 600, color: '#0f172a' }}>
+                Tündləşdirmə Qatı (Overlay)
+              </label>
+              <span style={{ fontSize: '11px', fontFamily: 'monospace', fontWeight: 700, color: '#b45309' }}>
+                {effectiveOpacity}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="90"
+              step="5"
+              value={effectiveOpacity}
+              onChange={(e) => onOpacityChange(Number(e.target.value))}
+              style={{ width: '100%', accentColor: '#c5a059', cursor: 'pointer' }}
+            />
+            <span style={{ fontSize: '10px', color: '#64748b' }}>
+              Mətnin arxa plan şəklində aydın oxunması üçün şəffaflığı tənzimləyin.
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div style={{ fontSize: '11px', color: '#94a3b8', fontStyle: 'italic' }}>
+          Hazırda arxa plan şəkli yoxdur (standart gradient istifadə olunur).
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PageUrlInlineBar({
   pageId,
   slugsForm,
@@ -485,6 +711,8 @@ export default function AdminPagesTab() {
   const {
     homeContent = {},
     updateHomeBlock,
+    uploadHeroImage,
+    deleteHeroImage,
     navigateTo,
     setAdminModalOpen,
     pillarsList = [],
@@ -509,11 +737,12 @@ export default function AdminPagesTab() {
 
   const PAGES_CONFIG = [
     { id: 'akademiya', label: 'Akademiya', icon: 'school', route: 'akademiya', desc: 'Kurs kataloqu, LMS modulları, tədris zəmanəti' },
-    { id: 'koucinq', label: 'Kouçinq', icon: 'psychology', route: 'koucinq', desc: 'Ekspert koçlar, fərdi seans rezervasiyası, ICF metodologiyası' },
+    { id: 'koucinq', label: 'Komanda', icon: 'psychology', route: 'komanda', desc: 'Ekspertlər, fərdi seans rezervasiyası, ICF metodologiyası' },
     { id: 'club', label: 'Zənginlər Klubu', icon: 'card_membership', route: 'club', desc: 'Üzvlük paketləri, imtiyazlar, qapalı icma üzvlüyü' },
     { id: 'tedbirler', label: 'Tədbirlər', icon: 'event', route: 'tedbirler', desc: 'Canlı təqvim, vebinarlar, oflayn görüşlər, spikerlik' },
-    { id: 'icma', label: 'İcma', icon: 'forum', route: 'icma', desc: 'İntellektual forum, həftəlik mövzu, icma etikası qaydaları' },
+    { id: 'icma', label: 'Bloq', icon: 'forum', route: 'bloq', desc: 'Bloq və məqalələr, intellektual müzakirələr' },
     { id: 'haqqimizda', label: 'Haqqımızda', icon: 'auto_stories', route: 'haqqimizda', desc: 'Akademiyanın məramı, sol media (şəkil/video), 4 dəyər kartı, 8 sahə' },
+    { id: 'elaqe', label: 'Əlaqə', icon: 'contact_support', route: 'elaqe', desc: 'Əlaqə səhifəsinin hero arxa plan şəkli və parametrləri' },
     { id: 'home', label: 'Ana Səhifə (Hero)', icon: 'home', route: 'home', desc: 'Əsas giriş hero mətni, 3 başlıq, statistika, hero media' },
   ];
 
@@ -564,6 +793,7 @@ export default function AdminPagesTab() {
   const [eventsData, setEventsData] = useState(() => ({ ...(homeContent?.events || {}) }));
   const [communityData, setCommunityData] = useState(() => ({ ...(homeContent?.community || {}) }));
   const [aboutData, setAboutData] = useState(() => ({ ...(homeContent?.about || {}) }));
+  const [contactData, setContactData] = useState(() => ({ ...(homeContent?.contact || {}) }));
   const [heroData, setHeroData] = useState(() => ({ ...(homeContent?.hero || {}) }));
 
   useEffect(() => {
@@ -574,13 +804,26 @@ export default function AdminPagesTab() {
       setEventsData({ ...(homeContent.events || {}) });
       setCommunityData({ ...(homeContent.community || {}) });
       setAboutData({ ...(homeContent.about || {}) });
+      setContactData({ ...(homeContent.contact || {}) });
       setHeroData({ ...(homeContent.hero || {}) });
     }
   }, [homeContent]);
 
+  const PAGE_HERO_MAP = {
+    akademiya: { blockKey: 'academy', data: academyData, setter: setAcademyData },
+    koucinq: { blockKey: 'coaches', data: coachesData, setter: setCoachesData },
+    club: { blockKey: 'club', data: clubData, setter: setClubData },
+    tedbirler: { blockKey: 'events', data: eventsData, setter: setEventsData },
+    icma: { blockKey: 'community', data: communityData, setter: setCommunityData },
+    haqqimizda: { blockKey: 'about', data: aboutData, setter: setAboutData },
+    elaqe: { blockKey: 'contact', data: contactData, setter: setContactData },
+    home: { blockKey: 'hero', data: heroData, setter: setHeroData }
+  };
+  const activeHeroEntry = PAGE_HERO_MAP[selectedPage] || null;
+
   const savePage = (key, data) => {
     updateHomeBlock(key, data);
-    showToast(`"${PAGES_CONFIG.find(p => p.id === key || (key === 'coaches' && p.id === 'koucinq') || (key === 'about' && p.id === 'haqqimizda'))?.label || key}" səhifəsinin məlumatları yadda saxlandı!`, 'success');
+    showToast(`"${PAGES_CONFIG.find(p => p.id === key || (key === 'coaches' && p.id === 'koucinq') || (key === 'about' && p.id === 'haqqimizda') || (key === 'contact' && p.id === 'elaqe'))?.label || key}" səhifəsinin məlumatları yadda saxlandı!`, 'success');
   };
 
   const handleLivePreview = (route) => {
@@ -893,6 +1136,19 @@ export default function AdminPagesTab() {
             </div>
           )}
         </div>
+
+        {/* HƏR SƏHİFƏ ÜÇÜN HERO ARXA PLAN ŞƏKLİ İDARƏETMƏSİ */}
+        {activeHeroEntry && (
+          <HeroBackgroundImageField
+            blockKey={activeHeroEntry.blockKey}
+            heroImage={activeHeroEntry.data?.hero_image || ''}
+            overlayOpacity={activeHeroEntry.data?.hero_overlay_opacity ?? 50}
+            onUpload={uploadHeroImage}
+            onDelete={deleteHeroImage}
+            onImageChange={(url) => activeHeroEntry.setter(prev => ({ ...prev, hero_image: url }))}
+            onOpacityChange={(val) => activeHeroEntry.setter(prev => ({ ...prev, hero_overlay_opacity: val }))}
+          />
+        )}
 
         {/* 1. AKADEMİYA SƏHİFƏSİ REDAKTƏ PANELİ */}
         {selectedPage === 'akademiya' && (
@@ -1871,6 +2127,51 @@ export default function AdminPagesTab() {
               >
                 <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>save</span>
                 <span>Ana Səhifə (Hero) Məlumatlarını Yadda Saxla</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 8. ƏLAQƏ SƏHİFƏSİ REDAKTƏ PANELİ */}
+        {selectedPage === 'elaqe' && (
+          <div className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#c5a059' }}>contact_support</span>
+                  <span>Əlaqə Səhifəsi (#elaqe)</span>
+                </h5>
+                <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0' }}>Əlaqə səhifəsinin URL linki və yuxarıdaki Hero Arxa Plan Şəkli / Tündləşdirmə ayarları</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleLivePreview('elaqe')}
+                className="admin-btn-secondary"
+                style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>open_in_new</span>
+                <span>Saytda Bu Səhifəyə Bax</span>
+              </button>
+            </div>
+
+            <PageUrlInlineBar
+              pageId="elaqe"
+              slugsForm={slugsForm}
+              setSlugsForm={setSlugsForm}
+              onSaveSlug={handleSaveSingleSlug}
+              onLivePreview={handleLivePreview}
+              showToast={showToast}
+            />
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}>
+              <button
+                type="button"
+                onClick={() => savePage('contact', contactData)}
+                className="admin-btn-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>save</span>
+                <span>Əlaqə Hero Ayarlarını Yadda Saxla</span>
               </button>
             </div>
           </div>

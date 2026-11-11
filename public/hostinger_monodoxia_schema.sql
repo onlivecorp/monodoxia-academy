@@ -430,6 +430,8 @@ DROP TABLE IF EXISTS `mdx_cms_blocks`;
 CREATE TABLE `mdx_cms_blocks` (
   `block_key` varchar(100) NOT NULL,
   `content_json` longtext NOT NULL,
+  `hero_image` varchar(500) DEFAULT NULL,
+  `hero_overlay_opacity` tinyint(3) unsigned DEFAULT 50,
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`block_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

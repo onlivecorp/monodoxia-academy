@@ -963,7 +963,8 @@ if ($action === 'get_all') {
         }
     }
     unset($cItem);
-    $cms_blocks = $safeQuery("SELECT block_key, content_json FROM mdx_cms_blocks");
+    ensureCmsHeroColumns($pdo);
+    $cms_blocks = $safeQuery("SELECT block_key, content_json, hero_image, hero_overlay_opacity FROM mdx_cms_blocks");
     foreach ($cms_blocks as &$cb) {
         if ($cb['block_key'] === 'areas') {
             $decoded = json_decode($cb['content_json'], true);
@@ -4172,12 +4173,194 @@ if ($action === 'delete_coach' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 // --------------------------------------------------------
 // 7.9. CMS MƏZMUN BLOKLARI APİ (CMS BLOCKS API)
 // --------------------------------------------------------
+function ensureCmsHeroColumns($pdo) {
+    static $ensured = false;
+    if ($ensured) return;
+    try {
+        $pdo->exec("ALTER TABLE `mdx_cms_blocks` ADD COLUMN `hero_image` VARCHAR(500) NULL DEFAULT NULL");
+    } catch (PDOException $e) {}
+    try {
+        $pdo->exec("ALTER TABLE `mdx_cms_blocks` ADD COLUMN `hero_overlay_opacity` TINYINT UNSIGNED NULL DEFAULT 50");
+    } catch (PDOException $e) {}
+    $ensured = true;
+}
+
+function deleteHeroImageFile($imageUrl) {
+    if (empty($imageUrl) || !is_string($imageUrl)) return;
+    if (strpos($imageUrl, '/uploads/heroes/') !== 0) return;
+    $heroDir = realpath(__DIR__ . '/uploads/heroes');
+    if (!$heroDir) return;
+    $fileName = basename($imageUrl);
+    if (!$fileName || $fileName === '.' || $fileName === '..') return;
+    $targetPath = $heroDir . DIRECTORY_SEPARATOR . $fileName;
+    if (file_exists($targetPath) && is_file($targetPath)) {
+        $realTarget = realpath($targetPath);
+        if ($realTarget && strpos($realTarget, $heroDir . DIRECTORY_SEPARATOR) === 0) {
+            @unlink($realTarget);
+        }
+    }
+}
+
+if ($action === 'upload_hero_image' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+    ensureCmsHeroColumns($pdo);
+
+    $block_key = preg_replace('/[^a-zA-Z0-9_-]/', '', $_POST['block_key'] ?? ($_GET['block_key'] ?? ''));
+    if (empty($block_key)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Səhifə/blok identifikatoru (block_key) tələb olunur'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    if (empty($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
+        $errCode = $_FILES['image']['error'] ?? -1;
+        $errMsg = ($errCode === UPLOAD_ERR_INI_SIZE || $errCode === UPLOAD_ERR_FORM_SIZE)
+            ? 'Şəkil ölçüsü maksimum 5MB ola bilər'
+            : 'Şəkil faylı seçilmədi və ya yükləmə zamanı xəta baş verdi';
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => $errMsg], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $file = $_FILES['image'];
+    $maxBytes = 5 * 1024 * 1024; // 5 MB
+    if ($file['size'] > $maxBytes || $file['size'] <= 0) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Şəkil ölçüsü 5MB-dan böyük və ya boş ola bilməz'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+    if (!in_array($ext, $allowedExts, true)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Yalnız .jpg, .jpeg, .png və .webp formatları qəbul edilir'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    // Real MIME & image integrity check
+    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $detectedMime = $finfo ? finfo_file($finfo, $file['tmp_name']) : '';
+        if ($finfo) finfo_close($finfo);
+        if (!in_array($detectedMime, $allowedMimes, true)) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => 'Faylın həqiqi formatı etibarlı şəkil deyil'], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+    }
+    if (@getimagesize($file['tmp_name']) === false) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Etibarsız şəkil faylı'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $uploadDir = __DIR__ . '/uploads/heroes';
+    if (!is_dir($uploadDir)) {
+        @mkdir($uploadDir, 0755, true);
+    }
+
+    $safeFileName = 'hero_' . $block_key . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $destPath = $uploadDir . DIRECTORY_SEPARATOR . $safeFileName;
+
+    if (!@move_uploaded_file($file['tmp_name'], $destPath)) {
+        http_response_code(500);
+        echo json_encode(['status' => 'error', 'message' => 'Şəkil server diskində saxlanıla bilmədi'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $newHeroUrl = '/uploads/heroes/' . $safeFileName;
+
+    // Fetch existing record to clean up old image & preserve content_json
+    $oldStmt = $pdo->prepare("SELECT content_json, hero_image FROM mdx_cms_blocks WHERE block_key = ? LIMIT 1");
+    $oldStmt->execute([$block_key]);
+    $existingRow = $oldStmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($existingRow && !empty($existingRow['hero_image'])) {
+        deleteHeroImageFile($existingRow['hero_image']);
+    }
+
+    $contentArr = [];
+    if ($existingRow && !empty($existingRow['content_json'])) {
+        $decoded = json_decode($existingRow['content_json'], true);
+        if (is_array($decoded)) $contentArr = $decoded;
+    }
+    $contentArr['hero_image'] = $newHeroUrl;
+    $newContentJson = json_encode($contentArr, JSON_UNESCAPED_UNICODE);
+
+    $upStmt = $pdo->prepare("
+        INSERT INTO mdx_cms_blocks (block_key, content_json, hero_image)
+        VALUES (?, ?, ?)
+        ON DUPLICATE KEY UPDATE content_json = VALUES(content_json), hero_image = VALUES(hero_image), updated_at = CURRENT_TIMESTAMP
+    ");
+    $upStmt->execute([$block_key, $newContentJson, $newHeroUrl]);
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => 'Hero arxa plan şəkli uğurla yükləndi',
+        'url' => $newHeroUrl,
+        'hero_image' => $newHeroUrl,
+        'block_key' => $block_key
+    ], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'delete_hero_image' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+    ensureCmsHeroColumns($pdo);
+
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $block_key = preg_replace('/[^a-zA-Z0-9_-]/', '', $input['block_key'] ?? '');
+    if (empty($block_key)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Blok açarı (block_key) tələb olunur'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $oldStmt = $pdo->prepare("SELECT content_json, hero_image FROM mdx_cms_blocks WHERE block_key = ? LIMIT 1");
+    $oldStmt->execute([$block_key]);
+    $existingRow = $oldStmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($existingRow) {
+        if (!empty($existingRow['hero_image'])) {
+            deleteHeroImageFile($existingRow['hero_image']);
+        }
+        $contentArr = [];
+        if (!empty($existingRow['content_json'])) {
+            $decoded = json_decode($existingRow['content_json'], true);
+            if (is_array($decoded)) {
+                $contentArr = $decoded;
+                if (isset($contentArr['hero_image']) && !empty($contentArr['hero_image'])) {
+                    deleteHeroImageFile($contentArr['hero_image']);
+                }
+                unset($contentArr['hero_image']);
+            }
+        }
+        $pdo->prepare("UPDATE mdx_cms_blocks SET hero_image = NULL, content_json = ?, updated_at = CURRENT_TIMESTAMP WHERE block_key = ?")
+            ->execute([json_encode($contentArr, JSON_UNESCAPED_UNICODE), $block_key]);
+    }
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => 'Hero arxa plan şəkli silindi',
+        'block_key' => $block_key
+    ], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
 if ($action === 'save_cms_block' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     requireAdminUser($pdo);
     verifyCsrfToken();
+    ensureCmsHeroColumns($pdo);
+
     $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
     $block_key = trim($input['block_key'] ?? ($input['key'] ?? ''));
     $content = $input['content'] ?? ($input['content_json'] ?? null);
+
+    $contentArr = is_array($content) ? $content : (json_decode((string)$content, true) ?: []);
     $content_json = is_array($content) ? json_encode($content, JSON_UNESCAPED_UNICODE) : (string)$content;
 
     if (!$block_key || !$content_json) {
@@ -4186,24 +4369,78 @@ if ($action === 'save_cms_block' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    $stmt = $pdo->prepare("
-        INSERT INTO mdx_cms_blocks (block_key, content_json)
-        VALUES (?, ?)
-        ON DUPLICATE KEY UPDATE content_json = VALUES(content_json), updated_at = CURRENT_TIMESTAMP
-    ");
-    $stmt->execute([$block_key, $content_json]);
+    // Extract optional hero_image & hero_overlay_opacity
+    $hero_image = array_key_exists('hero_image', $input)
+        ? trim((string)($input['hero_image'] ?? ''))
+        : (array_key_exists('hero_image', $contentArr) ? trim((string)($contentArr['hero_image'] ?? '')) : null);
 
-    echo json_encode(['status' => 'success', 'message' => 'CMS bloku yadda saxlandı', 'block_key' => $block_key], JSON_UNESCAPED_UNICODE);
+    $hero_overlay_opacity = array_key_exists('hero_overlay_opacity', $input)
+        ? max(0, min(100, intval($input['hero_overlay_opacity'])))
+        : (array_key_exists('hero_overlay_opacity', $contentArr) ? max(0, min(100, intval($contentArr['hero_overlay_opacity']))) : null);
+
+    // Clean up old disk image if hero_image explicitly changed or cleared
+    if ($hero_image !== null) {
+        $oldStmt = $pdo->prepare("SELECT hero_image FROM mdx_cms_blocks WHERE block_key = ? LIMIT 1");
+        $oldStmt->execute([$block_key]);
+        $oldHeroImg = $oldStmt->fetchColumn();
+        if ($oldHeroImg && $oldHeroImg !== $hero_image) {
+            deleteHeroImageFile($oldHeroImg);
+        }
+        if ($hero_image === '') {
+            $hero_image = null;
+        }
+    }
+
+    $stmt = $pdo->prepare("
+        INSERT INTO mdx_cms_blocks (block_key, content_json, hero_image, hero_overlay_opacity)
+        VALUES (?, ?, ?, COALESCE(?, 50))
+        ON DUPLICATE KEY UPDATE
+            content_json = VALUES(content_json),
+            hero_image = COALESCE(?, hero_image),
+            hero_overlay_opacity = COALESCE(?, hero_overlay_opacity),
+            updated_at = CURRENT_TIMESTAMP
+    ");
+    // If hero_image was explicitly cleared to null in payload, force NULL
+    if (array_key_exists('hero_image', $contentArr) && empty($contentArr['hero_image'])) {
+        $stmt = $pdo->prepare("
+            INSERT INTO mdx_cms_blocks (block_key, content_json, hero_image, hero_overlay_opacity)
+            VALUES (?, ?, NULL, COALESCE(?, 50))
+            ON DUPLICATE KEY UPDATE
+                content_json = VALUES(content_json),
+                hero_image = NULL,
+                hero_overlay_opacity = COALESCE(?, hero_overlay_opacity),
+                updated_at = CURRENT_TIMESTAMP
+        ");
+        $stmt->execute([$block_key, $content_json, $hero_overlay_opacity, $hero_overlay_opacity]);
+    } else {
+        $stmt->execute([$block_key, $content_json, $hero_image, $hero_overlay_opacity, $hero_image, $hero_overlay_opacity]);
+    }
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => 'CMS bloku yadda saxlandı',
+        'block_key' => $block_key,
+        'hero_image' => $hero_image
+    ], JSON_UNESCAPED_UNICODE);
     exit();
 }
 
 if ($action === 'get_cms_content') {
+    ensureCmsHeroColumns($pdo);
     try {
-        $stmt = $pdo->query("SELECT block_key, content_json, updated_at FROM mdx_cms_blocks");
+        $stmt = $pdo->query("SELECT block_key, content_json, hero_image, hero_overlay_opacity, updated_at FROM mdx_cms_blocks");
         $rows = $stmt->fetchAll();
         $blocks = [];
         foreach ($rows as $r) {
             $val = json_decode($r['content_json'], true) ?: $r['content_json'];
+            if (is_array($val)) {
+                if (isset($r['hero_image']) && $r['hero_image'] !== null) {
+                    $val['hero_image'] = $r['hero_image'];
+                }
+                if (isset($r['hero_overlay_opacity']) && $r['hero_overlay_opacity'] !== null) {
+                    $val['hero_overlay_opacity'] = (int)$r['hero_overlay_opacity'];
+                }
+            }
             if ($r['block_key'] === 'areas' && is_array($val)) {
                 if (function_exists('heal_areas_data') && heal_areas_data($val)) {
                     try {
@@ -5222,6 +5459,7 @@ if ($action === 'migrate' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             PRIMARY KEY (`block_key`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
+    ensureCmsHeroColumns($pdo);
     $results[] = 'mdx_cms_blocks';
 
     // 15. mdx_student_progress
