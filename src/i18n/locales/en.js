@@ -124,7 +124,7 @@ export default {
   "maintenance_admin_login": "Administrator Login",
 
   "nav_academy": "Academy",
-  "nav_coaching": "Coaching",
+  "nav_coaching": "Team",
   "nav_club": "Wealth Club",
   "nav_events": "Events",
   "nav_community": "Community",

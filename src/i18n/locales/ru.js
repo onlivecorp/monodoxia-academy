@@ -124,7 +124,7 @@ export default {
   "maintenance_admin_login": "Вход для администратора",
 
   "nav_academy": "Академия",
-  "nav_coaching": "Коучинг",
+  "nav_coaching": "Команда",
   "nav_club": "Клуб Богатых",
   "nav_events": "Мероприятия",
   "nav_community": "Сообщество",

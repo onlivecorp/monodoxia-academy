@@ -124,7 +124,7 @@ export default {
   "maintenance_admin_login": "Yönetici Girişi",
 
   "nav_academy": "Akademi",
-  "nav_coaching": "Koçluk",
+  "nav_coaching": "Ekip",
   "nav_club": "Zenginler Kulübü",
   "nav_events": "Etkinlikler",
   "nav_community": "Topluluk",

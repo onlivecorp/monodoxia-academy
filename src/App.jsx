@@ -135,7 +135,7 @@ function AppContent() {
     const titles = {
       home: `${siteTitle} — ${subtitle}`,
       akademiya: `${t('nav_academy') || 'Akademiya və Kurslar'} | ${siteTitle}`,
-      koucinq: `${t('nav_coaching') || 'Fərdi Kouçinq'} | ${siteTitle}`,
+      koucinq: `${t('nav_coaching') || 'Komanda'} | ${siteTitle}`,
       club: `${t('nav_club') || 'Zənginlər Klubu'} | ${siteTitle}`,
       tedbirler: `${t('nav_events') || 'Tədbirlər və Masterklaslar'} | ${siteTitle}`,
       icma: `${t('nav_community') || 'İcma və Forum'} | ${siteTitle}`,

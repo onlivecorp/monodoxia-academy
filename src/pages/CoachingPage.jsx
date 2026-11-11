@@ -45,7 +45,7 @@ export default function CoachingPage() {
         badge={getLocalized(coachesCms, 'badge', currentLang, defaultLang) || t('coaches_badge') || 'Ekspert Heyəti'}
         title={getLocalized(coachesCms, 'title', currentLang, defaultLang) || t('coaches_title') || 'Fərdi Kouçinq və Mentorluq'}
         description={getLocalized(coachesCms, 'desc', currentLang, defaultLang) || t('coaches_desc') || 'Hər biri öz sahəsində akademik dərəcəyə və yüzlərlə saatlıq uğurlu fərdi kouçinq təcrübəsinə malik beynəlxalq sertifikatlı mentorlarımız.'}
-        breadcrumbs={[{ label: t('nav_coaching') || 'Kouçinq' }]}
+        breadcrumbs={[{ label: t('nav_coaching') || 'Komanda' }]}
         adminCmsBlock="coaches"
       >
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-8 pt-6 border-t border-[#c5a059]/20">

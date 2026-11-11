@@ -124,7 +124,7 @@ export default {
   "maintenance_admin_login": "Administrator Girişi",
 
   "nav_academy": "Akademiya",
-  "nav_coaching": "Kouçinq",
+  "nav_coaching": "Komanda",
   "nav_club": "Zənginlər Klubu",
   "nav_events": "Təlimlər",
   "nav_community": "Bloq",
