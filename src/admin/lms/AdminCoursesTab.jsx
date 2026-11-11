@@ -19,6 +19,7 @@ export default function AdminCoursesTab() {
     applicationsList = [],
     usersList = [],
     coachesList = [],
+    csrfToken,
     showToast
   } = useApp();
 
@@ -36,6 +37,7 @@ export default function AdminCoursesTab() {
   // Add Course State
   const [newCourseTitle, setNewCourseTitle] = useState('');
   const [newCourseImage, setNewCourseImage] = useState('');
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [newCourseInstructor, setNewCourseInstructor] = useState('');
   const [newCoursePrice, setNewCoursePrice] = useState('');
   const [newCourseCategory, setNewCourseCategory] = useState('psychology');
@@ -160,12 +162,19 @@ export default function AdminCoursesTab() {
 
   // Helper: File to Data URL / Upload handler
   const handleFileToDataUrl = async (file, callback) => {
-    const url = await uploadAdminImage(file, {
-      compressMaxDim: 1200,
-      showToast,
-      successMessage: 'Şəkil serverə yükləndi!'
-    });
-    if (url) callback(url);
+    if (!file) return;
+    setIsUploadingImage(true);
+    try {
+      const url = await uploadAdminImage(file, {
+        compressMaxDim: 1200,
+        csrfToken,
+        showToast,
+        successMessage: 'Şəkil serverə yükləndi!'
+      });
+      if (url) callback(url);
+    } finally {
+      setIsUploadingImage(false);
+    }
   };
 
   // Handle deadline change for New Course
@@ -521,15 +530,18 @@ export default function AdminCoursesTab() {
                     whiteSpace: 'nowrap'
                   }}>
                     <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>upload_file</span>
-                    <span>Şəkil Seç</span>
+                    <span>{isUploadingImage ? 'Yüklənir...' : 'Şəkil Seç'}</span>
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={isUploadingImage}
                       style={{ display: 'none' }}
                       onChange={(e) => {
-                        if (e.target.files && e.target.files[0]) {
-                          handleFileToDataUrl(e.target.files[0], (url) => {
-                            setEditingCourse({ ...editingCourse, image: url });
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) {
+                          handleFileToDataUrl(file, (url) => {
+                            setEditingCourse(prev => prev ? { ...prev, image: url } : prev);
                           });
                         }
                       }}
@@ -729,9 +741,9 @@ export default function AdminCoursesTab() {
                 >
                   Ləğv Et
                 </button>
-                <button type="submit" className="admin-btn-primary">
+                <button type="submit" disabled={isUploadingImage} className="admin-btn-primary" style={{ opacity: isUploadingImage ? 0.6 : 1 }}>
                   <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>check</span>
-                  <span>Dəyişiklikləri Yadda Saxla</span>
+                  <span>{isUploadingImage ? 'Şəkil yüklənir...' : 'Dəyişiklikləri Yadda Saxla'}</span>
                 </button>
               </div>
             </form>
@@ -850,14 +862,17 @@ export default function AdminCoursesTab() {
                 whiteSpace: 'nowrap'
               }}>
                 <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>upload_file</span>
-                <span>Şəkil Seç</span>
+                <span>{isUploadingImage ? 'Yüklənir...' : 'Şəkil Seç'}</span>
                 <input
                   type="file"
                   accept="image/*"
+                  disabled={isUploadingImage}
                   style={{ display: 'none' }}
                   onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      handleFileToDataUrl(e.target.files[0], (url) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) {
+                      handleFileToDataUrl(file, (url) => {
                         setNewCourseImage(url);
                       });
                     }
@@ -1001,9 +1016,9 @@ export default function AdminCoursesTab() {
             >
               Ləğv Et
             </button>
-            <button type="submit" className="admin-btn-primary">
+            <button type="submit" disabled={isUploadingImage} className="admin-btn-primary" style={{ opacity: isUploadingImage ? 0.6 : 1 }}>
               <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>add</span>
-              <span>Kursu Əlavə Et</span>
+              <span>{isUploadingImage ? 'Şəkil yüklənir...' : 'Kursu Əlavə Et'}</span>
             </button>
           </div>
         </form>

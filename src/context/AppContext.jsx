@@ -4327,42 +4327,59 @@ export function AppProvider({ children }) {
     addRole(cloned);
   };
 
-  const updateCourse = (id, updates) => {
-    let mergedCourse = null;
-    setCoursesList(prev => prev.map(c => {
-      if (c.id !== id) return c;
-      const updated = { ...c, ...updates };
+  const buildMergedCourse = (c, updates) => {
+    const updated = { ...c, ...updates };
+    const azTrans = { ...(updated.translations?.az || {}) };
+    if (updates.title !== undefined) azTrans.title = updates.title;
+    if (updates.description !== undefined) azTrans.description = updates.description;
+    if (updates.badge !== undefined) azTrans.badge = updates.badge;
+    if (updates.status !== undefined) azTrans.status = updates.status;
+    if (updates.duration !== undefined) azTrans.duration = updates.duration;
 
-      const azTrans = { ...(updated.translations?.az || {}) };
-      if (updates.title !== undefined) azTrans.title = updates.title;
-      if (updates.description !== undefined) azTrans.description = updates.description;
-      if (updates.badge !== undefined) azTrans.badge = updates.badge;
-      if (updates.status !== undefined) azTrans.status = updates.status;
-      if (updates.duration !== undefined) azTrans.duration = updates.duration;
-
-      if (updates.translations?.az) {
-        if (updates.translations.az.title !== undefined) updated.title = updates.translations.az.title;
-        if (updates.translations.az.description !== undefined) updated.description = updates.translations.az.description;
-        if (updates.translations.az.badge !== undefined) updated.badge = updates.translations.az.badge;
-        if (updates.translations.az.status !== undefined) updated.status = updates.translations.az.status;
-        if (updates.translations.az.duration !== undefined) updated.duration = updates.translations.az.duration;
-      }
-
-      updated.translations = {
-        ...(updated.translations || {}),
-        az: azTrans
-      };
-
-      mergedCourse = updated;
-      return updated;
-    }));
-    if (mergedCourse) {
-      apiCall('save_course', mergedCourse);
+    if (updates.translations?.az) {
+      if (updates.translations.az.title !== undefined) updated.title = updates.translations.az.title;
+      if (updates.translations.az.description !== undefined) updated.description = updates.translations.az.description;
+      if (updates.translations.az.badge !== undefined) updated.badge = updates.translations.az.badge;
+      if (updates.translations.az.status !== undefined) updated.status = updates.translations.az.status;
+      if (updates.translations.az.duration !== undefined) updated.duration = updates.translations.az.duration;
     }
-    showToast('Kurs parametrləri yeniləndi', 'success');
+
+    updated.translations = {
+      ...(updated.translations || {}),
+      az: azTrans
+    };
+    return updated;
   };
 
-  const addCourse = (newCourse) => {
+  const updateCourse = async (id, updates) => {
+    const existing = coursesList.find(c => c.id === id);
+    if (!existing) return;
+    const mergedCourse = buildMergedCourse(existing, updates);
+
+    setCoursesList(prev => {
+      const next = prev.map(c => (c.id === id ? buildMergedCourse(c, updates) : c));
+      safeSetLocalStorage('monodoxia_admin_courses', next);
+      return next;
+    });
+
+    const res = await apiCall('save_course', mergedCourse);
+    if (res?.status === 'success') {
+      if (res.image !== undefined && res.image !== mergedCourse.image) {
+        setCoursesList(prev => {
+          const next = prev.map(c => (c.id === id ? { ...c, image: res.image } : c));
+          safeSetLocalStorage('monodoxia_admin_courses', next);
+          return next;
+        });
+      }
+      showToast('Kurs parametrləri yeniləndi', 'success');
+    } else if (res?.message) {
+      showToast(res.message, 'error');
+    } else {
+      showToast('Kurs parametrləri yeniləndi', 'success');
+    }
+  };
+
+  const addCourse = async (newCourse) => {
     const courseId = newCourse.id || ('course-' + Date.now());
     const course = {
       id: courseId,
@@ -4405,13 +4422,28 @@ export function AppProvider({ children }) {
       ],
       tags: newCourse.tags || []
     };
-    setCoursesList(prev => [...prev.filter(c => c.id !== courseId), course]);
-    apiCall('save_course', course);
+    setCoursesList(prev => {
+      const next = [...prev.filter(c => c.id !== courseId), course];
+      safeSetLocalStorage('monodoxia_admin_courses', next);
+      return next;
+    });
+    const res = await apiCall('save_course', course);
+    if (res?.status === 'success' && res.image !== undefined && res.image !== course.image) {
+      setCoursesList(prev => {
+        const next = prev.map(c => (c.id === courseId ? { ...c, image: res.image } : c));
+        safeSetLocalStorage('monodoxia_admin_courses', next);
+        return next;
+      });
+    }
     showToast(`Yeni kurs əlavə edildi: ${course.title}`, 'success');
   };
 
   const deleteCourse = (id) => {
-    setCoursesList(prev => prev.filter(c => c.id !== id));
+    setCoursesList(prev => {
+      const next = prev.filter(c => c.id !== id);
+      safeSetLocalStorage('monodoxia_admin_courses', next);
+      return next;
+    });
     apiCall('delete_course', { id });
     showToast('Kurs silindi', 'info');
   };

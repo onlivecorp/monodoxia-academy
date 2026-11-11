@@ -44,9 +44,8 @@ export default function CourseCard({ course: c, variant = 'page' }) {
 
   return (
     <div
-      className={`group relative bg-white rounded-3xl border border-[#c5a059]/25 hover:border-[#c5a059]/60 shadow-[0_8px_30px_-8px_rgba(7,19,38,0.06)] hover:shadow-[0_20px_45px_-12px_rgba(7,19,38,0.14)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden ${
-        c.featured ? 'ring-1 ring-[#c5a059]/40' : ''
-      }`}
+      className={`group relative bg-white rounded-3xl border border-[#c5a059]/25 hover:border-[#c5a059]/60 shadow-[0_8px_30px_-8px_rgba(7,19,38,0.06)] hover:shadow-[0_20px_45px_-12px_rgba(7,19,38,0.14)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden ${c.featured ? 'ring-1 ring-[#c5a059]/40' : ''
+        }`}
     >
       {/* Top Gold Gradient Stripe on Featured or Hover */}
       <div className={`h-1.5 w-full bg-gradient-to-r from-[#c5a059] via-[#e5c57d] to-[#775a19] ${c.featured ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity duration-300`} />
@@ -57,6 +56,7 @@ export default function CourseCard({ course: c, variant = 'page' }) {
           <img
             src={c.image}
             alt={courseTitle}
+            referrerPolicy={c.image.startsWith('http') ? 'no-referrer' : undefined}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             onError={(e) => { e.target.parentElement.style.display = 'none'; }}
           />

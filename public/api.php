@@ -3694,10 +3694,12 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN image TEXT DEFAULT NULL");
+        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN image MEDIUMTEXT DEFAULT NULL");
     } catch (PDOException $e) {}
     try {
-        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS image TEXT DEFAULT NULL");
+        $pdo->exec("ALTER TABLE mdx_courses MODIFY COLUMN image MEDIUMTEXT DEFAULT NULL");
+    } catch (PDOException $e) {}
+    try {
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS deadline VARCHAR(100) DEFAULT NULL");
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS max_participants INT DEFAULT 30");
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS initial_participants INT DEFAULT 0");
@@ -3734,7 +3736,7 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $is_online, $image, $translations_json, $modules_json, $tags_json
     ]);
 
-    echo json_encode(['status' => 'success', 'message' => 'Kurs məlumatları bazada saxlanıldı', 'id' => $id], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['status' => 'success', 'message' => 'Kurs məlumatları bazada saxlanıldı', 'id' => $id, 'image' => $image], JSON_UNESCAPED_UNICODE);
     exit();
 }
 
