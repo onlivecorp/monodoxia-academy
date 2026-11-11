@@ -3111,14 +3111,18 @@ export function AppProvider({ children }) {
     });
 
     try {
-      const res = await apiCall('save_community_post', updatedItem || { id: topicId });
+      const res = await apiCall('add_community_comment', { topicId, comment: newComment });
       if (res && res.status !== 'success' && res.error) {
-        // Rollback
-        setCommunityTopics(prevTopics);
-        safeSetLocalStorage('monodoxia_admin_topics', prevTopics);
-        setSelectedTopic(prevSelected);
-        showToast(res.message || 'Rəy serverdə yadda saxlanılmadı', 'warning');
-        return false;
+        // Fallback: əgər admin/editor-dursa save_community_post-u sınayırıq
+        const fallbackRes = await apiCall('save_community_post', updatedItem || { id: topicId });
+        if (fallbackRes && fallbackRes.status !== 'success' && fallbackRes.error) {
+          // Rollback
+          setCommunityTopics(prevTopics);
+          safeSetLocalStorage('monodoxia_admin_topics', prevTopics);
+          setSelectedTopic(prevSelected);
+          showToast(res.message || 'Rəy serverdə yadda saxlanılmadı', 'warning');
+          return false;
+        }
       }
       showToast(parentCommentId ? 'Cavabınız uğurla əlavə edildi' : 'Rəyiniz uğurla əlavə edildi', 'success');
       return true;
