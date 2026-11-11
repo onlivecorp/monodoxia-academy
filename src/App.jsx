@@ -391,7 +391,7 @@ function AppContent() {
   };
 
   return (
-    <div className="bg-background text-on-surface antialiased selection:bg-secondary-fixed selection:text-on-secondary-fixed min-h-screen flex flex-col justify-between overflow-x-hidden w-full max-w-full">
+    <div className="bg-background text-on-surface antialiased selection:bg-secondary-fixed selection:text-on-secondary-fixed min-h-screen flex flex-col justify-between overflow-x-clip w-full max-w-full">
       <ToastContainer />
 
       {/* Top Banner if Maintenance Mode is active and Admin is in bypass mode */}
