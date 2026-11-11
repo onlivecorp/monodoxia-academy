@@ -76,7 +76,9 @@ export default function Community() {
               const cover = (post.coverImage || post.image || '').trim();
               const readDuration = post.readTime || '3 dəqiqə';
               const isLiked = isTopicLiked(post.id);
-              const commentsCount = (Array.isArray(post.comments) ? post.comments.length : 0) || post.repliesCount || 0;
+              const commentsCount = Array.isArray(post.comments)
+                ? post.comments.reduce((acc, c) => acc + 1 + (Array.isArray(c.replies) ? c.replies.length : 0), 0)
+                : (post.repliesCount || 0);
 
               return (
                 <article

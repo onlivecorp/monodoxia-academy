@@ -404,7 +404,7 @@ export default function CommunityPage() {
 
                           <div className="flex items-center gap-1">
                             <span className="material-symbols-outlined text-[15px]">chat_bubble</span>
-                            <span>{post.comments?.length || post.repliesCount || 0}</span>
+                            <span>{Array.isArray(post.comments) ? post.comments.reduce((acc, c) => acc + 1 + (Array.isArray(c.replies) ? c.replies.length : 0), 0) : (post.repliesCount || 0)}</span>
                           </div>
                         </div>
                       </div>
@@ -466,7 +466,7 @@ export default function CommunityPage() {
                           </span>
                           <span className="flex items-center gap-1">
                             <span className="material-symbols-outlined text-[15px]">chat_bubble</span>
-                            <span>{post.comments?.length || post.repliesCount || 0}</span>
+                            <span>{Array.isArray(post.comments) ? post.comments.reduce((acc, c) => acc + 1 + (Array.isArray(c.replies) ? c.replies.length : 0), 0) : (post.repliesCount || 0)}</span>
                           </span>
                         </div>
                       </div>
