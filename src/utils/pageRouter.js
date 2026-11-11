@@ -1,4 +1,4 @@
-﻿export const DEFAULT_PAGE_SLUGS = {
+export const DEFAULT_PAGE_SLUGS = {
   home: '',
   akademiya: 'akademiya',
   koucinq: 'komanda',

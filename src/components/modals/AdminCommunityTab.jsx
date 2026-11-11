@@ -168,11 +168,11 @@ export default function AdminCommunityTab() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <h4 className="admin-section-title">İcma Forumu və Məzmun Moderasiyası</h4>
-          <p className="admin-section-subtitle">Yeni icma müzakirələri yaradın, mövcud mövzuları redaktə edin, sabitləyin və ya həftənin mövzusu təyin edin</p>
+          <h4 className="admin-section-title">Bloq & Məqalələrin İdarə Edilməsi</h4>
+          <p className="admin-section-subtitle">Yeni bloq yazıları və ekspert məqalələri dərc edin, mövcud yazıları redaktə edin və cover şəkilləri təyin edin</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span className="admin-count-badge">Cəmi: {communityTopics.length} mövzu</span>
+          <span className="admin-count-badge">Cəmi: {communityTopics.length} məqalə</span>
           <button
             type="button"
             onClick={() => setShowAddForm(true)}
@@ -180,7 +180,7 @@ export default function AdminCommunityTab() {
             style={{ fontSize: '11px', padding: '7px 14px' }}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>add_circle</span>
-            <span>Yeni Mövzu</span>
+            <span>Yeni Bloq Yazısı</span>
           </button>
         </div>
       </div>

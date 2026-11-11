@@ -101,7 +101,7 @@ export default function AdminModal() {
           { id: 'certificates', icon: 'workspace_premium', label: 'Sertifikatlar', perm: 'courses.view' },
           { id: 'club', icon: 'card_membership', label: 'Zənginlər Klubu', perm: 'club.view' },
           { id: 'events', icon: 'event', label: 'Tədbirlər', perm: 'events.view' },
-          { id: 'community', icon: 'forum', label: 'İcma & Forum', perm: 'community.view' }
+          { id: 'community', icon: 'article', label: 'Bloq & Məqalələr', perm: 'community.view' }
         ]
       },
       {
