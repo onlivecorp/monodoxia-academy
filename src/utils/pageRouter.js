@@ -47,6 +47,9 @@ export function resolvePageSlug(pageId, customSlugs = {}) {
     if (pageId === 'koucinq' && sanitized === 'koucinq') {
       return DEFAULT_PAGE_SLUGS.koucinq;
     }
+    if (pageId === 'icma' && sanitized === 'icma') {
+      return DEFAULT_PAGE_SLUGS.icma;
+    }
     return sanitized;
   }
   return DEFAULT_PAGE_SLUGS[pageId] ?? (pageId === 'home' ? '' : pageId);

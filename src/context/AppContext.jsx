@@ -1030,9 +1030,13 @@ export function AppProvider({ children }) {
       setCurrentPage(targetPage);
     }
     try {
-      if (window.location.pathname.toLowerCase() === '/koucinq') {
+      const lowPath = window.location.pathname.toLowerCase();
+      if (lowPath === '/koucinq') {
         const canonicalUrl = resolvePageUrl('koucinq', platformSettings?.pageSlugs || platformSettings?.page_slugs);
         window.history.replaceState({ page: 'koucinq' }, '', canonicalUrl);
+      } else if (lowPath === '/icma') {
+        const canonicalUrl = resolvePageUrl('icma', platformSettings?.pageSlugs || platformSettings?.page_slugs);
+        window.history.replaceState({ page: 'icma' }, '', canonicalUrl);
       }
     } catch (e) {}
   }, [platformSettings?.pageSlugs, platformSettings?.page_slugs]);
@@ -1784,6 +1788,9 @@ export function AppProvider({ children }) {
               mappedSettings.pageSlugs = { ...DEFAULT_PAGE_SLUGS, ...mappedSettings.pageSlugs };
               if (mappedSettings.pageSlugs.koucinq === 'koucinq') {
                 mappedSettings.pageSlugs.koucinq = 'komanda';
+              }
+              if (mappedSettings.pageSlugs.icma === 'icma') {
+                mappedSettings.pageSlugs.icma = 'bloq';
               }
               mappedSettings.page_slugs = mappedSettings.pageSlugs;
             }

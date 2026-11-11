@@ -388,11 +388,15 @@ function ensureCoachProfiles($pdo) {
                     'koucinq' => ['az' => 'Komanda', 'en' => 'Team', 'tr' => 'Ekip', 'ru' => 'Команда', 'key' => 'nav_coaching'],
                     'club' => ['az' => 'Zənginlər Klubu', 'en' => 'Wealth Club', 'tr' => 'Zenginler Kulübü', 'ru' => 'Клуб Богатых', 'key' => 'nav_club'],
                     'tedbirler' => ['az' => 'Tədbirlər', 'en' => 'Events', 'tr' => 'Etkinlikler', 'ru' => 'Мероприятия', 'key' => 'nav_events'],
-                    'icma' => ['az' => 'İcma', 'en' => 'Community', 'tr' => 'Topluluk', 'ru' => 'Сообщество', 'key' => 'nav_community'],
+                    'icma' => ['az' => 'Bloq', 'en' => 'Blog', 'tr' => 'Blog', 'ru' => 'Блог', 'key' => 'nav_community'],
                     'haqqimizda' => ['az' => 'Haqqımızda', 'en' => 'About Us', 'tr' => 'Hakkımızda', 'ru' => 'О нас', 'key' => 'nav_about']
                 ];
                 if ($id === 'koucinq' && (($item['href'] ?? '') === '/koucinq' || ($item['href'] ?? '') === 'koucinq')) {
                     $item['href'] = '/komanda';
+                    $hasChanged = true;
+                }
+                if ($id === 'icma' && (($item['href'] ?? '') === '/icma' || ($item['href'] ?? '') === 'icma')) {
+                    $item['href'] = '/bloq';
                     $hasChanged = true;
                 }
                 if (isset($known[$id])) {
@@ -436,7 +440,7 @@ function ensureCoachProfiles($pdo) {
         }
     } catch (PDOException $e) {}
 
-    // Heal legacy 'koucinq' page slug to 'komanda' in mdx_settings
+    // Heal legacy 'koucinq' -> 'komanda' and 'icma' -> 'bloq' page slugs in mdx_settings
     try {
         foreach (['pageSlugs', 'page_slugs'] as $slugKey) {
             $sStmt = $pdo->prepare("SELECT key_value FROM mdx_settings WHERE key_name = ? LIMIT 1");
@@ -444,10 +448,20 @@ function ensureCoachProfiles($pdo) {
             $sVal = $sStmt->fetchColumn();
             if ($sVal) {
                 $decodedSlugs = json_decode($sVal, true);
-                if (is_array($decodedSlugs) && isset($decodedSlugs['koucinq']) && $decodedSlugs['koucinq'] === 'koucinq') {
-                    $decodedSlugs['koucinq'] = 'komanda';
-                    $pdo->prepare("UPDATE mdx_settings SET key_value = ? WHERE key_name = ?")
-                        ->execute([json_encode($decodedSlugs, JSON_UNESCAPED_UNICODE), $slugKey]);
+                $slugChanged = false;
+                if (is_array($decodedSlugs)) {
+                    if (isset($decodedSlugs['koucinq']) && $decodedSlugs['koucinq'] === 'koucinq') {
+                        $decodedSlugs['koucinq'] = 'komanda';
+                        $slugChanged = true;
+                    }
+                    if (isset($decodedSlugs['icma']) && $decodedSlugs['icma'] === 'icma') {
+                        $decodedSlugs['icma'] = 'bloq';
+                        $slugChanged = true;
+                    }
+                    if ($slugChanged) {
+                        $pdo->prepare("UPDATE mdx_settings SET key_value = ? WHERE key_name = ?")
+                            ->execute([json_encode($decodedSlugs, JSON_UNESCAPED_UNICODE), $slugKey]);
+                    }
                 }
             }
         }
