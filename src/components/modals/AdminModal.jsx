@@ -1,5 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useApp } from '../../context/AppContext';
+import { lazyRetry } from '../../utils/lazyRetry';
+
+// SEO Modular Suite
+const SEOAdminPanel = lazyRetry(() => import('../../admin/seo/SEOAdminPanel'));
 
 // Tab Components
 import AdminOverviewTab from './AdminOverviewTab';
@@ -115,6 +119,7 @@ export default function AdminModal() {
         group: 'Sistem & Rejimlər',
         items: [
           { id: 'pages', icon: 'auto_stories', label: 'Səhifələr İdarəetməsi', perm: 'content.view' },
+          { id: 'seo', icon: 'travel_explore', label: 'SEO İdarəetmə Paneli', perm: 'seo.view' },
           { id: 'contact_settings', icon: 'contact_support', label: 'Əlaqə Səhifəsi Parametrləri', perm: 'contacts.settings' },
           { id: 'navigation', icon: 'menu_open', label: 'Naviqasiya Menyusu', perm: 'content.view' },
           { id: 'content', icon: 'edit_document', label: 'Məzmun (CMS Blokları)', perm: 'content.view' },
@@ -545,6 +550,17 @@ export default function AdminModal() {
 
             {activeTab === 'pages' && (
               <AdminPagesTab />
+            )}
+
+            {activeTab === 'seo' && (
+              <Suspense fallback={
+                <div className="p-12 text-center text-xs font-mono text-on-surface-variant flex items-center justify-center gap-2">
+                  <span className="material-symbols-outlined text-[18px] animate-spin text-secondary">sync</span>
+                  <span>SEO Paneli yüklənir...</span>
+                </div>
+              }>
+                <SEOAdminPanel />
+              </Suspense>
             )}
 
             {activeTab === 'navigation' && (

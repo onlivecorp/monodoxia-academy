@@ -881,8 +881,11 @@ if ($action === 'get_all') {
     unset($ev);
     ensureCoachProfiles($pdo);
     ensureCommunityPosts($pdo);
+    ensureSeoTables($pdo);
     $community = $safeQuery("SELECT * FROM mdx_community_posts ORDER BY pinned DESC, id DESC");
     $settings = $safeQuery("SELECT * FROM mdx_settings");
+    $seo_pages = $safeQuery("SELECT * FROM mdx_seo_pages ORDER BY id ASC");
+    $seo_redirects = $safeQuery("SELECT * FROM mdx_seo_redirects ORDER BY id DESC");
     $languages = $safeQuery("SELECT * FROM mdx_languages WHERE is_active = 1 ORDER BY sort_order ASC");
     $translations = $safeQuery("SELECT * FROM mdx_translations");
     $applications = $safeQuery("SELECT * FROM mdx_applications WHERE archived = 0 ORDER BY applied_at DESC");
@@ -1046,7 +1049,9 @@ if ($action === 'get_all') {
         'student_certificates' => $student_certificates,
         'bookings' => $bookings,
         'issued_certificates' => $issued_certificates,
-        'unread_contact_messages_count' => $unread_contact_messages_count
+        'unread_contact_messages_count' => $unread_contact_messages_count,
+        'seo_pages' => $seo_pages,
+        'seo_redirects' => $seo_redirects
     ], JSON_UNESCAPED_UNICODE);
     exit();
 }
@@ -2593,6 +2598,369 @@ if ($action === 'delete_contact_message' && $_SERVER['REQUEST_METHOD'] === 'POST
     $stmt->execute([$id]);
 
     echo json_encode(['status' => 'success', 'message' => 'Mesaj uğurla silindi', 'id' => $id], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+// --------------------------------------------------------
+// 3.9. SEO İDARƏETMƏ APİ (SEO ENGINE & REDIRECTS)
+// --------------------------------------------------------
+function ensureSeoTables($pdo) {
+    static $ensured = false;
+    if ($ensured) return;
+    try {
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `mdx_seo_pages` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `page_key` varchar(100) NOT NULL,
+                `title_az` varchar(255) DEFAULT NULL,
+                `title_en` varchar(255) DEFAULT NULL,
+                `title_ru` varchar(255) DEFAULT NULL,
+                `title_tr` varchar(255) DEFAULT NULL,
+                `description_az` text DEFAULT NULL,
+                `description_en` text DEFAULT NULL,
+                `description_ru` text DEFAULT NULL,
+                `description_tr` text DEFAULT NULL,
+                `keywords` text DEFAULT NULL,
+                `og_title` varchar(255) DEFAULT NULL,
+                `og_description` text DEFAULT NULL,
+                `og_image` varchar(500) DEFAULT NULL,
+                `canonical_url` varchar(500) DEFAULT NULL,
+                `robots_meta` varchar(100) DEFAULT 'index, follow',
+                `schema_json` longtext DEFAULT NULL,
+                `priority` varchar(10) DEFAULT '0.8',
+                `changefreq` varchar(20) DEFAULT 'weekly',
+                `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `idx_seo_page_key` (`page_key`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        ");
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `mdx_seo_redirects` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `source_url` varchar(500) NOT NULL,
+                `target_url` varchar(500) NOT NULL,
+                `status_code` int(11) NOT NULL DEFAULT 301,
+                `is_active` tinyint(1) NOT NULL DEFAULT 1,
+                `hit_count` int(11) NOT NULL DEFAULT 0,
+                `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+                `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+                PRIMARY KEY (`id`),
+                KEY `idx_redirect_source` (`source_url`(191))
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        ");
+    } catch (PDOException $e) {}
+    $ensured = true;
+}
+
+if ($action === 'save_seo_page' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+    ensureSeoTables($pdo);
+
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $page_key = trim($input['page_key'] ?? '');
+
+    if (empty($page_key)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Səhifə identifikatoru (page_key) tələb olunur'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $title_az = trim($input['title_az'] ?? '');
+    $title_en = trim($input['title_en'] ?? '');
+    $title_ru = trim($input['title_ru'] ?? '');
+    $title_tr = trim($input['title_tr'] ?? '');
+
+    $description_az = trim($input['description_az'] ?? '');
+    $description_en = trim($input['description_en'] ?? '');
+    $description_ru = trim($input['description_ru'] ?? '');
+    $description_tr = trim($input['description_tr'] ?? '');
+
+    $keywords = trim($input['keywords'] ?? '');
+    $og_title = trim($input['og_title'] ?? '');
+    $og_description = trim($input['og_description'] ?? '');
+    $og_image = trim($input['og_image'] ?? '');
+    $canonical_url = trim($input['canonical_url'] ?? '');
+    $robots_meta = trim($input['robots_meta'] ?? 'index, follow');
+    $schema_json = is_array($input['schema_json'] ?? null) ? json_encode($input['schema_json'], JSON_UNESCAPED_UNICODE) : trim($input['schema_json'] ?? '');
+    $priority = trim($input['priority'] ?? '0.8');
+    $changefreq = trim($input['changefreq'] ?? 'weekly');
+
+    $stmt = $pdo->prepare("
+        INSERT INTO mdx_seo_pages (
+            page_key, title_az, title_en, title_ru, title_tr,
+            description_az, description_en, description_ru, description_tr,
+            keywords, og_title, og_description, og_image,
+            canonical_url, robots_meta, schema_json, priority, changefreq
+        ) VALUES (
+            ?, ?, ?, ?, ?,
+            ?, ?, ?, ?,
+            ?, ?, ?, ?,
+            ?, ?, ?, ?, ?
+        ) ON DUPLICATE KEY UPDATE
+            title_az = VALUES(title_az),
+            title_en = VALUES(title_en),
+            title_ru = VALUES(title_ru),
+            title_tr = VALUES(title_tr),
+            description_az = VALUES(description_az),
+            description_en = VALUES(description_en),
+            description_ru = VALUES(description_ru),
+            description_tr = VALUES(description_tr),
+            keywords = VALUES(keywords),
+            og_title = VALUES(og_title),
+            og_description = VALUES(og_description),
+            og_image = VALUES(og_image),
+            canonical_url = VALUES(canonical_url),
+            robots_meta = VALUES(robots_meta),
+            schema_json = VALUES(schema_json),
+            priority = VALUES(priority),
+            changefreq = VALUES(changefreq)
+    ");
+
+    $stmt->execute([
+        $page_key, $title_az, $title_en, $title_ru, $title_tr,
+        $description_az, $description_en, $description_ru, $description_tr,
+        $keywords, $og_title, $og_description, $og_image,
+        $canonical_url, $robots_meta, $schema_json, $priority, $changefreq
+    ]);
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => 'SEO məlumatları uğurla saxlanıldı',
+        'page_key' => $page_key
+    ], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'delete_seo_page' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+    ensureSeoTables($pdo);
+
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $page_key = trim($input['page_key'] ?? '');
+
+    if (!empty($page_key)) {
+        $stmt = $pdo->prepare("DELETE FROM mdx_seo_pages WHERE page_key = ?");
+        $stmt->execute([$page_key]);
+    }
+
+    echo json_encode(['status' => 'success', 'message' => 'Səhifə SEO qeydi silindi'], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'save_seo_redirect' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+    ensureSeoTables($pdo);
+
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $id = intval($input['id'] ?? 0);
+    $source_url = trim($input['source_url'] ?? '');
+    $target_url = trim($input['target_url'] ?? '');
+    $status_code = in_array(intval($input['status_code'] ?? 301), [301, 302], true) ? intval($input['status_code']) : 301;
+    $is_active = isset($input['is_active']) ? (intval($input['is_active']) ? 1 : 0) : 1;
+
+    if (empty($source_url) || empty($target_url)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Mənbə və hədəf URL-lər tələb olunur'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    if ($id > 0) {
+        $stmt = $pdo->prepare("
+            UPDATE mdx_seo_redirects
+            SET source_url = ?, target_url = ?, status_code = ?, is_active = ?
+            WHERE id = ?
+        ");
+        $stmt->execute([$source_url, $target_url, $status_code, $is_active, $id]);
+    } else {
+        $stmt = $pdo->prepare("
+            INSERT INTO mdx_seo_redirects (source_url, target_url, status_code, is_active)
+            VALUES (?, ?, ?, ?)
+        ");
+        $stmt->execute([$source_url, $target_url, $status_code, $is_active]);
+        $id = (int)$pdo->lastInsertId();
+    }
+
+    echo json_encode(['status' => 'success', 'message' => 'Yönləndirmə (Redirect) yadda saxlandı', 'id' => $id], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'delete_seo_redirect' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+    ensureSeoTables($pdo);
+
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $id = intval($input['id'] ?? 0);
+
+    if ($id > 0) {
+        $stmt = $pdo->prepare("DELETE FROM mdx_seo_redirects WHERE id = ?");
+        $stmt->execute([$id]);
+    }
+
+    echo json_encode(['status' => 'success', 'message' => 'Yönləndirmə silindi'], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'get_robots_txt') {
+    $robotsPath = __DIR__ . '/robots.txt';
+    if (!file_exists($robotsPath)) {
+        $robotsPath = __DIR__ . '/public/robots.txt';
+    }
+    $content = file_exists($robotsPath) ? file_get_contents($robotsPath) : "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api.php\n\nSitemap: https://monodoxia.academy/sitemap.xml\n";
+    echo json_encode(['status' => 'success', 'content' => $content], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'save_robots_txt' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $content = trim($input['content'] ?? '');
+
+    if (empty($content)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Robots.txt məzmunu boş ola bilməz'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    // Write to root and public directories if writable
+    @file_put_contents(__DIR__ . '/robots.txt', $content);
+    if (is_dir(__DIR__ . '/public')) {
+        @file_put_contents(__DIR__ . '/public/robots.txt', $content);
+    }
+    // Also save in mdx_settings
+    $stmt = $pdo->prepare("INSERT INTO mdx_settings (key_name, key_value) VALUES ('robots_txt_content', ?) ON DUPLICATE KEY UPDATE key_value = VALUES(key_value)");
+    $stmt->execute([$content]);
+
+    echo json_encode(['status' => 'success', 'message' => 'robots.txt uğurla yeniləndi'], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'generate_sitemap') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        requireAdminUser($pdo);
+        verifyCsrfToken();
+    }
+
+    ensureSeoTables($pdo);
+
+    $baseUrl = 'https://monodoxia.academy';
+    $customDomainStmt = $pdo->query("SELECT key_value FROM mdx_settings WHERE key_name = 'site_domain' LIMIT 1");
+    if ($customDomainStmt && $row = $customDomainStmt->fetch(PDO::FETCH_ASSOC)) {
+        if (!empty($row['key_value'])) {
+            $baseUrl = rtrim($row['key_value'], '/');
+        }
+    }
+
+    $urls = [];
+    $today = date('Y-m-d');
+
+    // Static core pages
+    $staticPages = [
+        ['path' => '/', 'changefreq' => 'daily', 'priority' => '1.0'],
+        ['path' => '/akademiya', 'changefreq' => 'daily', 'priority' => '0.9'],
+        ['path' => '/komanda', 'changefreq' => 'weekly', 'priority' => '0.8'],
+        ['path' => '/club', 'changefreq' => 'weekly', 'priority' => '0.8'],
+        ['path' => '/tedbirler', 'changefreq' => 'weekly', 'priority' => '0.8'],
+        ['path' => '/bloq', 'changefreq' => 'daily', 'priority' => '0.8'],
+        ['path' => '/haqqimizda', 'changefreq' => 'monthly', 'priority' => '0.7'],
+        ['path' => '/elaqe', 'changefreq' => 'monthly', 'priority' => '0.7']
+    ];
+
+    foreach ($staticPages as $sp) {
+        $urls[] = [
+            'loc' => $baseUrl . $sp['path'],
+            'lastmod' => $today,
+            'changefreq' => $sp['changefreq'],
+            'priority' => $sp['priority']
+        ];
+    }
+
+    // Dynamic Courses
+    $coursesStmt = $pdo->query("SELECT id, updated_at FROM mdx_courses WHERE status = 'active' OR status = 'Aktiv' OR status IS NULL");
+    if ($coursesStmt) {
+        while ($c = $coursesStmt->fetch(PDO::FETCH_ASSOC)) {
+            $lastmod = !empty($c['updated_at']) ? substr($c['updated_at'], 0, 10) : $today;
+            $urls[] = [
+                'loc' => $baseUrl . '/akademiya?course=' . urlencode($c['id']),
+                'lastmod' => $lastmod,
+                'changefreq' => 'weekly',
+                'priority' => '0.8'
+            ];
+        }
+    }
+
+    // Dynamic Events
+    $eventsStmt = $pdo->query("SELECT id, updated_at FROM mdx_events WHERE status = 'active' OR status = 'Aktiv' OR status IS NULL");
+    if ($eventsStmt) {
+        while ($ev = $eventsStmt->fetch(PDO::FETCH_ASSOC)) {
+            $lastmod = !empty($ev['updated_at']) ? substr($ev['updated_at'], 0, 10) : $today;
+            $urls[] = [
+                'loc' => $baseUrl . '/tedbirler?event=' . urlencode($ev['id']),
+                'lastmod' => $lastmod,
+                'changefreq' => 'weekly',
+                'priority' => '0.7'
+            ];
+        }
+    }
+
+    // Dynamic Community / Blog Articles
+    $blogStmt = $pdo->query("SELECT id, updated_at FROM mdx_community_posts WHERE status = 'published' OR status IS NULL");
+    if ($blogStmt) {
+        while ($bp = $blogStmt->fetch(PDO::FETCH_ASSOC)) {
+            $lastmod = !empty($bp['updated_at']) ? substr($bp['updated_at'], 0, 10) : $today;
+            $urls[] = [
+                'loc' => $baseUrl . '/bloq?topic=' . urlencode($bp['id']),
+                'lastmod' => $lastmod,
+                'changefreq' => 'weekly',
+                'priority' => '0.7'
+            ];
+        }
+    }
+
+    // Dynamic Coaches / Experts
+    $coachesStmt = $pdo->query("SELECT id FROM mdx_coaches WHERE is_active = 1");
+    if ($coachesStmt) {
+        while ($coach = $coachesStmt->fetch(PDO::FETCH_ASSOC)) {
+            $urls[] = [
+                'loc' => $baseUrl . '/komanda?expert=' . urlencode($coach['id']),
+                'lastmod' => $today,
+                'changefreq' => 'monthly',
+                'priority' => '0.7'
+            ];
+        }
+    }
+
+    // Build XML
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+
+    foreach ($urls as $u) {
+        $xml .= "  <url>\n";
+        $xml .= "    <loc>" . htmlspecialchars($u['loc'], ENT_XML1, 'UTF-8') . "</loc>\n";
+        $xml .= "    <lastmod>" . $u['lastmod'] . "</lastmod>\n";
+        $xml .= "    <changefreq>" . $u['changefreq'] . "</changefreq>\n";
+        $xml .= "    <priority>" . $u['priority'] . "</priority>\n";
+        $xml .= "  </url>\n";
+    }
+    $xml .= '</urlset>';
+
+    @file_put_contents(__DIR__ . '/sitemap.xml', $xml);
+    if (is_dir(__DIR__ . '/public')) {
+        @file_put_contents(__DIR__ . '/public/sitemap.xml', $xml);
+    }
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => 'Sitemap.xml uğurla generasiya edildi',
+        'url_count' => count($urls),
+        'sitemap_url' => $baseUrl . '/sitemap.xml',
+        'generated_at' => date('Y-m-d H:i:s')
+    ], JSON_UNESCAPED_UNICODE);
     exit();
 }
 
@@ -4894,6 +5262,11 @@ if ($action === 'migrate' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
     $results[] = 'mdx_contact_messages';
+
+    // 19. mdx_seo_pages & mdx_seo_redirects
+    ensureSeoTables($pdo);
+    $results[] = 'mdx_seo_pages';
+    $results[] = 'mdx_seo_redirects';
 
     // Safe dynamic columns alteration on existing tables
     $alterStatements = [

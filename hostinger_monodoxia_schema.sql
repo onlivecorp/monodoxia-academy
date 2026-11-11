@@ -227,6 +227,52 @@ INSERT INTO `mdx_translations` (`entity_type`, `entity_id`, `field_key`, `lang`,
 ('course', 'course-1', 'description', 'tr', 'Bilinçaltı inanç sistemlerinin yeniden programlanması, korkuların aşılması ve benlikle senkronizasyon.'),
 ('course', 'course-1', 'description', 'ru', 'Перепрограммирование подсознательных установок, растворение страхов и синхронизация с высшим Я.');
 
+-- --------------------------------------------------------
+-- Cədvəl: mdx_seo_pages (Səhifə SEO Meta Məlumatları)
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `mdx_seo_pages`;
+CREATE TABLE `mdx_seo_pages` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `page_key` varchar(100) NOT NULL,
+  `title_az` varchar(255) DEFAULT NULL,
+  `title_en` varchar(255) DEFAULT NULL,
+  `title_ru` varchar(255) DEFAULT NULL,
+  `title_tr` varchar(255) DEFAULT NULL,
+  `description_az` text DEFAULT NULL,
+  `description_en` text DEFAULT NULL,
+  `description_ru` text DEFAULT NULL,
+  `description_tr` text DEFAULT NULL,
+  `keywords` text DEFAULT NULL,
+  `og_title` varchar(255) DEFAULT NULL,
+  `og_description` text DEFAULT NULL,
+  `og_image` varchar(500) DEFAULT NULL,
+  `canonical_url` varchar(500) DEFAULT NULL,
+  `robots_meta` varchar(100) DEFAULT 'index, follow',
+  `schema_json` longtext DEFAULT NULL,
+  `priority` varchar(10) DEFAULT '0.8',
+  `changefreq` varchar(20) DEFAULT 'weekly',
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_seo_page_key` (`page_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Cədvəl: mdx_seo_redirects (URL Yönləndirmələri - 301/302)
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `mdx_seo_redirects`;
+CREATE TABLE `mdx_seo_redirects` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `source_url` varchar(500) NOT NULL,
+  `target_url` varchar(500) NOT NULL,
+  `status_code` int(11) NOT NULL DEFAULT 301,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `hit_count` int(11) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_redirect_source` (`source_url`(191))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 -- --------------------------------------------------------
@@ -458,6 +504,52 @@ CREATE TABLE `mdx_contact_messages` (
   KEY `idx_msg_status` (`status`),
   KEY `idx_msg_read` (`is_read`),
   KEY `idx_msg_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Cədvəl: mdx_seo_pages (Səhifə SEO Meta Məlumatları)
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `mdx_seo_pages`;
+CREATE TABLE `mdx_seo_pages` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `page_key` varchar(100) NOT NULL,
+  `title_az` varchar(255) DEFAULT NULL,
+  `title_en` varchar(255) DEFAULT NULL,
+  `title_ru` varchar(255) DEFAULT NULL,
+  `title_tr` varchar(255) DEFAULT NULL,
+  `description_az` text DEFAULT NULL,
+  `description_en` text DEFAULT NULL,
+  `description_ru` text DEFAULT NULL,
+  `description_tr` text DEFAULT NULL,
+  `keywords` text DEFAULT NULL,
+  `og_title` varchar(255) DEFAULT NULL,
+  `og_description` text DEFAULT NULL,
+  `og_image` varchar(500) DEFAULT NULL,
+  `canonical_url` varchar(500) DEFAULT NULL,
+  `robots_meta` varchar(100) DEFAULT 'index, follow',
+  `schema_json` longtext DEFAULT NULL,
+  `priority` varchar(10) DEFAULT '0.8',
+  `changefreq` varchar(20) DEFAULT 'weekly',
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_seo_page_key` (`page_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Cədvəl: mdx_seo_redirects (URL Yönləndirmələri - 301/302)
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `mdx_seo_redirects`;
+CREATE TABLE `mdx_seo_redirects` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `source_url` varchar(500) NOT NULL,
+  `target_url` varchar(500) NOT NULL,
+  `status_code` int(11) NOT NULL DEFAULT 301,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `hit_count` int(11) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_redirect_source` (`source_url`(191))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 COMMIT;

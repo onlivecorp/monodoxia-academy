@@ -1088,6 +1088,10 @@ export function AppProvider({ children }) {
     return sessionStorage.getItem('monodoxia_csrf') || '';
   });
 
+  // SEO System Meta & Redirects State
+  const [seoPages, setSeoPages] = useState([]);
+  const [seoRedirects, setSeoRedirects] = useState([]);
+
   // Centralized Authenticated API Call Helper with 401 Session Interceptor
   const apiCall = async (action, data = null, method = 'POST') => {
     const token = csrfToken || sessionStorage.getItem('monodoxia_csrf') || '';
@@ -1793,6 +1797,12 @@ export function AppProvider({ children }) {
           }
           if (data.unread_contact_messages_count !== undefined) {
             setUnreadContactMessagesCount(Number(data.unread_contact_messages_count) || 0);
+          }
+          if (Array.isArray(data.seo_pages)) {
+            setSeoPages(data.seo_pages);
+          }
+          if (Array.isArray(data.seo_redirects)) {
+            setSeoRedirects(data.seo_redirects);
           }
           setDataFetchError(null);
         } else {
@@ -5497,6 +5507,9 @@ export function AppProvider({ children }) {
     contactMessagesList, setContactMessagesList,
     submitContactMessage, fetchContactMessages,
     updateContactMessage, deleteContactMessage,
+    // SEO Suite
+    seoPages, setSeoPages,
+    seoRedirects, setSeoRedirects,
   }), [
     currentUser,
     progress,
@@ -5555,7 +5568,9 @@ export function AppProvider({ children }) {
     certViewModalOpen,
     activeCertView,
     unreadContactMessagesCount,
-    contactMessagesList
+    contactMessagesList,
+    seoPages,
+    seoRedirects
   ]);
 
   return (

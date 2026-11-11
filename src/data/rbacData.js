@@ -189,6 +189,16 @@ export const PERMISSION_MODULES = [
       { id: 'settings.view', name: 'Parametrlərə baxış', description: 'Ümumi konfiqurasiyaya baxmaq' },
       { id: 'settings.edit', name: 'Parametrləri dəyişmə', description: 'Sayt adı, valyuta, əlaqə və bildirişləri redaktə etmək' }
     ]
+  },
+  {
+    id: 'seo',
+    name: 'SEO & Axtarış Motorları',
+    icon: 'travel_explore',
+    description: 'Meta teqlər, 301 yönləndirmələr, sitemap, robots.txt və Google Rich Snippet idarəsi',
+    permissions: [
+      { id: 'seo.view', name: 'SEO panelinə baxış', description: 'SEO audit, xəritə və axtarış göstəricilərini görmək' },
+      { id: 'seo.manage', name: 'SEO parametrlərini idarə etmə', description: 'Meta teqləri, yönləndirmələri və sitemap/robots fayllarını redaktə etmək' }
+    ]
   }
 ];
 

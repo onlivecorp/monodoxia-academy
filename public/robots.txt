@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api.php
+
+# Sitemaps
+Sitemap: https://monodoxia.academy/sitemap.xml

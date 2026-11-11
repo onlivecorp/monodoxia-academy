@@ -10,6 +10,7 @@ import ToastContainer from './components/ToastContainer';
 import MaintenanceScreen from './components/MaintenanceScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 import { lazyRetry } from './utils/lazyRetry';
+import { updatePageSEO } from './utils/seoManager';
 
 import AuthModal from './components/modals/AuthModal';
 const OnboardingModal = lazyRetry(() => import('./components/modals/OnboardingModal'));
@@ -71,7 +72,10 @@ function AppContent() {
     showToast,
     selectedCoach,
     openExpert,
-    closeExpert
+    closeExpert,
+    seoPages = [],
+    seoRedirects = [],
+    getPageUrl
   } = useApp();
 
   useDeepLink({
@@ -108,9 +112,26 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
+    // 1. Check for Active 301/302 Redirects
+    if (Array.isArray(seoRedirects) && seoRedirects.length > 0) {
+      const currentPathname = window.location.pathname.toLowerCase();
+      const currentFullUrl = (window.location.pathname + window.location.search).toLowerCase();
+      const matched = seoRedirects.find(r => {
+        if (!r.is_active) return false;
+        const src = (r.source_url || '').trim().toLowerCase();
+        return src === currentPathname || src === currentFullUrl;
+      });
+      if (matched && matched.target_url) {
+        window.location.replace(matched.target_url);
+        return;
+      }
+    }
+
+    // 2. Resolve Dynamic Localized SEO Metas
     const defaultTagline = t('splash_tagline') || 'Fərdi İnkişaf və Psixologiya Mərkəzi';
     const siteTitle = getLocalized(platformSettings, 'siteTitle', currentLang, defaultLang, 'Monodoxia Academy') || platformSettings?.siteTitle || 'Monodoxia Academy';
     const subtitle = getLocalized(platformSettings, 'subtitle', currentLang, defaultLang, defaultTagline) || platformSettings?.subtitle || defaultTagline;
+
     const titles = {
       home: `${siteTitle} — ${subtitle}`,
       akademiya: `${t('nav_academy') || 'Akademiya və Kurslar'} | ${siteTitle}`,
@@ -123,8 +144,48 @@ function AppContent() {
       search: `${t('search_title') || 'Qlobal Axtarış'} | ${siteTitle}`,
       '404': `404 — Səhifə Tapılmadı | ${siteTitle}`
     };
-    document.title = titles[currentPage] || siteTitle;
-  }, [currentPage, platformSettings?.siteTitle, platformSettings?.subtitle, currentLang, defaultLang, t]);
+
+    const descriptions = {
+      home: 'Monodoxia Academy — akademik psixologiya, daxili müdriklik və müasir kouçinq ekosistemi. Özünü tanı, inkişaf etdir, həyatını dəyiş.',
+      akademiya: 'Monodoxia Academy tədris proqramları, psixologiya və fərdi inkişaf kursları, beynəlxalq standartlara uyğun LMS sertifikatlaşdırma.',
+      koucinq: 'Peşəkar fərdi inkişaf və psixologiya mütəxəssisləri, fərdi kouçinq və mentorluq seansları.',
+      club: 'Monodoxia Zənginlər Klubu — elit sahibkarlar, intellektual şəbəkə və qapalı icma üzvlüyü.',
+      tedbirler: 'Canlı təlimlər, psixologiya vorkşopları, beynəlxalq spikerlərlə masterklaslar.',
+      icma: 'Ekspert məqalələri, psixoloji araşdırmalar və intellektual müzakirələr platforması.',
+      haqqimizda: 'Monodoxia Academy-nin fəlsəfəsi, elmi metodologiyası və missiyası haqqında ətraflı məlumat.',
+      elaqe: 'Monodoxia Academy ilə əlaqə, ünvan, əlaqə nömrələri və operativ dəstək forması.',
+      search: 'Monodoxia Academy üzrə qlobal axtarış.'
+    };
+
+    const pageSeo = Array.isArray(seoPages) ? seoPages.find(p => p.page_key === currentPage) : null;
+    const effectiveTitle = pageSeo?.[`title_${currentLang}`] || pageSeo?.title_az || titles[currentPage] || siteTitle;
+    const effectiveDesc = pageSeo?.[`description_${currentLang}`] || pageSeo?.description_az || descriptions[currentPage] || descriptions.home;
+    const currentPath = getPageUrl ? getPageUrl(currentPage) : (currentPage === 'home' ? '/' : `/${currentPage}`);
+
+    updatePageSEO({
+      title: effectiveTitle,
+      description: effectiveDesc,
+      keywords: pageSeo?.keywords,
+      canonical: pageSeo?.canonical_url,
+      ogTitle: pageSeo?.og_title || effectiveTitle,
+      ogDescription: pageSeo?.og_description || effectiveDesc,
+      ogImage: pageSeo?.og_image || `${window.location.origin}/favicon.svg`,
+      robots: pageSeo?.robots_meta || 'index, follow',
+      jsonLd: pageSeo?.schema_json,
+      currentPath,
+      siteName: siteTitle
+    });
+  }, [
+    currentPage,
+    platformSettings?.siteTitle,
+    platformSettings?.subtitle,
+    currentLang,
+    defaultLang,
+    t,
+    seoPages,
+    seoRedirects,
+    getPageUrl
+  ]);
 
   // Global Keyboard Shortcut: Cmd+K / Ctrl+K or / to open Global Search
   useEffect(() => {
