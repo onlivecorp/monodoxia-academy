@@ -50,16 +50,13 @@ export default function CoachCard({ coach: c, variant = 'page' }) {
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#c5a059]/15 border border-[#c5a059]/35 text-[#775a19] text-[10px] font-bold tracking-wider uppercase font-sans">
-                {c.credentials || 'ICF PCC'}
-              </span>
-              {c.experience && (
+            {c.experience && (
+              <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                 <span className="text-[10px] text-slate-500 font-medium">
                   {c.experience}
                 </span>
-              )}
-            </div>
+              </div>
+            )}
             <h3 className="font-serif text-lg sm:text-xl font-bold text-[#071326] group-hover:text-[#775a19] transition-colors leading-snug flex items-center gap-1">
               <span className="truncate">{coachName}</span>
               <span className="material-symbols-outlined text-[16px] text-[#c5a059] opacity-70 group-hover:opacity-100 transition-opacity">open_in_new</span>
