@@ -1079,6 +1079,10 @@ export function AppProvider({ children }) {
   // Toasts
   const [toasts, setToasts] = useState([]);
 
+  // FUNC-06: Qlobal melumat yuklenmesi ve sebeke xetasi idareetmesi
+  const [isDataLoading, setIsDataLoading] = useState(true);
+  const [dataFetchError, setDataFetchError] = useState(null);
+
   // CSRF Protection Token
   const [csrfToken, setCsrfToken] = useState(() => {
     return sessionStorage.getItem('monodoxia_csrf') || '';
@@ -1790,9 +1794,17 @@ export function AppProvider({ children }) {
           if (data.unread_contact_messages_count !== undefined) {
             setUnreadContactMessagesCount(Number(data.unread_contact_messages_count) || 0);
           }
+          setDataFetchError(null);
+        } else {
+          setDataFetchError(data?.message || 'Məlumat yüklənməsində xəta');
         }
       })
-      .catch(() => {});
+      .catch((err) => {
+        setDataFetchError(err?.message || 'Şəbəkə bağlantısı uğursuz oldu');
+      })
+      .finally(() => {
+        setIsDataLoading(false);
+      });
   }, []);
 
   // LocalStorage Sync
@@ -5349,6 +5361,8 @@ export function AppProvider({ children }) {
     sqlConfig,
     toasts,
     showToast,
+    isDataLoading,
+    dataFetchError,
     login,
     register,
     logout,
