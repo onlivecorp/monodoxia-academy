@@ -2,6 +2,7 @@ import React from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
+import EventCard from './cards/EventCard';
 
 export default function Events() {
   const { t, currentLang, defaultLang } = useLanguage();
@@ -61,114 +62,9 @@ export default function Events() {
         {/* EVENTS GRID */}
         {list.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
-            {list.map(e => {
-              const userApp = currentUser
-                ? applicationsList.find(a => a.userId === currentUser.id && a.targetId === e.id && !a.archived)
-                : null;
-              const targetType = e.typeBadge === 'VEBİNAR' ? 'webinar' : 'event';
-              const isFree = !e.price || ['pulsuz', 'ödənişsiz', '0', '0 ₼', '0 azn'].includes(String(e.price).trim().toLowerCase());
-
-              return (
-                <div
-                  key={e.id}
-                  className="group relative bg-white/85 hover:bg-white p-7 sm:p-8 rounded-2xl border border-[#e2d9c8]/75 hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/15 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden"
-                >
-                  {/* Top Ambient Shimmer on Hover */}
-                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                  <div>
-                    {e.image && (
-                      <div className="h-44 -mx-7 -mt-7 sm:-mx-8 sm:-mt-8 mb-6 overflow-hidden bg-[#f5f3ef] relative">
-                        <img 
-                          src={e.image} 
-                          alt={e.title} 
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" 
-                        />
-                      </div>
-                    )}
-
-                    {/* Top Meta Strip */}
-                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`px-2.5 py-1 rounded-full ${e.badgeClass || 'bg-[#c5a059]/15 text-[#775a19] border border-[#c5a059]/30'} text-[10px] font-semibold tracking-wider uppercase font-sans`}>
-                          {getLocalized(e, 'typeBadge', currentLang, defaultLang)}
-                        </span>
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                          isFree
-                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                            : 'bg-[#c5a059]/15 text-[#775a19] border border-[#c5a059]/30'
-                        }`}>
-                          {isFree ? 'Ödənişsiz' : e.price}
-                        </span>
-                      </div>
-                      <span className="text-xs font-mono text-slate-500 font-medium flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[13px] text-[#c5a059]">schedule</span>
-                        <span>{e.datetime}</span>
-                      </span>
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="font-serif text-2xl font-semibold text-[#070f1e] group-hover:text-[#775a19] transition-colors leading-snug my-2.5">
-                      "{getLocalized(e, 'title', currentLang, defaultLang)}"
-                    </h3>
-
-                    {/* Desc */}
-                    <p className="text-sm text-slate-600 leading-relaxed font-normal mb-6 flex-1">
-                      {getLocalized(e, 'desc', currentLang, defaultLang)}
-                    </p>
-                  </div>
-
-                  {/* Footer & Registration */}
-                  <div className="pt-4 border-t border-[#e2d9c8]/50 flex items-center justify-between gap-3 flex-wrap">
-                    <span className="text-xs text-slate-600 font-medium flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[15px] text-[#c5a059]">person</span>
-                      <span>Spiker: <strong className="text-[#070f1e] font-semibold">{e.speaker}</strong></span>
-                    </span>
-
-                    {userApp ? (
-                      userApp.status === 'Təsdiqləndi' ? (
-                        <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                          <span>Təsdiqləndi</span>
-                        </span>
-                      ) : ['Yeni', 'Baxılır', 'Gözləmədə'].includes(userApp.status) ? (
-                        <button
-                          onClick={() => openApplication(e, targetType)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
-                          <span>Baxılır ({userApp.status})</span>
-                        </button>
-                      ) : ['Rədd edildi', 'İmtina edildi', 'Ləğv edildi'].includes(userApp.status) ? (
-                        <button
-                          onClick={() => openApplication(e, targetType)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">refresh</span>
-                          <span>Yenidən Qeydiyyat</span>
-                        </button>
-                      ) : (
-                        <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#fbf9f5] text-[#070f1e] border border-[#e2d9c8]">
-                          {userApp.status}
-                        </span>
-                      )
-                    ) : e.status === 'Tamamlandı' ? (
-                      <span className="text-xs text-slate-400 font-semibold">{t('event_completed') || 'Təlim Başa Çatıb'}</span>
-                    ) : e.status === 'Bağlıdır' ? (
-                      <span className="text-xs text-slate-400 font-semibold">{t('event_closed') || 'Qeydiyyat Bağlıdır'}</span>
-                    ) : (
-                      <button
-                        onClick={() => openApplication(e, targetType)}
-                        className="px-4 py-2 rounded-lg bg-[#070f1e] hover:bg-[#112240] text-white text-xs font-semibold tracking-wide border border-[#c5a059]/40 shadow-sm hover:shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[15px] text-[#c5a059]">how_to_reg</span>
-                        <span>{t('event_register')} ({e.registered}/{e.capacity})</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            {list.map(e => (
+              <EventCard key={e.id} event={e} variant="widget" />
+            ))}
           </div>
         ) : (
           <div className="relative overflow-hidden p-12 sm:p-14 rounded-2xl bg-white/85 backdrop-blur-md border border-[#e2d9c8]/80 shadow-xl text-center max-w-xl mx-auto">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
+import CourseCard from './cards/CourseCard';
 
 export default function Academy() {
   const { t, currentLang, defaultLang } = useLanguage();
@@ -120,144 +121,9 @@ export default function Academy() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {filteredCourses.map(c => {
-              const prog = progress[c.id] ? progress[c.id].percent : 0;
-              const courseTitle = getLocalized(c, 'title', currentLang, defaultLang);
-              const courseDesc = getLocalized(c, 'description', currentLang, defaultLang);
-              const courseBadge = getLocalized(c, 'badge', currentLang, defaultLang);
-              const defaultStatus = getLocalized(academy, 'defaultCourseStatus', currentLang, defaultLang) || academy.defaultCourseStatus || 'Qrup qəbulu aktivdir';
-              const courseStatus = getLocalized(c, 'status', currentLang, defaultLang) || defaultStatus;
-              const courseDuration = getLocalized(c, 'duration', currentLang, defaultLang) || c.duration;
-
-              return (
-                <div
-                  key={c.id}
-                  className={`group relative bg-white/85 hover:bg-white rounded-2xl border ${
-                    c.featured ? 'border-[#c5a059]/80 shadow-lg shadow-[#c5a059]/10' : 'border-[#e2d9c8]/75'
-                  } hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/12 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden`}
-                >
-                  {/* Top Ambient Hover Shimmer */}
-                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10" />
-
-                  {/* Course Cover Image (if available) */}
-                  {c.image && (
-                    <div className="relative w-full h-48 sm:h-52 overflow-hidden bg-slate-100">
-                      <img
-                        src={c.image}
-                        alt={courseTitle}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => { e.target.parentElement.style.display = 'none'; }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-                    </div>
-                  )}
-
-                  <div className="p-7 sm:p-8 flex-1 flex flex-col justify-between">
-                  <div>
-                    {/* Top Meta Strip */}
-                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {courseBadge && (
-                          <span className={`px-3 py-1 rounded-full ${c.badgeClass || 'bg-[#c5a059]/15 text-[#775a19] border border-[#c5a059]/30'} text-[11px] font-semibold tracking-wider uppercase font-sans`}>
-                            {courseBadge}
-                          </span>
-                        )}
-                        {c.category && (
-                          <span className="px-2.5 py-1 rounded-full bg-[#fbf9f5] border border-[#e2d9c8]/70 text-slate-600 text-[11px] font-medium tracking-wide">
-                            {getCategoryLabel(c.category, currentLang)}
-                          </span>
-                        )}
-                      </div>
-                      {courseDuration && (
-                        <span className="text-xs font-mono text-slate-500 font-medium">{courseDuration}</span>
-                      )}
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="font-serif text-2xl font-semibold text-[#070f1e] group-hover:text-[#775a19] transition-colors mb-3 leading-snug">
-                      {courseTitle}
-                    </h3>
-
-                    {/* Desc */}
-                    {courseDesc && (
-                      <p className="text-sm text-slate-600 leading-relaxed font-normal mb-6">
-                        {courseDesc}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Card Footer & Action */}
-                  <div className="space-y-4 pt-4 border-t border-[#e2d9c8]/60">
-                    {(c.instructor || courseStatus) && (
-                      <div className="flex items-center justify-between text-xs">
-                        {c.instructor ? (
-                          <span className="text-slate-600">
-                            Aparıcı Kouç: <strong className="text-[#070f1e] font-semibold">{c.instructor}</strong>
-                          </span>
-                        ) : <span />}
-                        {courseStatus && (
-                          <span className="text-[#775a19] font-semibold px-2.5 py-0.5 rounded-full bg-[#c5a059]/10 border border-[#c5a059]/25">
-                            {courseStatus}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-
-
-                    <div className="flex items-center justify-between pt-2">
-                      {c.price ? (
-                        <span className="font-serif text-2xl font-bold text-[#070f1e]">{c.price}</span>
-                      ) : <span />}
-                      {(() => {
-                        const userApp = currentUser
-                          ? applicationsList.find(a => a.userId === currentUser.id && a.targetId === c.id && !a.archived)
-                          : null;
-
-                        if (prog > 0 || userApp?.status === 'Təsdiqləndi' || userApp?.status === 'Tamamlandı') {
-                          return (
-                            <button
-                              onClick={() => openPlayer(c.id)}
-                              className="px-6 py-2.5 rounded-lg bg-[#070f1e] hover:bg-[#112240] text-white text-xs font-semibold tracking-wide border border-[#c5a059]/40 transition-all duration-200 flex items-center gap-1.5 shadow-md cursor-pointer"
-                            >
-                              <span>{prog > 0 ? t('course_continue') : 'Dərslərə Başla'}</span>
-                              <span className="material-symbols-outlined text-[16px] text-[#c5a059]">play_circle</span>
-                            </button>
-                          );
-                        }
-
-                        if (userApp) {
-                          const statusColor = userApp.status === 'Baxılır'
-                            ? 'bg-amber-100 text-amber-800 border-amber-200'
-                            : (userApp.status === 'Gözləmədə' ? 'bg-purple-100 text-purple-800 border-purple-200' : 'bg-blue-100 text-blue-800 border-blue-200');
-
-                          return (
-                            <button
-                              onClick={() => openApplication(c, 'course')}
-                              className={`px-4 py-2.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 cursor-pointer ${statusColor}`}
-                            >
-                              <span className="material-symbols-outlined text-[15px]">pending_actions</span>
-                              <span>Müraciət: {userApp.status}</span>
-                            </button>
-                          );
-                        }
-
-                        return (
-                          <button
-                            onClick={() => openApplication(c, 'course')}
-                            className="px-6 py-2.5 rounded-lg bg-[#070f1e] hover:bg-[#112240] text-white text-xs font-semibold tracking-wide border border-[#c5a059]/40 shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <span>Müraciət Et</span>
-                            <span className="material-symbols-outlined text-[16px] text-[#c5a059]">how_to_reg</span>
-                          </button>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                  </div>
-                </div>
-              );
-            })}
+            {filteredCourses.map(c => (
+              <CourseCard key={c.id} course={c} variant="widget" />
+            ))}
           </div>
         )}
 

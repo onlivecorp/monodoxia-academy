@@ -1,8 +1,8 @@
 import React from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
-import { getLocalized, getLocalizedArray, localizeCoach } from '../i18n/localize';
+import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
-import { COACHES } from '../data/mockData';
+import CoachCard from './cards/CoachCard';
 
 export default function Coaches() {
   const { t, currentLang, defaultLang } = useLanguage();
@@ -49,130 +49,9 @@ export default function Coaches() {
         {/* COACHES GRID */}
         {coachesList && coachesList.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {coachesList.map(c => {
-              const locCoach = localizeCoach(c, currentLang, defaultLang, t);
-              const coachTitle = locCoach.title;
-              const coachBio = locCoach.bio;
-              const specialties = locCoach.specialties;
-
-              return (
-                <div
-                  key={c.id}
-                  className="group relative bg-white/85 hover:bg-white rounded-2xl border border-[#e2d9c8]/75 hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/15 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden"
-                >
-                  {/* Top Ambient Gold Shimmer */}
-                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10" />
-
-                  {/* CLICKABLE INFO AREA */}
-                  <div
-                    onClick={() => openExpert(c)}
-                    className="cursor-pointer"
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openExpert(c); } }}
-                    title="Ekspert profilini və haqqında məlumatı aç"
-                  >
-                    {/* PHOTO CONTAINER */}
-                    <div className="relative aspect-[4/4] bg-[#f5f3ef] overflow-hidden flex items-center justify-center">
-                      {(() => {
-                        let coachImg = c.image || c.avatar;
-                        if (coachImg && (coachImg.includes('googleusercontent.com') || coachImg.startsWith('/uploads/'))) coachImg = '';
-                        if (!coachImg) {
-                          const matchedUser = (usersList || []).find(u => 
-                            (c.userId && String(u.id) === String(c.userId)) || 
-                            (c.name && u.name && u.name.toLowerCase().trim() === c.name.toLowerCase().trim())
-                          ) || (currentUser && ((c.userId && String(currentUser.id) === String(c.userId)) || (c.name && currentUser.name && c.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim())) ? currentUser : null);
-                          coachImg = matchedUser?.avatar || matchedUser?.image || '';
-                          if (coachImg && (coachImg.includes('googleusercontent.com') || coachImg.startsWith('/uploads/'))) coachImg = '';
-                        }
-                        if (!coachImg) {
-                          try {
-                            const imgStore = JSON.parse(localStorage.getItem('monodoxia_coach_images') || '{}');
-                            if (imgStore[c.id] && !imgStore[c.id].includes('googleusercontent.com') && !imgStore[c.id].startsWith('/uploads/')) coachImg = imgStore[c.id];
-                          } catch (e) {}
-                        }
-                        if (!coachImg) {
-                          const seed = COACHES.find(sc => sc.id === c.id || (sc.name && c.name && sc.name.toLowerCase().trim() === c.name.toLowerCase().trim()));
-                          if (seed?.image) coachImg = seed.image;
-                        }
-                        if (!coachImg) {
-                          coachImg = c.id === 'coach-farid' ? '/images/coaches/coach-farid.jpg' : (c.id === 'coach-nargiz' ? '/images/coaches/coach-nargiz.jpg' : '/images/coaches/coach-sedaqet.jpg');
-                        }
-                        return coachImg ? (
-                          <img
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                            src={coachImg}
-                            alt={c.name}
-                            onError={(e) => {
-                              e.currentTarget.onerror = null;
-                              e.currentTarget.src = '/images/coaches/coach-sedaqet.jpg';
-                            }}
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-[#070f1e] to-[#112240] flex items-center justify-center">
-                            <span className="material-symbols-outlined text-[64px] text-[#c5a059]/40">person</span>
-                          </div>
-                        );
-                      })()}
-
-                      {/* Floating Verification Tag */}
-                      <div className="absolute top-3.5 right-3.5 px-3 py-1 rounded-full bg-[#070f1e]/85 backdrop-blur-md border border-[#c5a059]/40 text-white text-[10px] font-semibold tracking-wider uppercase flex items-center gap-1 shadow-md">
-                        <span className="material-symbols-outlined text-[#c5a059] text-[13px]">verified</span>
-                        <span>ICF & PhD</span>
-                      </div>
-                    </div>
-
-                    {/* CONTENT INFO */}
-                    <div className="p-7">
-                      <div className="text-[11px] font-semibold text-[#775a19] tracking-[0.16em] uppercase font-sans mb-1.5">
-                        {coachTitle}
-                      </div>
-
-                      <h3 className="font-serif text-2xl font-bold text-[#070f1e] group-hover:text-[#775a19] transition-colors leading-snug flex items-center gap-1.5">
-                        <span>{c.name}</span>
-                        <span className="material-symbols-outlined text-[18px] text-[#c5a059] opacity-70 group-hover:opacity-100 transition-opacity">open_in_new</span>
-                      </h3>
-
-                      <p className="text-sm text-slate-600 line-clamp-3 leading-relaxed font-normal mt-2.5 mb-5">
-                        {coachBio}
-                      </p>
-
-                      {/* SPECIALTIES */}
-                      <div className="flex flex-wrap gap-1.5 mb-2">
-                        {specialties.map(s => (
-                          <span key={s} className="px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide bg-[#fbf9f5] text-[#775a19] border border-[#c5a059]/30">
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ACTION CTA */}
-                  <div className="p-7 pt-0 flex flex-col gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openBooking(c.id);
-                      }}
-                      className="w-full py-3.5 rounded-xl bg-[#070f1e] hover:bg-[#112240] text-white text-xs font-semibold uppercase tracking-[0.16em] border border-[#c5a059]/40 shadow-md hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>{t('expert_book_btn')}</span>
-                      <span className="material-symbols-outlined text-[16px] text-[#c5a059]">calendar_month</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openExpert(c)}
-                      className="w-full py-2 px-3 rounded-lg border border-[#c5a059]/35 hover:border-[#c5a059] bg-[#faf8f5] hover:bg-white text-[#775a19] text-[11px] font-semibold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">badge</span>
-                      <span>{t('expert_view_profile')}</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+            {coachesList.map(c => (
+              <CoachCard key={c.id} coach={c} variant="widget" />
+            ))}
           </div>
         ) : (
           <div className="text-center py-16 px-8 rounded-2xl border border-[#e2d9c8]/80 bg-white/80 backdrop-blur-md max-w-xl mx-auto space-y-4 shadow-xl">
