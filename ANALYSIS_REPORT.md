@@ -521,3 +521,4 @@ src/
 | **Əlaqə** | `/elaqe` | — |
 | **Sertifikat Yoxlama** | `/verify/:code` | Sertifikatın canlı ictimai təsdiq səhifəsi |
 | **404 Xəta Səhifəsi** | `*` | İstənilən naməlum URL-də "Səhifə tapılmadı" ekranı |
+
