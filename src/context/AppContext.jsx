@@ -1322,6 +1322,10 @@ export function AppProvider({ children }) {
                 status: c.status || 'Qrup qəbulu aktivdir',
                 occupancy: Number(c.occupancy) || 0,
                 price: c.price || '',
+                image: (() => {
+                  const rawImg = (c.image || c.cover_image || c.coverImage || '').trim();
+                  return rawImg.startsWith('api.php') ? `/${rawImg}` : rawImg;
+                })(),
                 featured: Boolean(Number(c.featured)),
                 isOnline: c.is_online !== undefined ? Boolean(Number(c.is_online)) : true,
                 translations: parsedTranslations,

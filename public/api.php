@@ -3694,7 +3694,10 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS image VARCHAR(255) DEFAULT NULL");
+        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN image TEXT DEFAULT NULL");
+    } catch (PDOException $e) {}
+    try {
+        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS image TEXT DEFAULT NULL");
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS deadline VARCHAR(100) DEFAULT NULL");
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS max_participants INT DEFAULT 30");
         $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS initial_participants INT DEFAULT 0");
