@@ -61,7 +61,7 @@ export default function Footer() {
               <li>
                 <a
                   className="text-on-primary-container hover:text-on-primary transition-colors cursor-pointer"
-                  href={getPageUrl ? getPageUrl('koucinq') : '/koucinq'}
+                  href={getPageUrl ? getPageUrl('koucinq') : '/komanda'}
                   onClick={(e) => { e.preventDefault(); navigateTo('koucinq'); }}
                 >
                   {t('nav_coaching')}
@@ -88,7 +88,7 @@ export default function Footer() {
               <li>
                 <a
                   className="text-on-primary-container hover:text-on-primary transition-colors cursor-pointer"
-                  href={getPageUrl ? getPageUrl('icma') : '/icma'}
+                  href={getPageUrl ? getPageUrl('icma') : '/bloq'}
                   onClick={(e) => { e.preventDefault(); navigateTo('icma'); }}
                 >
                   {t('nav_community')}

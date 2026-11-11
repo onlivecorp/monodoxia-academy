@@ -1,10 +1,10 @@
 ﻿export const DEFAULT_PAGE_SLUGS = {
   home: '',
   akademiya: 'akademiya',
-  koucinq: 'koucinq',
+  koucinq: 'komanda',
   club: 'club',
   tedbirler: 'tedbirler',
-  icma: 'icma',
+  icma: 'bloq',
   haqqimizda: 'haqqimizda',
   elaqe: 'elaqe',
   search: 'search'
@@ -12,13 +12,13 @@
 
 export const PAGE_DEFINITIONS = [
   { id: 'akademiya', label: 'Akademiya (Kurslar)', defaultSlug: 'akademiya', icon: 'school', desc: 'Kurs kataloqu, LMS modulları, tədris zəmanəti' },
-  { id: 'koucinq', label: 'Fərdi Kouçinq', defaultSlug: 'koucinq', icon: 'psychology', desc: 'Ekspert koçlar, fərdi seans rezervasiyası, ICF metodologiyası' },
+  { id: 'koucinq', label: 'Psixologiya və Fərdi İnkişaf Mütəxəssisləri (Komanda)', defaultSlug: 'komanda', icon: 'psychology', desc: 'Ekspert mütəxəssislər, fərdi seans rezervasiyası' },
   { id: 'club', label: 'Zənginlər Klubu', defaultSlug: 'club', icon: 'card_membership', desc: 'Üzvlük paketləri, imtiyazlar, qapalı icma üzvlüyü' },
-  { id: 'tedbirler', label: 'Tədbirlər & Masterklaslar', defaultSlug: 'tedbirler', icon: 'event', desc: 'Canlı təqvim, vebinarlar, oflayn görüşlər, spikerlik' },
-  { id: 'icma', label: 'İcma & Müzakirə Forumu', defaultSlug: 'icma', icon: 'forum', desc: 'İntellektual forum, həftəlik mövzu, icma etikası qaydaları' },
+  { id: 'tedbirler', label: 'Təlimlər & Masterklaslar', defaultSlug: 'tedbirler', icon: 'event', desc: 'Canlı təqvim, vebinarlar, oflayn görüşlər, spikerlik' },
+  { id: 'icma', label: 'Bloq & Məqalələr', defaultSlug: 'bloq', icon: 'forum', desc: 'Ekspert məqalələri, intellektual bloq yazıları' },
   { id: 'haqqimizda', label: 'Haqqımızda', defaultSlug: 'haqqimizda', icon: 'auto_stories', desc: 'Akademiyanın məramı, dəyərlər, sahələr və manifest' },
   { id: 'elaqe', label: 'Əlaqə', defaultSlug: 'elaqe', icon: 'contact_support', desc: 'Əlaqə məlumatları, əlaqə forması, sosial media və xəritə' },
-  { id: 'search', label: 'Qlobal Axtarış', defaultSlug: 'search', icon: 'search', desc: 'Kurslar, ekspertlər, tədbirlər və müzakirələr üzrə axtarış' },
+  { id: 'search', label: 'Qlobal Axtarış', defaultSlug: 'search', icon: 'search', desc: 'Kurslar, ekspertlər, təlimlər və yazılar üzrə axtarış' },
   { id: 'home', label: 'Ana Səhifə', defaultSlug: '', icon: 'home', desc: 'Əsas giriş hero mətni, statistika, hero media' }
 ];
 
@@ -90,6 +90,15 @@ export function resolvePageFromLocation(customSlugs = {}) {
     if (s && candidate === s) {
       return pageId;
     }
+  }
+
+  // Legacy / alias slugs fallback
+  const LEGACY_ALIASES = {
+    koucinq: 'koucinq',
+    icma: 'icma'
+  };
+  if (LEGACY_ALIASES[candidate]) {
+    return LEGACY_ALIASES[candidate];
   }
 
   // Fallback: match candidate against default slugs and page ids

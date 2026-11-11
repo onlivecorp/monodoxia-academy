@@ -1203,7 +1203,7 @@ if ($action === 'search') {
                     'hourlyRate' => $coach['hourly_rate'] ?? '',
                     'sessionDuration' => $coach['session_duration'] ?? '60 dəqiqə',
                     'score' => $score + 5,
-                    'url' => '/koucinq',
+                    'url' => '/komanda',
                     'actionType' => 'expert'
                 ];
                 $counts['experts']++;
@@ -1239,7 +1239,7 @@ if ($action === 'search') {
                     'hourlyRate' => '',
                     'sessionDuration' => '60 dəqiqə',
                     'score' => $score + 3,
-                    'url' => '/koucinq',
+                    'url' => '/komanda',
                     'actionType' => 'expert'
                 ];
                 $counts['experts']++;
@@ -1309,7 +1309,7 @@ if ($action === 'search') {
                     'replies' => intval($post['replies'] ?? 0),
                     'pinned' => !empty($post['pinned']),
                     'score' => $score,
-                    'url' => '/icma',
+                    'url' => '/bloq',
                     'actionType' => 'forum'
                 ];
                 $counts['forum']++;

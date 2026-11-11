@@ -76,20 +76,20 @@ export default function Header() {
 
   const DEFAULT_FALLBACK_LINKS = [
     { id: 'akademiya', pageId: 'akademiya', label: 'Akademiya', labelKey: 'nav_academy', type: 'internal', href: '/akademiya', icon: 'school', visible: true, openInNewTab: false, order: 1 },
-    { id: 'koucinq', pageId: 'koucinq', label: 'Kouçinq', labelKey: 'nav_coaching', type: 'internal', href: '/koucinq', icon: 'psychology', visible: true, openInNewTab: false, order: 2 },
+    { id: 'koucinq', pageId: 'koucinq', label: 'Komanda', labelKey: 'nav_coaching', type: 'internal', href: '/komanda', icon: 'psychology', visible: true, openInNewTab: false, order: 2 },
     { id: 'club', pageId: 'club', label: 'Zənginlər Klubu', labelKey: 'nav_club', type: 'internal', href: '/club', icon: 'diamond', visible: true, openInNewTab: false, order: 3 },
     { id: 'tedbirler', pageId: 'tedbirler', label: 'Təlimlər', labelKey: 'nav_events', type: 'internal', href: '/tedbirler', icon: 'event', visible: true, openInNewTab: false, order: 4 },
-    { id: 'icma', pageId: 'icma', label: 'Bloq', labelKey: 'nav_community', type: 'internal', href: '/icma', icon: 'auto_stories', visible: true, openInNewTab: false, order: 5 },
+    { id: 'icma', pageId: 'icma', label: 'Bloq', labelKey: 'nav_community', type: 'internal', href: '/bloq', icon: 'auto_stories', visible: true, openInNewTab: false, order: 5 },
     { id: 'haqqimizda', pageId: 'haqqimizda', label: 'Haqqımızda', labelKey: 'nav_about', type: 'internal', href: '/haqqimizda', icon: 'info', visible: true, openInNewTab: false, order: 6 },
     { id: 'elaqe', pageId: 'elaqe', label: 'Əlaqə', labelKey: 'nav_contact', type: 'internal', href: '/elaqe', icon: 'contact_support', visible: true, openInNewTab: false, order: 7 },
   ];
 
   const KNOWN_NAV_ITEMS = {
     akademiya: { labelKey: 'nav_academy', pageId: 'akademiya', href: '/akademiya', icon: 'school', translations: { az: 'Akademiya', en: 'Academy', tr: 'Akademi', ru: 'Академия' } },
-    koucinq: { labelKey: 'nav_coaching', pageId: 'koucinq', href: '/koucinq', icon: 'psychology', translations: { az: 'Kouçinq', en: 'Coaching', tr: 'Koçluk', ru: 'Коучинг' } },
+    koucinq: { labelKey: 'nav_coaching', pageId: 'koucinq', href: '/komanda', icon: 'psychology', translations: { az: 'Komanda', en: 'Team', tr: 'Ekip', ru: 'Команда' } },
     club: { labelKey: 'nav_club', pageId: 'club', href: '/club', icon: 'diamond', translations: { az: 'Zənginlər Klubu', en: 'Wealth Club', tr: 'Zenginler Kulübü', ru: 'Клуб Богатых' } },
     tedbirler: { labelKey: 'nav_events', pageId: 'tedbirler', href: '/tedbirler', icon: 'event', translations: { az: 'Təlimlər', en: 'Events', tr: 'Etkinlikler', ru: 'Мероприятия' } },
-    icma: { labelKey: 'nav_community', pageId: 'icma', href: '/icma', icon: 'auto_stories', translations: { az: 'Bloq', en: 'Blog', tr: 'Blog', ru: 'Блог' } },
+    icma: { labelKey: 'nav_community', pageId: 'icma', href: '/bloq', icon: 'auto_stories', translations: { az: 'Bloq', en: 'Blog', tr: 'Blog', ru: 'Блог' } },
     haqqimizda: { labelKey: 'nav_about', pageId: 'haqqimizda', href: '/haqqimizda', icon: 'info', translations: { az: 'Haqqımızda', en: 'About Us', tr: 'Hakkımızda', ru: 'О нас' } },
     elaqe: { labelKey: 'nav_contact', pageId: 'elaqe', href: '/elaqe', icon: 'contact_support', translations: { az: 'Əlaqə', en: 'Contact', tr: 'İletişim', ru: 'Контакты' } }
   };
@@ -114,13 +114,13 @@ export default function Header() {
       matchedKey = 'elaqe';
     } else if (rawId === 'akademiya' || rawPageId === 'akademiya' || item.labelKey === 'nav_academy' || rawHref.includes('akademiya') || rawLabel.includes('akademiya')) {
       matchedKey = 'akademiya';
-    } else if (rawId === 'koucinq' || rawPageId === 'koucinq' || item.labelKey === 'nav_coaching' || rawHref.includes('koucinq') || rawLabel.includes('kouçinq')) {
+    } else if (rawId === 'koucinq' || rawPageId === 'koucinq' || item.labelKey === 'nav_coaching' || rawHref.includes('koucinq') || rawHref.includes('komanda') || rawLabel.includes('kouçinq') || rawLabel.includes('komanda')) {
       matchedKey = 'koucinq';
     } else if (rawId === 'club' || rawPageId === 'club' || item.labelKey === 'nav_club' || rawHref.includes('club') || rawLabel.includes('zəngin')) {
       matchedKey = 'club';
-    } else if (rawId === 'tedbirler' || rawPageId === 'tedbirler' || item.labelKey === 'nav_events' || rawHref.includes('tedbirler') || rawLabel.includes('tədbir')) {
+    } else if (rawId === 'tedbirler' || rawPageId === 'tedbirler' || item.labelKey === 'nav_events' || rawHref.includes('tedbirler') || rawLabel.includes('tədbir') || rawLabel.includes('təlim')) {
       matchedKey = 'tedbirler';
-    } else if (rawId === 'icma' || rawPageId === 'icma' || item.labelKey === 'nav_community' || rawHref.includes('icma') || rawLabel.includes('icma')) {
+    } else if (rawId === 'icma' || rawPageId === 'icma' || item.labelKey === 'nav_community' || rawHref.includes('icma') || rawHref.includes('bloq') || rawLabel.includes('icma') || rawLabel.includes('bloq')) {
       matchedKey = 'icma';
     } else if (rawId === 'haqqimizda' || rawPageId === 'haqqimizda' || item.labelKey === 'nav_about' || rawHref.includes('haqqimizda') || rawLabel.includes('haqqımızda')) {
       matchedKey = 'haqqimizda';
@@ -197,10 +197,11 @@ export default function Header() {
 
     if (link.href && link.href.startsWith('/')) {
       const cleanPath = link.href.replace(/^\//, '').split('?')[0].split('#')[0];
-      const validPages = ['home', 'akademiya', 'koucinq', 'club', 'tedbirler', 'icma', 'haqqimizda', 'elaqe'];
+      const validPages = ['home', 'akademiya', 'koucinq', 'club', 'tedbirler', 'icma', 'haqqimizda', 'elaqe', 'komanda', 'bloq'];
       if (validPages.includes(cleanPath)) {
         e.preventDefault();
-        navigateTo(cleanPath);
+        const targetPage = cleanPath === 'komanda' ? 'koucinq' : (cleanPath === 'bloq' ? 'icma' : cleanPath);
+        navigateTo(targetPage);
         setMobileMenuOpen(false);
         return;
       }

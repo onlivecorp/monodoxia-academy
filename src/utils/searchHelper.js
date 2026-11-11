@@ -168,7 +168,7 @@ export function performLocalSearch({
           experience: coach.experience || '',
           availableSlots: coach.availableSlots || [],
           score,
-          url: '/koucinq',
+          url: '/komanda',
           actionType: 'expert',
           rawData: coach
         });
@@ -202,7 +202,7 @@ export function performLocalSearch({
           experience: '',
           availableSlots: [],
           score,
-          url: '/koucinq',
+          url: '/komanda',
           actionType: 'expert',
           rawData: {
             id: u.id,
@@ -274,7 +274,7 @@ export function performLocalSearch({
           replies: Number(post.replies) || 0,
           pinned: Boolean(post.pinned),
           score,
-          url: '/icma',
+          url: '/bloq',
           actionType: 'forum',
           rawData: post
         });
