@@ -122,16 +122,6 @@ export default function CommunityPage() {
               <span className="font-medium">{t('community_analyses_badge') || 'Dərin İntellektual Təhlillər'}</span>
             </div>
           </div>
-
-          {canCreateBlog && (
-            <button
-              onClick={handleCreateArticle}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#071326] to-[#0c2242] text-white hover:text-[#e5c57d] font-semibold text-xs tracking-wider uppercase transition-all flex items-center gap-2 cursor-pointer shadow-md hover:shadow-lg group/btn"
-            >
-              <span className="material-symbols-outlined text-[17px] text-[#e5c57d] group-hover/btn:scale-110 transition-transform">edit_note</span>
-              <span>{t('community_new_article') || 'Məqalə / Mövzu Yaz'}</span>
-            </button>
-          )}
         </div>
       </PageHero>
 
