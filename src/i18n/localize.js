@@ -4,22 +4,40 @@ import { COACHES, AREAS } from '../data/mockData.js';
 
 export const COACH_TITLE_MAP = {
   'Kouç & Ekspert': {
-    az: 'Ekspert',
-    en: 'Expert',
-    tr: 'Uzman',
-    ru: 'Эксперт'
+    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
+    en: 'Psychology & Personal Development Specialist',
+    tr: 'Psikoloji ve Kişisel Gelişim Uzmanı',
+    ru: 'Специалист по психологии и личностному развитию'
   },
   'Kouç və Ekspert': {
-    az: 'Ekspert',
-    en: 'Expert',
-    tr: 'Uzman',
-    ru: 'Эксперт'
+    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
+    en: 'Psychology & Personal Development Specialist',
+    tr: 'Psikoloji ve Kişisel Gelişim Uzmanı',
+    ru: 'Специалист по психологии и личностному развитию'
   },
   'Ekspert': {
-    az: 'Ekspert',
-    en: 'Expert',
-    tr: 'Uzman',
-    ru: 'Эксперт'
+    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
+    en: 'Psychology & Personal Development Specialist',
+    tr: 'Psikoloji ve Kişisel Gelişim Uzmanı',
+    ru: 'Специалист по психологии и личностному развитию'
+  },
+  'Kouç': {
+    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
+    en: 'Psychology & Personal Development Specialist',
+    tr: 'Psikoloji ve Kişisel Gelişim Uzmanı',
+    ru: 'Специалист по психологии и личностному развитию'
+  },
+  'Sertifikatlı Kouç': {
+    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
+    en: 'Psychology & Personal Development Specialist',
+    tr: 'Psikoloji ve Kişisel Gelişim Uzmanı',
+    ru: 'Специалист по психологии и личностному развитию'
+  },
+  'Psixologiya və Fərdi İnkişaf Mütəxəssisi': {
+    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
+    en: 'Psychology & Personal Development Specialist',
+    tr: 'Psikoloji ve Kişisel Gelişim Uzmanı',
+    ru: 'Специалист по психологии и личностному развитию'
   },
   'PhD Psixologiya | ICF PCC': {
     az: 'PhD Psixologiya | ICF PCC',
@@ -48,10 +66,10 @@ export const COACH_TITLE_MAP = {
 };
 
 export const SEDAQET_BIO_MAP = {
-  az: 'Sədaqət Rzayeva — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir. Fərdi inkişaf, emosional balans və hədəf yönümlü kouçinq üzrə ixtisaslaşmışdır.',
-  en: 'Sedaqet Rzayeva — Personal development and coaching expert at Monodoxia Academy. Specialized in personal growth, emotional balance, and goal-oriented coaching.',
-  tr: 'Sedaqet Rzayeva — Monodoxia Academy kişisel gelişim ve koçluk uzmanıdır. Kişisel gelişim, duygusal denge ve hedef odaklı koçluk alanlarında uzmanlaşmıştır.',
-  ru: 'Седагат Рзаева — эксперт по личностному развитию и коучингу Monodoxia Academy. Специализируется на личностном росте, эмоциональном балансе и целеполагании.'
+  az: 'Sədaqət Rzayeva — Monodoxia Academy Psixologiya və Fərdi İnkişaf Mütəxəssisidir. Fərdi inkişaf, emosional balans və hədəf yönümlü inkişaf üzrə ixtisaslaşmışdır.',
+  en: 'Sedaqet Rzayeva — Psychology and Personal Development Specialist at Monodoxia Academy. Specialized in personal growth, emotional balance, and goal-oriented development.',
+  tr: 'Sedaqet Rzayeva — Monodoxia Academy Psikoloji ve Kişisel Gelişim Uzmanıdır. Kişisel gelişim, duygusal denge ve hedef odaklı gelişim alanlarında uzmanlaşmıştır.',
+  ru: 'Седагат Рзаева — специалист по психологии и личностному развитию Monodoxia Academy. Специализируется на личностном росте, эмоциональном балансе и целеполагании.'
 };
 
 export const SPECIALTY_MAP = {
@@ -385,9 +403,10 @@ export const ROLE_TRANSLATION_MAP = {
   'Coach': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
   'Koç': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
   'Коуч': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
-  'Kouç & Ekspert': { az: 'Ekspert', en: 'Expert', tr: 'Uzman', ru: 'Эксперт' },
-  'Ekspert': { az: 'Ekspert', en: 'Expert', tr: 'Uzman', ru: 'Эксперт' },
-  'Kouç və Ekspert': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach & Expert', tr: 'Koç & Uzman', ru: 'Коуч и Эксперт' },
+  'Kouç & Ekspert': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Psychology & Personal Development Specialist', tr: 'Psikoloji ve Kişisel Gelişim Uzmanı', ru: 'Специалист по психологии и личностному развитию' },
+  'Ekspert': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Psychology & Personal Development Specialist', tr: 'Psikoloji ve Kişisel Gelişim Uzmanı', ru: 'Специалист по психологии и личностному развитию' },
+  'Psixologiya və Fərdi İnkişaf Mütəxəssisi': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Psychology & Personal Development Specialist', tr: 'Psikoloji ve Kişisel Gelişim Uzmanı', ru: 'Специалист по психологии и личностному развитию' },
+  'Kouç və Ekspert': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Psychology & Personal Development Specialist', tr: 'Psikoloji ve Kişisel Gelişim Uzmanı', ru: 'Специалист по психологии и личностному развитию' },
   'Admin': { az: 'Admin', en: 'Admin', tr: 'Admin', ru: 'Администратор' },
   'Administrator': { az: 'Admin', en: 'Admin', tr: 'Admin', ru: 'Администратор' },
   'Администратор': { az: 'Admin', en: 'Admin', tr: 'Admin', ru: 'Администратор' },
@@ -906,9 +925,10 @@ export function localizeCoach(coach, currentLang = 'az', defaultLang = DEFAULT_L
     }
   };
 
-  let title = getLocalized(merged, 'title', currentLang, defaultLang) || (t ? t('expert_coach_expert') : 'Ekspert');
+  let title = getLocalized(merged, 'title', currentLang, defaultLang) || (t ? t('expert_coach_expert') : 'Psixologiya və Fərdi İnkişaf Mütəxəssisi');
   const normTitle = typeof title === 'string' ? title.trim() : '';
   if (
+    !normTitle ||
     normTitle === 'Kouç & Ekspert' ||
     normTitle === 'Kouç və Ekspert' ||
     normTitle === 'Coach & Expert' ||
@@ -918,12 +938,31 @@ export function localizeCoach(coach, currentLang = 'az', defaultLang = DEFAULT_L
     normTitle === 'Ekspert' ||
     normTitle === 'Expert' ||
     normTitle === 'Uzman' ||
-    normTitle === 'Эксперт'
+    normTitle === 'Эксперт' ||
+    normTitle === 'Kouç' ||
+    normTitle === 'Coach' ||
+    normTitle === 'Sertifikatlı Kouç' ||
+    normTitle === 'Sertifikatlı Kouç & Ekspert'
   ) {
-    const expertMap = { az: 'Ekspert', en: 'Expert', tr: 'Uzman', ru: 'Эксперт' };
-    title = expertMap[currentLang] || 'Ekspert';
+    const expertMap = {
+      az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
+      en: 'Psychology & Personal Development Specialist',
+      tr: 'Psikoloji ve Kişisel Gelişim Uzmanı',
+      ru: 'Специалист по психологии и личностному развитию'
+    };
+    title = expertMap[currentLang] || 'Psixologiya və Fərdi İnkişaf Mütəxəssisi';
   }
-  const bio = getLocalized(merged, 'bio', currentLang, defaultLang) || (t ? t('coach_default_bio_text') : (merged.bio || ''));
+  let bio = getLocalized(merged, 'bio', currentLang, defaultLang) || (t ? t('coach_default_bio_text') : (merged.bio || ''));
+  if (currentLang === 'az' && typeof bio === 'string') {
+    bio = bio
+      .replace(/fərdi inkişaf və kouçinq ekspertidir/gi, 'Psixologiya və Fərdi İnkişaf Mütəxəssisidir')
+      .replace(/fərdi inkişaf və kouçinq üzrə/gi, 'psixologiya və fərdi inkişaf üzrə')
+      .replace(/kouçinq ekspertidir/gi, 'psixologiya və fərdi inkişaf mütəxəssisidir')
+      .replace(/hədəf yönümlü kouçinq/gi, 'hədəf yönümlü inkişaf')
+      .replace(/və kouçinq/gi, '')
+      .replace(/kouçinq/gi, 'fərdi inkişaf')
+      .replace(/kouç/gi, 'mütəxəssis');
+  }
   const specialties = getLocalizedArray(merged, 'specialties', currentLang, defaultLang);
   const rawExp = getLocalized(merged, 'experience', currentLang, defaultLang) || merged.experience || '';
   const experience = translateExperience(rawExp, currentLang);

@@ -474,7 +474,7 @@ export default function ExpertProfileModal({ coach, isOpen, onClose }) {
             <div className="text-center sm:text-left min-w-0 flex-1">
               <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
                 <span className="px-2.5 py-0.5 rounded-full bg-[#c5a059]/15 border border-[#c5a059]/30 text-[#775a19] text-[11px] font-bold uppercase tracking-wider">
-                  {t('expert_badge_coach') || 'Ekspert Kouç'}
+                  {t('expert_badge_coach') || 'Mütəxəssis'}
                 </span>
                 {coachExp && (
                   <span className="inline-flex items-center gap-1 text-[11px] text-[#64748b] font-medium">
@@ -1929,7 +1929,7 @@ export default function ExpertProfileModal({ coach, isOpen, onClose }) {
               className="w-full sm:flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#071326] to-[#0c2242] text-white hover:text-[#e5c57d] text-xs font-bold tracking-wider uppercase shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px] text-[#e5c57d]">calendar_today</span>
-              <span>{t('expert_book_coaching_btn') || 'Fərdi Kouçinq Rezervasiya Et'}</span>
+              <span>{t('expert_book_coaching_btn') || 'Fərdi Rezervasiya Et'}</span>
             </button>
           </div>
         </div>

@@ -192,34 +192,35 @@ function ensureCoachProfiles($pdo) {
     } catch (PDOException $e) {}
 
     try {
-        $pdo->exec("UPDATE mdx_coaches SET title = 'Ekspert' WHERE title = 'Kouç & Ekspert' OR title = 'Kouç və Ekspert'");
+        $pdo->exec("UPDATE mdx_coaches SET title = 'Psixologiya və Fərdi İnkişaf Mütəxəssisi' WHERE title IN ('Kouç & Ekspert', 'Kouç və Ekspert', 'Ekspert', 'Kouç', 'Sertifikatlı Kouç') OR title LIKE '%Kouç%'");
+        $pdo->exec("UPDATE mdx_coaches SET bio = REPLACE(REPLACE(bio, 'və kouçinq ekspertidir', 'Psixologiya və Fərdi İnkişaf Mütəxəssisidir'), 'kouçinq', 'fərdi inkişaf') WHERE bio LIKE '%kouç%'");
     } catch (PDOException $e) {}
 
     // Ensure 4-language translations for Sedaqet Rzayeva and default coaches
     try {
         $sedaqetTranslations = [
             'az' => [
-                'title' => 'Ekspert',
+                'title' => 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
                 'experience' => '10+ il',
-                'bio' => 'Sədaqət Rzayeva — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir. Fərdi inkişaf, emosional balans və hədəf yönümlü kouçinq üzrə ixtisaslaşmışdır.',
+                'bio' => 'Sədaqət Rzayeva — Monodoxia Academy Psixologiya və Fərdi İnkişaf Mütəxəssisidir. Fərdi inkişaf, emosional balans və hədəf yönümlü inkişaf üzrə ixtisaslaşmışdır.',
                 'specialties' => ['Fərdi İnkişaf', 'Psixologiya', 'Həyat Balansı']
             ],
             'en' => [
-                'title' => 'Expert',
+                'title' => 'Psychology & Personal Development Specialist',
                 'experience' => '10+ yrs',
-                'bio' => 'Sedaqet Rzayeva — Personal development and coaching expert at Monodoxia Academy. Specialized in personal growth, emotional balance, and goal-oriented coaching.',
+                'bio' => 'Sedaqet Rzayeva — Psychology and Personal Development Specialist at Monodoxia Academy. Specialized in personal growth, emotional balance, and goal-oriented development.',
                 'specialties' => ['Personal Growth', 'Psychology', 'Life Balance']
             ],
             'tr' => [
-                'title' => 'Uzman',
+                'title' => 'Psikoloji ve Kişisel Gelişim Uzmanı',
                 'experience' => '10+ yıl',
-                'bio' => 'Sedaqet Rzayeva — Monodoxia Academy kişisel gelişim ve koçluk uzmanıdır. Kişisel gelişim, duygusal denge ve hedef odaklı koçluk alanlarında uzmanlaşmıştır.',
+                'bio' => 'Sedaqet Rzayeva — Monodoxia Academy Psikoloji ve Kişisel Gelişim Uzmanıdır. Kişisel gelişim, duygusal denge ve hedef odaklı gelişim alanlarında uzmanlaşmıştır.',
                 'specialties' => ['Kişisel Gelişim', 'Psikoloji', 'Yaşam Dengesi']
             ],
             'ru' => [
-                'title' => 'Эксперт',
+                'title' => 'Специалист по психологии и личностному развитию',
                 'experience' => '10+ лет',
-                'bio' => 'Седагат Рзаева — эксперт по личностному развитию и коучингу Monodoxia Academy. Специализируется на личностном росте, эмоциональном балансе и целеполагании.',
+                'bio' => 'Седагат Рзаева — специалист по психологии и личностному развитию Monodoxia Academy. Специализируется на личностном росте, эмоциональном балансе и целеполагании.',
                 'specialties' => ['Личностное развитие', 'Психология', 'Жизненный баланс']
             ]
         ];
@@ -1198,7 +1199,7 @@ if ($action === 'search') {
                     'id' => $coach['id'],
                     'type' => 'experts',
                     'title' => $coach['name'],
-                    'subtitle' => $coach['title'] ?? 'Ekspert',
+                    'subtitle' => $coach['title'] ?? 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
                     'description' => $coach['bio'] ?? '',
                     'avatar' => $coach['avatar_url'] ?? '',
                     'rating' => floatval($coach['rating'] ?? 5.0),
@@ -3690,7 +3691,7 @@ if ($action === 'save_coach' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
     $name = trim($input['name'] ?? '');
-    $title = trim($input['title'] ?? 'Ekspert');
+    $title = trim($input['title'] ?? 'Psixologiya və Fərdi İnkişaf Mütəxəssisi');
     $bio = trim($input['bio'] ?? ($input['experience'] ?? ''));
     $rating = floatval($input['rating'] ?? 5.0);
     $reviews_count = intval($input['reviewsCount'] ?? ($input['reviews_count'] ?? 0));

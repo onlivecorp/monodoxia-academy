@@ -4990,7 +4990,7 @@ export function AppProvider({ children }) {
       id: newCoachId,
       userId: coach.userId || null,
       name: coach.name,
-      title: coach.title || 'Ekspert',
+      title: coach.title || 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
       experience: coach.experience || '5+ il təcrübə',
       bio: coach.bio || coach.experience || '',
       image: coachImg,
