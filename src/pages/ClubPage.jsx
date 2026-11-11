@@ -96,7 +96,17 @@ export default function ClubPage() {
 
 
           {/* Membership Tiers Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-20 items-stretch">
+          {(() => {
+            const tierCount = (clubTiersList || []).length;
+            const gridColsClass = tierCount === 1
+              ? 'grid-cols-1 max-w-md mx-auto'
+              : tierCount === 2
+                ? 'grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto'
+                : tierCount === 3
+                  ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto'
+                  : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4';
+            return (
+          <div className={`grid ${gridColsClass} gap-8 mb-20 items-stretch`}>
             {(clubTiersList || []).map((tier) => {
               const currentTierStr = (currentUser?.tier || (typeof userTier === 'string' ? userTier : (userTier?.id || userTier?.name)) || '').toLowerCase().trim();
               const isCurrentTier = Boolean(
@@ -231,6 +241,8 @@ export default function ClubPage() {
               );
             })}
           </div>
+            );
+          })()}
 
           {/* Club Perks Highlights */}
           <div className="bg-white rounded-3xl border border-[#c5a059]/30 p-8 sm:p-12 mb-20 shadow-[0_15px_40px_-15px_rgba(7,19,38,0.06)] relative overflow-hidden">
