@@ -85,6 +85,7 @@ export default function CommunityPage() {
 
   const featuredPost = filteredTopics.find(t => t.pinned || t.isWeekly) || filteredTopics[0];
   const listPosts = featuredPost ? filteredTopics.filter(t => t.id !== featuredPost.id) : filteredTopics;
+  const canCreateBlog = Boolean(currentUser && canPostBlog?.(currentUser));
 
   const handleCreateArticle = () => {
     if (!currentUser) {
@@ -122,13 +123,15 @@ export default function CommunityPage() {
             </div>
           </div>
 
-          <button
-            onClick={handleCreateArticle}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#071326] to-[#0c2242] text-white hover:text-[#e5c57d] font-semibold text-xs tracking-wider uppercase transition-all flex items-center gap-2 cursor-pointer shadow-md hover:shadow-lg group/btn"
-          >
-            <span className="material-symbols-outlined text-[17px] text-[#e5c57d] group-hover/btn:scale-110 transition-transform">edit_note</span>
-            <span>{t('community_new_article') || 'Məqalə / Mövzu Yaz'}</span>
-          </button>
+          {canCreateBlog && (
+            <button
+              onClick={handleCreateArticle}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#071326] to-[#0c2242] text-white hover:text-[#e5c57d] font-semibold text-xs tracking-wider uppercase transition-all flex items-center gap-2 cursor-pointer shadow-md hover:shadow-lg group/btn"
+            >
+              <span className="material-symbols-outlined text-[17px] text-[#e5c57d] group-hover/btn:scale-110 transition-transform">edit_note</span>
+              <span>{t('community_new_article') || 'Məqalə / Mövzu Yaz'}</span>
+            </button>
+          )}
         </div>
       </PageHero>
 
@@ -291,14 +294,18 @@ export default function CommunityPage() {
               <div className="w-16 h-16 rounded-2xl bg-[#c5a059]/15 text-[#775a19] flex items-center justify-center mx-auto mb-4">
                 <span className="material-symbols-outlined text-3xl">article</span>
               </div>
-              <h4 className="font-serif text-xl font-medium text-[#071326] mb-2">{t('community_no_articles') || 'Axtarışa uyğun məqalə tapılmadı'}</h4>
-              <p className="text-sm text-slate-500 mb-6 font-light">{t('community_no_articles_desc') || 'Digər kateqoriyalara baxa və ya öz məqalənizi yarada bilərsiniz.'}</p>
-              <button
-                onClick={handleCreateArticle}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#071326] to-[#0c2242] text-[#e5c57d] text-xs font-bold tracking-wider uppercase shadow-md transition-all cursor-pointer"
-              >
-                {t('community_new_article') || 'Yeni Məqalə Yaz'}
-              </button>
+              <h4 className={`font-serif text-xl font-medium text-[#071326] ${canCreateBlog ? 'mb-2' : ''}`}>{t('community_no_articles') || 'Axtarışa uyğun məqalə tapılmadı'}</h4>
+              {canCreateBlog && (
+                <>
+                  <p className="text-sm text-slate-500 mb-6 font-light">{t('community_no_articles_desc') || 'Digər kateqoriyalara baxa və ya öz məqalənizi yarada bilərsiniz.'}</p>
+                  <button
+                    onClick={handleCreateArticle}
+                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#071326] to-[#0c2242] text-[#e5c57d] text-xs font-bold tracking-wider uppercase shadow-md transition-all cursor-pointer"
+                  >
+                    {t('community_new_article') || 'Yeni Məqalə Yaz'}
+                  </button>
+                </>
+              )}
             </div>
           ) : viewMode === 'grid' ? (
             /* BLOG CARDS GRID */
