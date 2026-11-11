@@ -90,10 +90,6 @@ export default function AdminOverviewTab({ setActiveTab, onQuickCreate }) {
           <h4 className="admin-section-title">Sistem İcmalı & Analitika</h4>
           <p className="admin-section-subtitle">Real vaxt tələbə aktivliyi, qeydiyyatlar və tədris modulları statistikası</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-          <div className="admin-live-dot" />
-          <span style={{ fontSize: '11px', color: '#15803d', fontWeight: 700 }}>Canlı Yeniləmə Aktivdir</span>
-        </div>
       </div>
 
       {/* Pending Applications Alert */}
