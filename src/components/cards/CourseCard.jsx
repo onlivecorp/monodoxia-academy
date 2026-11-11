@@ -30,6 +30,17 @@ export default function CourseCard({ course: c, variant = 'page' }) {
     : null;
 
   const isWidget = variant === 'widget';
+  const rawStatusLower = String(c.status || '').toLowerCase().trim();
+  const isClosedStatus = rawStatusLower.includes('bağlan') || rawStatusLower.includes('tam dol') || rawStatusLower.includes('deaktiv') || rawStatusLower.includes('closed');
+  const isActiveStatus = rawStatusLower.includes('aktiv');
+  const statusPillClass = isClosedStatus
+    ? 'bg-white/95 text-rose-700 border-rose-200'
+    : (isActiveStatus
+      ? 'bg-white/95 text-emerald-800 border-emerald-200'
+      : 'bg-white/95 text-[#775a19] border-[#c5a059]/40');
+  const statusDotClass = isClosedStatus
+    ? 'bg-rose-500'
+    : (isActiveStatus ? 'bg-emerald-500' : 'bg-[#c5a059]');
 
   return (
     <div
@@ -50,6 +61,12 @@ export default function CourseCard({ course: c, variant = 'page' }) {
             onError={(e) => { e.target.parentElement.style.display = 'none'; }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+          {courseStatus && (
+            <span className={`absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border backdrop-blur-md shadow-sm ${statusPillClass}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
+              <span>{courseStatus}</span>
+            </span>
+          )}
         </div>
       )}
 
@@ -96,17 +113,18 @@ export default function CourseCard({ course: c, variant = 'page' }) {
             </p>
           )}
 
-          {/* Instructor & Status */}
-          {(c.instructor || courseStatus) && (
+          {/* Instructor & Fallback Status (when no cover image) */}
+          {(c.instructor || (!c.image && courseStatus)) && (
             <div className="flex items-center justify-between text-xs py-3 border-t border-[#f1f5f9] mb-4">
               {c.instructor ? (
                 <span className="text-slate-600">
                   Aparıcı Kouç: <strong className="text-[#070f1e] font-semibold">{c.instructor}</strong>
                 </span>
               ) : <span />}
-              {courseStatus && (
-                <span className="text-[#775a19] font-semibold px-2.5 py-0.5 rounded-full bg-[#c5a059]/10 border border-[#c5a059]/25">
-                  {courseStatus}
+              {!c.image && courseStatus && (
+                <span className={`inline-flex items-center gap-1.5 font-semibold px-2.5 py-0.5 rounded-full border ${statusPillClass}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
+                  <span>{courseStatus}</span>
                 </span>
               )}
             </div>
