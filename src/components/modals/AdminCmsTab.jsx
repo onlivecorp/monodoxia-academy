@@ -5452,7 +5452,7 @@ export default function AdminCmsTab() {
                     const foundUser = usersList.find(u => u.id === uId);
                     if (foundUser) {
                       setNewCoachName(foundUser.name);
-                      setNewCoachTitle(foundUser.role === 'Kouç' ? 'Sertifikatlı Kouç' : 'Kouç & Ekspert');
+                      setNewCoachTitle(foundUser.role === 'Kouç' ? 'Sertifikatlı Kouç' : 'Ekspert');
                       setNewCoachBio(`${foundUser.name} — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir.`);
                       setNewCoachSpecialties('Fərdi İnkişaf, Şüurlu Fərqindəlik');
                       if (foundUser.avatar || foundUser.image) {
@@ -5492,7 +5492,7 @@ export default function AdminCmsTab() {
                     addCoach({
                       userId: newCoachUserId || null,
                       name: newCoachName.trim(),
-                      title: newCoachTitle || 'Kouç & Ekspert',
+                      title: newCoachTitle || 'Ekspert',
                       bio: newCoachBio || `${newCoachName} — Monodoxia Academy ekspertidir.`,
                       image: finalImage,
                       specialties: newCoachSpecialties.split(',').map(s => s.trim()).filter(Boolean)

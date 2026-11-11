@@ -191,29 +191,33 @@ function ensureCoachProfiles($pdo) {
         $pdo->exec("UPDATE mdx_coaches SET user_id = 'usr_1792923099303' WHERE (user_id IS NULL OR user_id = '') AND (name LIKE '%Sədaqət%' OR name LIKE '%Sedaqet%')");
     } catch (PDOException $e) {}
 
+    try {
+        $pdo->exec("UPDATE mdx_coaches SET title = 'Ekspert' WHERE title = 'Kouç & Ekspert' OR title = 'Kouç və Ekspert'");
+    } catch (PDOException $e) {}
+
     // Ensure 4-language translations for Sedaqet Rzayeva and default coaches
     try {
         $sedaqetTranslations = [
             'az' => [
-                'title' => 'Kouç & Ekspert',
+                'title' => 'Ekspert',
                 'experience' => '10+ il',
                 'bio' => 'Sədaqət Rzayeva — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir. Fərdi inkişaf, emosional balans və hədəf yönümlü kouçinq üzrə ixtisaslaşmışdır.',
                 'specialties' => ['Fərdi İnkişaf', 'Psixologiya', 'Həyat Balansı']
             ],
             'en' => [
-                'title' => 'Coach & Expert',
+                'title' => 'Expert',
                 'experience' => '10+ yrs',
                 'bio' => 'Sedaqet Rzayeva — Personal development and coaching expert at Monodoxia Academy. Specialized in personal growth, emotional balance, and goal-oriented coaching.',
                 'specialties' => ['Personal Growth', 'Psychology', 'Life Balance']
             ],
             'tr' => [
-                'title' => 'Koç & Uzman',
+                'title' => 'Uzman',
                 'experience' => '10+ yıl',
                 'bio' => 'Sedaqet Rzayeva — Monodoxia Academy kişisel gelişim ve koçluk uzmanıdır. Kişisel gelişim, duygusal denge ve hedef odaklı koçluk alanlarında uzmanlaşmıştır.',
                 'specialties' => ['Kişisel Gelişim', 'Psikoloji', 'Yaşam Dengesi']
             ],
             'ru' => [
-                'title' => 'Коуч и Эксперт',
+                'title' => 'Эксперт',
                 'experience' => '10+ лет',
                 'bio' => 'Седагат Рзаева — эксперт по личностному развитию и коучингу Monodoxia Academy. Специализируется на личностном росте, эмоциональном балансе и целеполагании.',
                 'specialties' => ['Личностное развитие', 'Психология', 'Жизненный баланс']
@@ -1194,7 +1198,7 @@ if ($action === 'search') {
                     'id' => $coach['id'],
                     'type' => 'experts',
                     'title' => $coach['name'],
-                    'subtitle' => $coach['title'] ?? 'Kouç & Ekspert',
+                    'subtitle' => $coach['title'] ?? 'Ekspert',
                     'description' => $coach['bio'] ?? '',
                     'avatar' => $coach['avatar_url'] ?? '',
                     'rating' => floatval($coach['rating'] ?? 5.0),
@@ -3686,7 +3690,7 @@ if ($action === 'save_coach' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
     $name = trim($input['name'] ?? '');
-    $title = trim($input['title'] ?? 'Kouç & Ekspert');
+    $title = trim($input['title'] ?? 'Ekspert');
     $bio = trim($input['bio'] ?? ($input['experience'] ?? ''));
     $rating = floatval($input['rating'] ?? 5.0);
     $reviews_count = intval($input['reviewsCount'] ?? ($input['reviews_count'] ?? 0));

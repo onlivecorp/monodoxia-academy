@@ -551,7 +551,7 @@ export default function AdminUsersTab() {
                             addCoach({
                               userId: editingUser.id,
                               name: editingUser.name,
-                              title: editingUser.role === 'Kouç' ? 'Sertifikatlı Kouç' : 'Kouç & Ekspert',
+                              title: editingUser.role === 'Kouç' ? 'Sertifikatlı Kouç' : 'Ekspert',
                               experience: '5+ il təcrübə',
                               bio: `${editingUser.name} — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir.`,
                               image: editingUser.avatar || editingUser.image || '',
@@ -981,7 +981,7 @@ export default function AdminUsersTab() {
                             addCoach({
                               userId: u.id,
                               name: u.name,
-                              title: u.role === 'Kouç' ? 'Sertifikatlı Kouç' : 'Kouç & Ekspert',
+                              title: u.role === 'Kouç' ? 'Sertifikatlı Kouç' : 'Ekspert',
                               experience: '5+ il təcrübə',
                               bio: `${u.name} — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir.`,
                               image: u.avatar || u.image || '',

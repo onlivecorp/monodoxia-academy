@@ -821,7 +821,7 @@ export default {
   "profile_field_email_full": "E-poçt Ünvanı",
   "profile_field_phone_wa": "Telefon / WhatsApp",
   "profile_my_certificates": "Sertifikatlarım",
-  "expert_coach_expert": "Psixologiya və Fərdi İnkişaf Mütəxəssisi",
+  "expert_coach_expert": "Ekspert",
   "expert_methodology_and_exp": "Metodologiya və Təcrübə",
   "expert_edit_profile_btn": "Məlumatları Redaktə Et",
   "coach_default_bio_text": "Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir.",

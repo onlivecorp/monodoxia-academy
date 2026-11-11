@@ -1378,7 +1378,7 @@ export const COACHES = [
     id: "coach-1792923105867",
     userId: "usr_1792923099303",
     name: "Sədaqət Rzayeva",
-    title: "Kouç & Ekspert",
+    title: "Ekspert",
     experience: "10+ il",
     bio: "Sədaqət Rzayeva — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir. Fərdi inkişaf, emosional balans və hədəf yönümlü kouçinq üzrə ixtisaslaşmışdır.",
     image: "/images/coaches/coach-sedaqet.jpg",
@@ -1395,25 +1395,25 @@ export const COACHES = [
     ],
     translations: {
       az: {
-        title: "Kouç & Ekspert",
+        title: "Ekspert",
         experience: "10+ il",
         bio: "Sədaqət Rzayeva — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir. Fərdi inkişaf, emosional balans və hədəf yönümlü kouçinq üzrə ixtisaslaşmışdır.",
         specialties: ["Fərdi İnkişaf", "Psixologiya", "Həyat Balansı"]
       },
       en: {
-        title: "Coach & Expert",
+        title: "Expert",
         experience: "10+ yrs",
         bio: "Sedaqet Rzayeva — Personal development and coaching expert at Monodoxia Academy. Specialized in personal growth, emotional balance, and goal-oriented coaching.",
         specialties: ["Personal Growth", "Psychology", "Life Balance"]
       },
       tr: {
-        title: "Koç & Uzman",
+        title: "Uzman",
         experience: "10+ yıl",
         bio: "Sedaqet Rzayeva — Monodoxia Academy kişisel gelişim ve koçluk uzmanıdır. Kişisel gelişim, duygusal denge ve hedef odaklı koçluk alanlarında uzmanlaşmıştır.",
         specialties: ["Kişisel Gelişim", "Psikoloji", "Yaşam Dengesi"]
       },
       ru: {
-        title: "Коуч и Эксперт",
+        title: "Эксперт",
         experience: "10+ лет",
         bio: "Седагат Рзаева — эксперт по личностному развитию и коучингу Monodoxia Academy. Специализируется на личностном росте, эмоциональном балансе и целеполагании.",
         specialties: ["Личностное развитие", "Психология", "Жизненный баланс"]

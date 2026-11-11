@@ -191,29 +191,33 @@ function ensureCoachProfiles($pdo) {
         $pdo->exec("UPDATE mdx_coaches SET user_id = 'usr_1792923099303' WHERE (user_id IS NULL OR user_id = '') AND (name LIKE '%Sədaqət%' OR name LIKE '%Sedaqet%')");
     } catch (PDOException $e) {}
 
+    try {
+        $pdo->exec("UPDATE mdx_coaches SET title = 'Ekspert' WHERE title = 'Kouç & Ekspert' OR title = 'Kouç və Ekspert'");
+    } catch (PDOException $e) {}
+
     // Ensure 4-language translations for Sedaqet Rzayeva and default coaches
     try {
         $sedaqetTranslations = [
             'az' => [
-                'title' => 'Kouç & Ekspert',
+                'title' => 'Ekspert',
                 'experience' => '10+ il',
                 'bio' => 'Sədaqət Rzayeva — Monodoxia Academy fərdi inkişaf və kouçinq ekspertidir. Fərdi inkişaf, emosional balans və hədəf yönümlü kouçinq üzrə ixtisaslaşmışdır.',
                 'specialties' => ['Fərdi İnkişaf', 'Psixologiya', 'Həyat Balansı']
             ],
             'en' => [
-                'title' => 'Coach & Expert',
+                'title' => 'Expert',
                 'experience' => '10+ yrs',
                 'bio' => 'Sedaqet Rzayeva — Personal development and coaching expert at Monodoxia Academy. Specialized in personal growth, emotional balance, and goal-oriented coaching.',
                 'specialties' => ['Personal Growth', 'Psychology', 'Life Balance']
             ],
             'tr' => [
-                'title' => 'Koç & Uzman',
+                'title' => 'Uzman',
                 'experience' => '10+ yıl',
                 'bio' => 'Sedaqet Rzayeva — Monodoxia Academy kişisel gelişim ve koçluk uzmanıdır. Kişisel gelişim, duygusal denge ve hedef odaklı koçluk alanlarında uzmanlaşmıştır.',
                 'specialties' => ['Kişisel Gelişim', 'Psikoloji', 'Yaşam Dengesi']
             ],
             'ru' => [
-                'title' => 'Коуч и Эксперт',
+                'title' => 'Эксперт',
                 'experience' => '10+ лет',
                 'bio' => 'Седагат Рзаева — эксперт по личностному развитию и коучингу Monodoxia Academy. Специализируется на личностном росте, эмоциональном балансе и целеполагании.',
                 'specialties' => ['Личностное развитие', 'Психология', 'Жизненный баланс']
@@ -1194,7 +1198,7 @@ if ($action === 'search') {
                     'id' => $coach['id'],
                     'type' => 'experts',
                     'title' => $coach['name'],
-                    'subtitle' => $coach['title'] ?? 'Kouç & Ekspert',
+                    'subtitle' => $coach['title'] ?? 'Ekspert',
                     'description' => $coach['bio'] ?? '',
                     'avatar' => $coach['avatar_url'] ?? '',
                     'rating' => floatval($coach['rating'] ?? 5.0),
@@ -2595,7 +2599,21 @@ if ($action === 'delete_contact_message' && $_SERVER['REQUEST_METHOD'] === 'POST
 // 4. MÜRACİƏTLƏR VƏ QEYDİYYATLAR APİ ENDPOİNTLƏRİ
 // --------------------------------------------------------
 if ($action === 'get_applications') {
-    $user_id = $_GET['user_id'] ?? null;
+    $authUser = getSessionUser($pdo);
+    $isAdmin = $authUser && in_array(strtolower(trim($authUser['role'] ?? '')), ['admin', 'super admin', 'moderator'], true);
+
+    // Əgər istifadəçi Admin deyilsə, yalnız öz müraciətlərini görə bilər (IDOR qoruması)
+    if (!$isAdmin) {
+        if (!$authUser) {
+            http_response_code(401);
+            echo json_encode(['status' => 'unauthenticated', 'message' => 'Daxil olmanız tələb olunur'], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+        $user_id = $authUser['id'];
+    } else {
+        $user_id = $_GET['user_id'] ?? null;
+    }
+
     $target_type = $_GET['target_type'] ?? null;
     $status = $_GET['status'] ?? null;
     $include_archived = ($_GET['include_archived'] ?? '0') === '1';
@@ -3577,11 +3595,76 @@ if ($action === 'delete_community_post' && $_SERVER['REQUEST_METHOD'] === 'POST'
 if ($action === 'like_community_post' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
     $id = $input['id'] ?? null;
+    $unlike = !empty($input['unlike']);
     if ($id) {
-        $stmt = $pdo->prepare("UPDATE mdx_community_posts SET likes = likes + 1 WHERE id = ?");
+        if ($unlike) {
+            $stmt = $pdo->prepare("UPDATE mdx_community_posts SET likes = GREATEST(0, likes - 1) WHERE id = ?");
+        } else {
+            $stmt = $pdo->prepare("UPDATE mdx_community_posts SET likes = likes + 1 WHERE id = ?");
+        }
         $stmt->execute([$id]);
     }
-    echo json_encode(['status' => 'success', 'message' => 'Bəyənmə qeydə alındı'], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['status' => 'success', 'message' => $unlike ? 'Bəyənmə geri götürüldü' : 'Bəyənmə qeydə alındı'], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'add_community_comment' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $topicId = trim($input['topicId'] ?? ($input['id'] ?? ''));
+    $comment = $input['comment'] ?? null;
+
+    if (!$topicId || !$comment || !is_array($comment)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Topic ID və şərh məlumatı tələb olunur'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $stmt = $pdo->prepare("SELECT comments_json FROM mdx_community_posts WHERE id = ?");
+    $stmt->execute([$topicId]);
+    $existing = $stmt->fetch();
+
+    if (!$existing) {
+        http_response_code(404);
+        echo json_encode(['status' => 'error', 'message' => 'Mövzu tapılmadı'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $currentComments = [];
+    if (!empty($existing['comments_json'])) {
+        $currentComments = json_decode($existing['comments_json'], true) ?: [];
+    }
+
+    $parentCommentId = $comment['parentId'] ?? null;
+    if ($parentCommentId) {
+        $updated = false;
+        foreach ($currentComments as &$c) {
+            if (($c['id'] ?? '') === $parentCommentId) {
+                if (!isset($c['replies']) || !is_array($c['replies'])) $c['replies'] = [];
+                $c['replies'][] = $comment;
+                $updated = true;
+                break;
+            }
+        }
+        if (!$updated) {
+            $currentComments[] = $comment;
+        }
+    } else {
+        $currentComments[] = $comment;
+    }
+
+    $totalReplies = 0;
+    foreach ($currentComments as $c) {
+        $totalReplies += 1 + (isset($c['replies']) && is_array($c['replies']) ? count($c['replies']) : 0);
+    }
+
+    $upd = $pdo->prepare("UPDATE mdx_community_posts SET comments_json = ?, replies = ? WHERE id = ?");
+    $upd->execute([json_encode($currentComments, JSON_UNESCAPED_UNICODE), $totalReplies, $topicId]);
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => 'Rəy uğurla bazaya əlavə edildi',
+        'repliesCount' => $totalReplies
+    ], JSON_UNESCAPED_UNICODE);
     exit();
 }
 
@@ -3607,7 +3690,7 @@ if ($action === 'save_coach' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
     $name = trim($input['name'] ?? '');
-    $title = trim($input['title'] ?? 'Kouç & Ekspert');
+    $title = trim($input['title'] ?? 'Ekspert');
     $bio = trim($input['bio'] ?? ($input['experience'] ?? ''));
     $rating = floatval($input['rating'] ?? 5.0);
     $reviews_count = intval($input['reviewsCount'] ?? ($input['reviews_count'] ?? 0));

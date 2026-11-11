@@ -818,7 +818,7 @@ export default {
   "profile_field_email_full": "E-posta Adresi",
   "profile_field_phone_wa": "Telefon / WhatsApp",
   "profile_my_certificates": "Sertifikalarım",
-  "expert_coach_expert": "Koç & Uzman",
+  "expert_coach_expert": "Uzman",
   "expert_methodology_and_exp": "Metodoloji ve Deneyim",
   "expert_edit_profile_btn": "Bilgileri Düzenle",
   "coach_default_bio_text": "Monodoxia Academy kişisel gelişim ve koçluk uzmanıdır.",

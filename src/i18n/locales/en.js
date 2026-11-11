@@ -818,7 +818,7 @@ export default {
   "profile_field_email_full": "Email Address",
   "profile_field_phone_wa": "Phone / WhatsApp",
   "profile_my_certificates": "My Certificates",
-  "expert_coach_expert": "Coach & Expert",
+  "expert_coach_expert": "Expert",
   "expert_methodology_and_exp": "Methodology and Experience",
   "expert_edit_profile_btn": "Edit Information",
   "coach_default_bio_text": "Personal development and coaching expert at Monodoxia Academy.",

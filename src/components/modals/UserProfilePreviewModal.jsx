@@ -16,6 +16,7 @@ export default function UserProfilePreviewModal({ user, isOpen, onClose }) {
       case 'Admin':
         return 'bg-amber-100 text-amber-800 border-amber-300';
       case 'Kouç':
+      case 'Ekspert':
       case 'Kouç & Ekspert':
         return 'bg-emerald-100 text-emerald-800 border-emerald-300';
       case 'Moderator':

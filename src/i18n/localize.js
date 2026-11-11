@@ -4,16 +4,22 @@ import { COACHES, AREAS } from '../data/mockData.js';
 
 export const COACH_TITLE_MAP = {
   'Kouç & Ekspert': {
-    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
-    en: 'Coach & Expert',
-    tr: 'Koç & Uzman',
-    ru: 'Коуч и Эксперт'
+    az: 'Ekspert',
+    en: 'Expert',
+    tr: 'Uzman',
+    ru: 'Эксперт'
   },
   'Kouç və Ekspert': {
-    az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi',
-    en: 'Coach & Expert',
-    tr: 'Koç & Uzman',
-    ru: 'Коуч и Эксперт'
+    az: 'Ekspert',
+    en: 'Expert',
+    tr: 'Uzman',
+    ru: 'Эксперт'
+  },
+  'Ekspert': {
+    az: 'Ekspert',
+    en: 'Expert',
+    tr: 'Uzman',
+    ru: 'Эксперт'
   },
   'PhD Psixologiya | ICF PCC': {
     az: 'PhD Psixologiya | ICF PCC',
@@ -379,7 +385,8 @@ export const ROLE_TRANSLATION_MAP = {
   'Coach': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
   'Koç': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
   'Коуч': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach', tr: 'Koç', ru: 'Коуч' },
-  'Kouç & Ekspert': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach & Expert', tr: 'Koç & Uzman', ru: 'Коуч и Эксперт' },
+  'Kouç & Ekspert': { az: 'Ekspert', en: 'Expert', tr: 'Uzman', ru: 'Эксперт' },
+  'Ekspert': { az: 'Ekspert', en: 'Expert', tr: 'Uzman', ru: 'Эксперт' },
   'Kouç və Ekspert': { az: 'Psixologiya və Fərdi İnkişaf Mütəxəssisi', en: 'Coach & Expert', tr: 'Koç & Uzman', ru: 'Коуч и Эксперт' },
   'Admin': { az: 'Admin', en: 'Admin', tr: 'Admin', ru: 'Администратор' },
   'Administrator': { az: 'Admin', en: 'Admin', tr: 'Admin', ru: 'Администратор' },
@@ -899,7 +906,23 @@ export function localizeCoach(coach, currentLang = 'az', defaultLang = DEFAULT_L
     }
   };
 
-  const title = getLocalized(merged, 'title', currentLang, defaultLang) || (t ? t('expert_coach_expert') : 'Kouç & Ekspert');
+  let title = getLocalized(merged, 'title', currentLang, defaultLang) || (t ? t('expert_coach_expert') : 'Ekspert');
+  const normTitle = typeof title === 'string' ? title.trim() : '';
+  if (
+    normTitle === 'Kouç & Ekspert' ||
+    normTitle === 'Kouç və Ekspert' ||
+    normTitle === 'Coach & Expert' ||
+    normTitle === 'Koç & Uzman' ||
+    normTitle === 'Коуч и Эксперт' ||
+    normTitle === 'Psixologiya və Fərdi İnkişaf Mütəxəssisi' ||
+    normTitle === 'Ekspert' ||
+    normTitle === 'Expert' ||
+    normTitle === 'Uzman' ||
+    normTitle === 'Эксперт'
+  ) {
+    const expertMap = { az: 'Ekspert', en: 'Expert', tr: 'Uzman', ru: 'Эксперт' };
+    title = expertMap[currentLang] || 'Ekspert';
+  }
   const bio = getLocalized(merged, 'bio', currentLang, defaultLang) || (t ? t('coach_default_bio_text') : (merged.bio || ''));
   const specialties = getLocalizedArray(merged, 'specialties', currentLang, defaultLang);
   const rawExp = getLocalized(merged, 'experience', currentLang, defaultLang) || merged.experience || '';

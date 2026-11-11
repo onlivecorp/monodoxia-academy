@@ -62,7 +62,7 @@ export default function CoachCard({ coach: c, variant = 'page' }) {
               <span className="material-symbols-outlined text-[16px] text-[#c5a059] opacity-70 group-hover:opacity-100 transition-opacity">open_in_new</span>
             </h3>
             <p className="text-xs text-[#775a19] font-semibold uppercase tracking-wider truncate">
-              {coachTitle}
+              {coachTitle === 'Kouç & Ekspert' || coachTitle === 'Kouç və Ekspert' ? 'Ekspert' : coachTitle}
             </p>
           </div>
         </div>
