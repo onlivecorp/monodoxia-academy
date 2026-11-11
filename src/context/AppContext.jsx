@@ -4353,7 +4353,7 @@ export function AppProvider({ children }) {
 
   const updateCourse = async (id, updates) => {
     const existing = coursesList.find(c => c.id === id);
-    if (!existing) return;
+    if (!existing) return { ok: false };
     const mergedCourse = buildMergedCourse(existing, updates);
 
     setCoursesList(prev => {
@@ -4372,11 +4372,10 @@ export function AppProvider({ children }) {
         });
       }
       showToast('Kurs parametrləri yeniləndi', 'success');
-    } else if (res?.message) {
-      showToast(res.message, 'error');
-    } else {
-      showToast('Kurs parametrləri yeniləndi', 'success');
+      return { ok: true, data: res };
     }
+    showToast(res?.message || 'Xəta: Kurs server bazasına yazıla bilmədi (yenidən cəhd edin)', 'error');
+    return { ok: false, message: res?.message };
   };
 
   const addCourse = async (newCourse) => {
@@ -4428,14 +4427,19 @@ export function AppProvider({ children }) {
       return next;
     });
     const res = await apiCall('save_course', course);
-    if (res?.status === 'success' && res.image !== undefined && res.image !== course.image) {
-      setCoursesList(prev => {
-        const next = prev.map(c => (c.id === courseId ? { ...c, image: res.image } : c));
-        safeSetLocalStorage('monodoxia_admin_courses', next);
-        return next;
-      });
+    if (res?.status === 'success') {
+      if (res.image !== undefined && res.image !== course.image) {
+        setCoursesList(prev => {
+          const next = prev.map(c => (c.id === courseId ? { ...c, image: res.image } : c));
+          safeSetLocalStorage('monodoxia_admin_courses', next);
+          return next;
+        });
+      }
+      showToast(`Yeni kurs əlavə edildi: ${course.title}`, 'success');
+      return { ok: true, data: res };
     }
-    showToast(`Yeni kurs əlavə edildi: ${course.title}`, 'success');
+    showToast(res?.message || 'Xəta: Yeni kurs server bazasına yazıla bilmədi (yenidən cəhd edin)', 'error');
+    return { ok: false, message: res?.message };
   };
 
   const deleteCourse = (id) => {

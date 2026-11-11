@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getLocalized } from '../../i18n/localize';
 import { useApp } from '../../context/AppContext';
@@ -7,7 +7,23 @@ export default function EventCard({ event: e, variant = 'page' }) {
   const { t, currentLang, defaultLang } = useLanguage();
   const { openApplication, currentUser, applicationsList = [] } = useApp();
 
+  const rawImage = (e?.image || e?.coverImage || e?.cover_image || '').trim();
+  const normalizedImage = (rawImage.startsWith('api.php') || rawImage.startsWith('uploads/'))
+    ? `/${rawImage}`
+    : rawImage;
+
+  const [imgState, setImgState] = useState({ retryCount: 0, failed: false });
+
+  useEffect(() => {
+    setImgState({ retryCount: 0, failed: false });
+  }, [normalizedImage]);
+
   if (!e) return null;
+
+  const hasCoverImage = Boolean(normalizedImage) && (!normalizedImage.startsWith('data:') || normalizedImage.length > 500) && !imgState.failed;
+  const imgSrc = imgState.retryCount > 0 && normalizedImage && !normalizedImage.startsWith('data:')
+    ? `${normalizedImage}${normalizedImage.includes('?') ? '&' : '?'}retry=${imgState.retryCount}`
+    : normalizedImage;
 
   const occupancy = Math.min(100, Math.round(((e.registered || 0) / (e.capacity || 100)) * 100));
   const isFree = !e.price || ['pulsuz', 'ödənişsiz', '0', '0 ₼', '0 azn'].includes(String(e.price).trim().toLowerCase());
@@ -25,13 +41,21 @@ export default function EventCard({ event: e, variant = 'page' }) {
 
       <div>
         {/* Event Cover Image (if present) */}
-        {e.image && (!e.image.startsWith('data:') || e.image.length > 500) && (
+        {hasCoverImage && (
           <div className="h-44 -mx-7 -mt-7 sm:-mx-8 sm:-mt-8 mb-5 rounded-t-3xl overflow-hidden bg-slate-100 relative">
             <img
-              src={e.image}
+              key={`${normalizedImage}-${imgState.retryCount}`}
+              src={imgSrc}
               alt={e.title}
-              onError={(err) => {
-                err.target.parentElement.style.display = 'none';
+              referrerPolicy={imgSrc.startsWith('http') ? 'no-referrer' : undefined}
+              onError={() => {
+                if (imgState.retryCount < 1 && !normalizedImage.startsWith('data:')) {
+                  setTimeout(() => {
+                    setImgState(prev => (prev.retryCount < 1 ? { retryCount: prev.retryCount + 1, failed: false } : prev));
+                  }, 700);
+                } else {
+                  setImgState(prev => ({ ...prev, failed: true }));
+                }
               }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />

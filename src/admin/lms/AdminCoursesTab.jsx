@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import AdminInlineTranslator from '../shared/AdminInlineTranslator';
 import AdminConfirmModal from '../shared/AdminConfirmModal';
@@ -38,6 +38,7 @@ export default function AdminCoursesTab() {
   const [newCourseTitle, setNewCourseTitle] = useState('');
   const [newCourseImage, setNewCourseImage] = useState('');
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isSavingCourse, setIsSavingCourse] = useState(false);
   const [newCourseInstructor, setNewCourseInstructor] = useState('');
   const [newCoursePrice, setNewCoursePrice] = useState('');
   const [newCourseCategory, setNewCourseCategory] = useState('psychology');
@@ -166,6 +167,7 @@ export default function AdminCoursesTab() {
     setIsUploadingImage(true);
     try {
       const url = await uploadAdminImage(file, {
+        prefix: 'course',
         compressMaxDim: 1200,
         csrfToken,
         showToast,
@@ -217,8 +219,9 @@ export default function AdminCoursesTab() {
     });
   };
 
-  const handleCreateCourse = (e) => {
+  const handleCreateCourse = async (e) => {
     e.preventDefault();
+    if (isUploadingImage || isSavingCourse) return;
     if (!newCourseTitle.trim()) {
       showToast('Zəhmət olmasa kursun başlığını daxil edin', 'warning');
       return;
@@ -245,73 +248,87 @@ export default function AdminCoursesTab() {
       ru: { ...(newCourseTranslations.ru || {}), duration: autoTrans.ru?.duration || newCourseTranslations.ru?.duration || '' }
     };
 
-    addCourse({
-      title: newCourseTitle.trim(),
-      instructor: newCourseInstructor.trim(),
-      price: newCoursePrice.trim(),
-      image: (newCourseImage || '').trim(),
-      category: newCourseCategory,
-      deadline: newCourseDeadline || null,
-      duration: durationText,
-      maxParticipants: maxP,
-      initialParticipants: 0,
-      occupancy: 0,
-      badge: newCourseBadge.trim(),
-      status: 'Qrup qəbulu aktivdir',
-      description: newCourseDesc.trim(),
-      translations: mergedTranslations
-    });
+    setIsSavingCourse(true);
+    try {
+      const result = await addCourse({
+        title: newCourseTitle.trim(),
+        instructor: newCourseInstructor.trim(),
+        price: newCoursePrice.trim(),
+        image: (newCourseImage || '').trim(),
+        category: newCourseCategory,
+        deadline: newCourseDeadline || null,
+        duration: durationText,
+        maxParticipants: maxP,
+        initialParticipants: 0,
+        occupancy: 0,
+        badge: newCourseBadge.trim(),
+        status: 'Qrup qəbulu aktivdir',
+        description: newCourseDesc.trim(),
+        translations: mergedTranslations
+      });
 
-    setNewCourseTitle('');
-    setNewCourseImage('');
-    setNewCoursePrice('');
-    setNewCourseInstructor('');
-    setNewCourseCategory('psychology');
-    setNewCourseDuration('');
-    setNewCourseMaxParticipants('');
-    setNewCourseDisableCapacity(false);
-    setNewCourseBadge('');
-    setNewCourseDesc('');
-    setNewCourseDeadline('');
-    setNewCourseTranslations({});
-    setNewCourseTransOpen(false);
-    setShowAddForm(false);
+      if (result?.ok) {
+        setNewCourseTitle('');
+        setNewCourseImage('');
+        setNewCoursePrice('');
+        setNewCourseInstructor('');
+        setNewCourseCategory('psychology');
+        setNewCourseDuration('');
+        setNewCourseMaxParticipants('');
+        setNewCourseDisableCapacity(false);
+        setNewCourseBadge('');
+        setNewCourseDesc('');
+        setNewCourseDeadline('');
+        setNewCourseTranslations({});
+        setNewCourseTransOpen(false);
+        setShowAddForm(false);
+      }
+    } finally {
+      setIsSavingCourse(false);
+    }
   };
 
-  const handleSaveEditCourse = (e) => {
+  const handleSaveEditCourse = async (e) => {
     e.preventDefault();
-    if (!editingCourse) return;
+    if (!editingCourse || isUploadingImage || isSavingCourse) return;
 
     const computedOcc = getCourseComputedOccupancy(editingCourse);
     const maxP = editingCourse.maxParticipants ? Math.max(1, Number(editingCourse.maxParticipants)) : null;
 
-    updateCourse(editingCourse.id, {
-      title: editingCourse.title,
-      instructor: editingCourse.instructor,
-      price: editingCourse.price,
-      image: (editingCourse.image || '').trim(),
-      category: editingCourse.category,
-      deadline: editingCourse.deadline || null,
-      duration: editingCourse.duration,
-      maxParticipants: maxP,
-      initialParticipants: editingCourse.initialParticipants,
-      occupancy: computedOcc,
-      badge: editingCourse.badge,
-      status: editingCourse.status,
-      description: editingCourse.description,
-      translations: {
-        ...(editingCourse.translations || {}),
-        az: {
-          ...(editingCourse.translations?.az || {}),
-          title: editingCourse.title,
-          description: editingCourse.description,
-          badge: editingCourse.badge,
-          status: editingCourse.status,
-          duration: editingCourse.duration
+    setIsSavingCourse(true);
+    try {
+      const result = await updateCourse(editingCourse.id, {
+        title: editingCourse.title,
+        instructor: editingCourse.instructor,
+        price: editingCourse.price,
+        image: (editingCourse.image || '').trim(),
+        category: editingCourse.category,
+        deadline: editingCourse.deadline || null,
+        duration: editingCourse.duration,
+        maxParticipants: maxP,
+        initialParticipants: editingCourse.initialParticipants,
+        occupancy: computedOcc,
+        badge: editingCourse.badge,
+        status: editingCourse.status,
+        description: editingCourse.description,
+        translations: {
+          ...(editingCourse.translations || {}),
+          az: {
+            ...(editingCourse.translations?.az || {}),
+            title: editingCourse.title,
+            description: editingCourse.description,
+            badge: editingCourse.badge,
+            status: editingCourse.status,
+            duration: editingCourse.duration
+          }
         }
+      });
+      if (result?.ok) {
+        setEditingCourse(null);
       }
-    });
-    setEditingCourse(null);
+    } finally {
+      setIsSavingCourse(false);
+    }
   };
 
   const confirmDelete = () => {
@@ -741,9 +758,9 @@ export default function AdminCoursesTab() {
                 >
                   Ləğv Et
                 </button>
-                <button type="submit" disabled={isUploadingImage} className="admin-btn-primary" style={{ opacity: isUploadingImage ? 0.6 : 1 }}>
+                <button type="submit" disabled={isUploadingImage || isSavingCourse} className="admin-btn-primary" style={{ opacity: (isUploadingImage || isSavingCourse) ? 0.6 : 1 }}>
                   <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>check</span>
-                  <span>{isUploadingImage ? 'Şəkil yüklənir...' : 'Dəyişiklikləri Yadda Saxla'}</span>
+                  <span>{isUploadingImage ? 'Şəkil yüklənir...' : (isSavingCourse ? 'Yadda saxlanılır...' : 'Dəyişiklikləri Yadda Saxla')}</span>
                 </button>
               </div>
             </form>
@@ -1016,9 +1033,9 @@ export default function AdminCoursesTab() {
             >
               Ləğv Et
             </button>
-            <button type="submit" disabled={isUploadingImage} className="admin-btn-primary" style={{ opacity: isUploadingImage ? 0.6 : 1 }}>
+            <button type="submit" disabled={isUploadingImage || isSavingCourse} className="admin-btn-primary" style={{ opacity: (isUploadingImage || isSavingCourse) ? 0.6 : 1 }}>
               <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>add</span>
-              <span>{isUploadingImage ? 'Şəkil yüklənir...' : 'Kursu Əlavə Et'}</span>
+              <span>{isUploadingImage ? 'Şəkil yüklənir...' : (isSavingCourse ? 'Yadda saxlanılır...' : 'Kursu Əlavə Et')}</span>
             </button>
           </div>
         </form>

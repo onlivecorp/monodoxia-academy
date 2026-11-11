@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getLocalized, translateStatus, translatePrice } from '../../i18n/localize';
 import { useApp } from '../../context/AppContext';
@@ -14,7 +14,23 @@ export default function CourseCard({ course: c, variant = 'page' }) {
     getCategoryLabel
   } = useApp();
 
+  const rawImage = (c?.image || c?.coverImage || c?.cover_image || '').trim();
+  const normalizedImage = (rawImage.startsWith('api.php') || rawImage.startsWith('uploads/'))
+    ? `/${rawImage}`
+    : rawImage;
+
+  const [imgState, setImgState] = useState({ retryCount: 0, failed: false });
+
+  useEffect(() => {
+    setImgState({ retryCount: 0, failed: false });
+  }, [normalizedImage]);
+
   if (!c) return null;
+
+  const hasCoverImage = Boolean(normalizedImage) && !imgState.failed;
+  const imgSrc = imgState.retryCount > 0 && normalizedImage && !normalizedImage.startsWith('data:')
+    ? `${normalizedImage}${normalizedImage.includes('?') ? '&' : '?'}retry=${imgState.retryCount}`
+    : normalizedImage;
 
   const courseTitle = getLocalized(c, 'title', currentLang, defaultLang) || c.title;
   const courseDesc = getLocalized(c, 'description', currentLang, defaultLang) || c.description;
@@ -51,14 +67,23 @@ export default function CourseCard({ course: c, variant = 'page' }) {
       <div className={`h-1.5 w-full bg-gradient-to-r from-[#c5a059] via-[#e5c57d] to-[#775a19] ${c.featured ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity duration-300`} />
 
       {/* Course Cover Image (if available) */}
-      {c.image && (
+      {hasCoverImage && (
         <div className={`relative w-full ${isWidget ? 'h-48' : 'h-48 sm:h-56'} overflow-hidden bg-slate-100`}>
           <img
-            src={c.image}
+            key={`${normalizedImage}-${imgState.retryCount}`}
+            src={imgSrc}
             alt={courseTitle}
-            referrerPolicy={c.image.startsWith('http') ? 'no-referrer' : undefined}
+            referrerPolicy={imgSrc.startsWith('http') ? 'no-referrer' : undefined}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            onError={(e) => { e.target.parentElement.style.display = 'none'; }}
+            onError={() => {
+              if (imgState.retryCount < 1 && !normalizedImage.startsWith('data:')) {
+                setTimeout(() => {
+                  setImgState(prev => (prev.retryCount < 1 ? { retryCount: prev.retryCount + 1, failed: false } : prev));
+                }, 700);
+              } else {
+                setImgState(prev => ({ ...prev, failed: true }));
+              }
+            }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
           {courseStatus && (
@@ -114,14 +139,14 @@ export default function CourseCard({ course: c, variant = 'page' }) {
           )}
 
           {/* Instructor & Fallback Status (when no cover image) */}
-          {(c.instructor || (!c.image && courseStatus)) && (
+          {(c.instructor || (!hasCoverImage && courseStatus)) && (
             <div className="flex items-center justify-between text-xs py-3 border-t border-[#f1f5f9] mb-4">
               {c.instructor ? (
                 <span className="text-slate-600">
                   Aparıcı Kouç: <strong className="text-[#070f1e] font-semibold">{c.instructor}</strong>
                 </span>
               ) : <span />}
-              {!c.image && courseStatus && (
+              {!hasCoverImage && courseStatus && (
                 <span className={`inline-flex items-center gap-1.5 font-semibold px-2.5 py-0.5 rounded-full border ${statusPillClass}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
                   <span>{courseStatus}</span>

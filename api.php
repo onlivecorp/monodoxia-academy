@@ -4,8 +4,10 @@
  * Verilənlər bazası ilə vebsayt arasında məlumat körpüsü
  */
 
-// 1. Təhlükəsiz Sessiya Konfiqurasiyası
-if (session_status() === PHP_SESSION_NONE) {
+$isGetImageRequest = (($_GET['action'] ?? '') === 'get_image');
+
+// 1. Təhlükəsiz Sessiya Konfiqurasiyası (get_image üçün session lock açma!)
+if (!$isGetImageRequest && session_status() === PHP_SESSION_NONE) {
     ini_set('session.cookie_httponly', '1');
     ini_set('session.use_only_cookies', '1');
     $isHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') 
@@ -23,7 +25,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-if (empty($_SESSION['csrf_token'])) {
+if (!$isGetImageRequest && empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
@@ -55,7 +57,9 @@ if ($isAllowedOrigin) {
 }
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token, X-Migration-Key');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Content-Type: application/json; charset=utf-8');
+if (!$isGetImageRequest) {
+    header('Content-Type: application/json; charset=utf-8');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -3693,17 +3697,11 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    try {
-        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN image MEDIUMTEXT DEFAULT NULL");
-    } catch (PDOException $e) {}
-    try {
-        $pdo->exec("ALTER TABLE mdx_courses MODIFY COLUMN image MEDIUMTEXT DEFAULT NULL");
-    } catch (PDOException $e) {}
-    try {
-        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS deadline VARCHAR(100) DEFAULT NULL");
-        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS max_participants INT DEFAULT 30");
-        $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN IF NOT EXISTS initial_participants INT DEFAULT 0");
-    } catch (PDOException $e) {}
+    try { $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN image MEDIUMTEXT DEFAULT NULL"); } catch (PDOException $e) {}
+    try { $pdo->exec("ALTER TABLE mdx_courses MODIFY COLUMN image MEDIUMTEXT DEFAULT NULL"); } catch (PDOException $e) {}
+    try { $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN deadline VARCHAR(100) DEFAULT NULL"); } catch (PDOException $e) {}
+    try { $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN max_participants INT DEFAULT 30"); } catch (PDOException $e) {}
+    try { $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN initial_participants INT DEFAULT 0"); } catch (PDOException $e) {}
 
     $stmt = $pdo->prepare("
         INSERT INTO mdx_courses (id, category, badge, badge_class, duration, deadline, max_participants, initial_participants, title, description, instructor, instructor_role, status, occupancy, price, featured, is_online, image, translations_json, modules_json, tags_json)
@@ -3767,6 +3765,10 @@ if ($action === 'get_image') {
     $stmt->execute([$id]);
     $row = $stmt->fetch();
     if ($row && !empty($row['image_data'])) {
+        if (function_exists('header_remove')) {
+            @header_remove('Pragma');
+            @header_remove('Expires');
+        }
         header('Content-Type: ' . ($row['mime_type'] ?: 'image/jpeg'));
         header('Cache-Control: public, max-age=31536000, immutable');
         header('Content-Length: ' . strlen($row['image_data']));
@@ -3785,12 +3787,17 @@ if ($action === 'upload_image' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!empty($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
         $file = $_FILES['image'];
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'])) {
+        $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'jfif'];
+        $detectedMime = !empty($file['type']) ? strtolower($file['type']) : '';
+        if (!in_array($ext, $allowedExts) && strpos($detectedMime, 'image/') !== 0) {
             http_response_code(400);
             echo json_encode(['status' => 'error', 'message' => 'Yalnız şəkil faylları qəbul edilir (.jpg, .png, .webp)'], JSON_UNESCAPED_UNICODE);
             exit();
         }
-        $mime = ($ext === 'png') ? 'image/png' : (($ext === 'webp') ? 'image/webp' : (($ext === 'gif') ? 'image/gif' : (($ext === 'svg') ? 'image/svg+xml' : 'image/jpeg')));
+        $mime = ($ext === 'png' || $detectedMime === 'image/png') ? 'image/png'
+            : (($ext === 'webp' || $detectedMime === 'image/webp') ? 'image/webp'
+            : (($ext === 'gif' || $detectedMime === 'image/gif') ? 'image/gif'
+            : (($ext === 'svg' || $detectedMime === 'image/svg+xml') ? 'image/svg+xml' : 'image/jpeg')));
         $content = file_get_contents($file['tmp_name']);
         if ($content && strlen($content) > 0) {
             $mediaId = $prefix . '_' . time() . '_' . substr(md5(uniqid()), 0, 8);
@@ -5092,19 +5099,27 @@ if ($action === 'sync_all_local_data' && $_SERVER['REQUEST_METHOD'] === 'POST') 
 
     // 1. Courses
     if (!empty($input['courses']) && is_array($input['courses'])) {
+        try { $pdo->exec("ALTER TABLE mdx_courses ADD COLUMN image MEDIUMTEXT DEFAULT NULL"); } catch (PDOException $e) {}
+        try { $pdo->exec("ALTER TABLE mdx_courses MODIFY COLUMN image MEDIUMTEXT DEFAULT NULL"); } catch (PDOException $e) {}
         $cStmt = $pdo->prepare("
-            INSERT INTO mdx_courses (id, category, badge, badge_class, duration, title, description, instructor, instructor_role, status, occupancy, price, featured, is_online, translations_json, modules_json, tags_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO mdx_courses (id, category, badge, badge_class, duration, title, description, instructor, instructor_role, status, occupancy, price, featured, is_online, image, translations_json, modules_json, tags_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 category=VALUES(category), badge=VALUES(badge), badge_class=VALUES(badge_class),
                 duration=VALUES(duration), title=VALUES(title), description=VALUES(description),
                 instructor=VALUES(instructor), instructor_role=VALUES(instructor_role),
                 status=VALUES(status), occupancy=VALUES(occupancy), price=VALUES(price),
                 featured=VALUES(featured), is_online=VALUES(is_online),
+                image=IF(VALUES(image) IS NOT NULL AND VALUES(image) != '', VALUES(image), image),
                 translations_json=VALUES(translations_json), modules_json=VALUES(modules_json),
                 tags_json=VALUES(tags_json)
         ");
         foreach ($input['courses'] as $c) {
+            $cImg = trim($c['image'] ?? ($c['coverImage'] ?? ($c['cover_image'] ?? '')));
+            if (!empty($cImg) && strpos($cImg, 'data:image/') === 0) {
+                $savedMediaUrl = saveBase64Image($cImg, 'course_cover_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $c['id']), $pdo);
+                if (!empty($savedMediaUrl)) $cImg = $savedMediaUrl;
+            }
             $cStmt->execute([
                 $c['id'], $c['category'] ?? 'psychology', $c['badge'] ?? 'KURS',
                 $c['badgeClass'] ?? ($c['badge_class'] ?? 'bg-secondary/10 text-secondary'),
@@ -5113,6 +5128,7 @@ if ($action === 'sync_all_local_data' && $_SERVER['REQUEST_METHOD'] === 'POST') 
                 $c['status'] ?? 'Qrup qəbulu aktivdir', intval($c['occupancy'] ?? 0),
                 $c['price'] ?? '0', !empty($c['featured']) ? 1 : 0,
                 isset($c['isOnline']) ? ($c['isOnline'] ? 1 : 0) : 1,
+                $cImg,
                 json_encode($c['translations'] ?? [], JSON_UNESCAPED_UNICODE),
                 json_encode($c['modules'] ?? [], JSON_UNESCAPED_UNICODE),
                 json_encode($c['tags'] ?? [], JSON_UNESCAPED_UNICODE)
