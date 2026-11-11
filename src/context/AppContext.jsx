@@ -1358,10 +1358,16 @@ export function AppProvider({ children }) {
                 status: p.status || 'published',
                 category: p.category || 'general',
                 time: p.time_ago || 'İndicə',
-                likes: Number(p.likes) || (defaultMatch?.likes) || 0,
+                likes: (p.likes !== null && p.likes !== undefined && p.likes !== '' && !isNaN(Number(p.likes)))
+                  ? Number(p.likes)
+                  : (defaultMatch?.likes ?? 0),
                 likedBy: parsedLikedBy,
                 comments: parsedComments,
-                repliesCount: parsedComments.length || Number(p.replies) || (defaultMatch?.repliesCount) || 0,
+                repliesCount: (Array.isArray(parsedComments) && parsedComments.length > 0)
+                  ? parsedComments.length
+                  : ((p.replies !== null && p.replies !== undefined && p.replies !== '' && !isNaN(Number(p.replies)))
+                    ? Number(p.replies)
+                    : (defaultMatch?.repliesCount ?? 0)),
                 pinned: Boolean(Number(p.pinned)),
                 allowComments: p.allow_comments !== undefined && p.allow_comments !== null ? Boolean(Number(p.allow_comments)) : (p.allowComments !== undefined ? Boolean(p.allowComments) : true),
                 translations: typeof p.translations_json === 'string' ? JSON.parse(p.translations_json || '{}') : (p.translations_json || {})
