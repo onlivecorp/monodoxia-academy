@@ -862,6 +862,7 @@ export function AppProvider({ children }) {
   const [newTopicModalOpen, setNewTopicModalOpen] = useState(false);
   const [topicDetailModalOpen, setTopicDetailModalOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState(null);
+  const [selectedCoach, setSelectedCoach] = useState(null);
   const [userLikedTopics, setUserLikedTopics] = useState(() => {
     try {
       const saved = localStorage.getItem('monodoxia_user_liked_topics');
@@ -2164,6 +2165,28 @@ export function AppProvider({ children }) {
     setActiveCourse(course);
     setActiveLesson(firstLesson);
     setPlayerModalOpen(true);
+    try {
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('course', course.id);
+        window.history.replaceState(window.history.state, '', url.toString());
+      }
+    } catch (e) {}
+  };
+
+  const handleSetPlayerModalOpen = (open) => {
+    setPlayerModalOpen(open);
+    if (!open) {
+      try {
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('course')) {
+            url.searchParams.delete('course');
+            window.history.replaceState(window.history.state, '', url.toString());
+          }
+        }
+      } catch (e) {}
+    }
   };
 
   const toggleLessonDone = (courseId, lessonId) => {
@@ -2220,6 +2243,35 @@ export function AppProvider({ children }) {
     setActiveCoach(coach);
     setBookingPreselectedSlot(preselectedSlot || '');
     setBookingModalOpen(true);
+  };
+
+  const openExpert = (coachOrId) => {
+    if (!coachOrId) return;
+    const found = typeof coachOrId === 'string'
+      ? (coachesList || []).find(c => c && (String(c.id) === String(coachOrId) || String(c.slug) === String(coachOrId)))
+      : coachOrId;
+    if (found) {
+      setSelectedCoach(found);
+      try {
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          url.searchParams.set('expert', found.slug || found.id);
+          window.history.replaceState(window.history.state, '', url.toString());
+        }
+      } catch (e) {}
+    }
+  };
+
+  const closeExpert = () => {
+    setSelectedCoach(null);
+    try {
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('expert');
+        url.searchParams.delete('coach');
+        window.history.replaceState(window.history.state, '', url.toString());
+      }
+    } catch (e) {}
   };
 
   const confirmBooking = async (bookingData) => {
@@ -2870,12 +2922,42 @@ export function AppProvider({ children }) {
       const fresh = communityTopics.find(t => t.id === target.id) || target;
       setSelectedTopic(fresh);
       setTopicDetailModalOpen(true);
+      try {
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          url.searchParams.set('post', fresh.id);
+          window.history.replaceState(window.history.state, '', url.toString());
+        }
+      } catch (e) {}
     }
   };
 
   const closeTopicDetail = () => {
     setTopicDetailModalOpen(false);
     setSelectedTopic(null);
+    try {
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('post');
+        url.searchParams.delete('topic');
+        window.history.replaceState(window.history.state, '', url.toString());
+      }
+    } catch (e) {}
+  };
+
+  const handleSetTopicDetailModalOpen = (open) => {
+    setTopicDetailModalOpen(open);
+    if (!open) {
+      setSelectedTopic(null);
+      try {
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('post');
+          url.searchParams.delete('topic');
+          window.history.replaceState(window.history.state, '', url.toString());
+        }
+      } catch (e) {}
+    }
   };
 
   const addCommentToTopic = (topicId, commentText, guestName = '', parentCommentId = null) => {
@@ -3243,6 +3325,30 @@ export function AppProvider({ children }) {
       duration: targetItem.duration || targetItem.datetime || null
     });
     setApplicationModalOpen(true);
+    if (targetType === 'event') {
+      try {
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          url.searchParams.set('event', targetItem.id);
+          window.history.replaceState(window.history.state, '', url.toString());
+        }
+      } catch (e) {}
+    }
+  };
+
+  const handleSetApplicationModalOpen = (open) => {
+    setApplicationModalOpen(open);
+    if (!open) {
+      try {
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('event')) {
+            url.searchParams.delete('event');
+            window.history.replaceState(window.history.state, '', url.toString());
+          }
+        }
+      } catch (e) {}
+    }
   };
 
   const submitApplication = (formData) => {
@@ -5204,6 +5310,7 @@ export function AppProvider({ children }) {
       newTopicModalOpen, setNewTopicModalOpen,
       topicDetailModalOpen, setTopicDetailModalOpen,
       selectedTopic, setSelectedTopic,
+      selectedCoach, setSelectedCoach, openExpert, closeExpert,
       openTopicDetail, closeTopicDetail,
       likeTopic, isTopicLiked, addCommentToTopic,
       addTopic, updateTopic, deleteTopic, pinTopic, setWeeklyTopic,

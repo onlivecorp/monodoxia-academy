@@ -3,7 +3,6 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalized, getLocalizedArray, localizeCoach } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
 import PageHero from '../components/PageHero';
-import ExpertProfileModal from '../components/modals/ExpertProfileModal';
 import { COACHES } from '../data/mockData';
 
 export default function CoachingPage() {
@@ -14,12 +13,12 @@ export default function CoachingPage() {
     openBooking,
     testimonialsList,
     usersList = [],
-    currentUser
+    currentUser,
+    openExpert
   } = useApp();
 
   const coachesCms = homeContent?.coaches || {};
   const [selectedSpecialty, setSelectedSpecialty] = useState('all');
-  const [selectedCoach, setSelectedCoach] = useState(null);
 
   // Extract unique specialties from coaches list
   const allSpecialties = Array.from(
@@ -135,11 +134,11 @@ export default function CoachingPage() {
 
                   {/* Clickable Info Area */}
                   <div
-                    onClick={() => setSelectedCoach(c)}
+                    onClick={() => openExpert(c)}
                     className="cursor-pointer"
                     role="button"
                     tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedCoach(c); } }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openExpert(c); } }}
                     title="Komanda üzvünün profilini və haqqında məlumatını aç"
                   >
                     {/* Coach Avatar & Role */}
@@ -244,7 +243,7 @@ export default function CoachingPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setSelectedCoach(c)}
+                      onClick={() => openExpert(c)}
                       className="w-full py-2 px-3 rounded-xl border border-[#c5a059]/35 hover:border-[#c5a059] bg-[#faf8f5] hover:bg-[#f5efe6] text-[#775a19] text-[11px] font-semibold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[15px]">badge</span>
@@ -361,13 +360,6 @@ export default function CoachingPage() {
 
         </div>
       </section>
-
-      {/* Expert Profile Modal */}
-      <ExpertProfileModal
-        coach={selectedCoach}
-        isOpen={Boolean(selectedCoach)}
-        onClose={() => setSelectedCoach(null)}
-      />
     </div>
   );
 }

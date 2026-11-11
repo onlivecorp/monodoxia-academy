@@ -22,7 +22,7 @@ export const PAGE_DEFINITIONS = [
   { id: 'home', label: 'Ana Səhifə', defaultSlug: '', icon: 'home', desc: 'Əsas giriş hero mətni, statistika, hero media' }
 ];
 
-export const VALID_PAGE_IDS = PAGE_DEFINITIONS.map(p => p.id);
+export const VALID_PAGE_IDS = [...PAGE_DEFINITIONS.map(p => p.id), '404'];
 
 /**
  * Normalizes and sanitizes a custom slug
@@ -95,7 +95,18 @@ export function resolvePageFromLocation(customSlugs = {}) {
   // Legacy / alias slugs fallback
   const LEGACY_ALIASES = {
     koucinq: 'koucinq',
-    icma: 'icma'
+    komanda: 'koucinq',
+    coaching: 'koucinq',
+    icma: 'icma',
+    bloq: 'icma',
+    blog: 'icma',
+    community: 'icma',
+    events: 'tedbirler',
+    telimler: 'tedbirler',
+    about: 'haqqimizda',
+    contact: 'elaqe',
+    courses: 'akademiya',
+    kurslar: 'akademiya'
   };
   if (LEGACY_ALIASES[candidate]) {
     return LEGACY_ALIASES[candidate];
@@ -109,5 +120,6 @@ export function resolvePageFromLocation(customSlugs = {}) {
     }
   }
 
-  return 'home';
+  // Candidate exists but matched nothing: return 404
+  return '404';
 }

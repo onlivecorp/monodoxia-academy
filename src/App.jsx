@@ -22,6 +22,7 @@ const ProfileModal = lazyRetry(() => import('./components/modals/ProfileModal'))
 const ApplicationModal = lazyRetry(() => import('./components/modals/ApplicationModal'));
 const CertificateViewModal = lazyRetry(() => import('./components/modals/CertificateViewModal'));
 const TopicDetailModal = lazyRetry(() => import('./components/modals/TopicDetailModal'));
+const ExpertProfileModal = lazyRetry(() => import('./components/modals/ExpertProfileModal'));
 const CertificateVerifyPage = lazyRetry(() => import('./certificates/CertificateVerifyPage'));
 
 import HomePage from './pages/HomePage';
@@ -33,7 +34,9 @@ const CommunityPage = lazyRetry(() => import('./pages/CommunityPage'));
 const AboutPage = lazyRetry(() => import('./pages/AboutPage'));
 const ContactPage = lazyRetry(() => import('./pages/ContactPage'));
 const SearchPage = lazyRetry(() => import('./pages/SearchPage'));
+const NotFoundPage = lazyRetry(() => import('./pages/NotFoundPage'));
 import GlobalSearchModal from './components/search/GlobalSearchModal';
+import { useDeepLink } from './hooks/useDeepLink';
 
 function AppContent() {
   const { t, currentLang, defaultLang } = useLanguage();
@@ -57,8 +60,31 @@ function AppContent() {
     newTopicModalOpen,
     profileModalOpen,
     applicationModalOpen,
-    topicDetailModalOpen
+    topicDetailModalOpen,
+    communityTopics,
+    coachesList,
+    coursesList,
+    eventsList,
+    openTopicDetail,
+    openPlayer,
+    openApplication,
+    showToast,
+    selectedCoach,
+    openExpert,
+    closeExpert
   } = useApp();
+
+  useDeepLink({
+    communityTopics,
+    coachesList,
+    coursesList,
+    eventsList,
+    openTopicDetail,
+    openExpert,
+    openPlayer,
+    openApplication,
+    showToast
+  });
   const [adminBypass, setAdminBypass] = useState(() => {
     return sessionStorage.getItem('monodoxia_admin_bypass') === 'true';
   });
@@ -94,7 +120,8 @@ function AppContent() {
       icma: `${t('nav_community') || 'İcma və Forum'} | ${siteTitle}`,
       haqqimizda: `${t('nav_about') || 'Haqqımızda'} | ${siteTitle}`,
       elaqe: `${t('nav_contact') || 'Əlaqə'} | ${siteTitle}`,
-      search: `${t('search_title') || 'Qlobal Axtarış'} | ${siteTitle}`
+      search: `${t('search_title') || 'Qlobal Axtarış'} | ${siteTitle}`,
+      '404': `404 — Səhifə Tapılmadı | ${siteTitle}`
     };
     document.title = titles[currentPage] || siteTitle;
   }, [currentPage, platformSettings?.siteTitle, platformSettings?.subtitle, currentLang, defaultLang, t]);
@@ -294,6 +321,8 @@ function AppContent() {
         return <ContactPage />;
       case 'search':
         return <SearchPage />;
+      case '404':
+        return <NotFoundPage />;
       case 'home':
       default:
         return <HomePage />;
@@ -361,6 +390,13 @@ function AppContent() {
         {applicationModalOpen && <ApplicationModal />}
         {certViewModalOpen && <CertificateViewModal />}
         {topicDetailModalOpen && <TopicDetailModal />}
+        {selectedCoach && (
+          <ExpertProfileModal
+            coach={selectedCoach}
+            isOpen={Boolean(selectedCoach)}
+            onClose={closeExpert}
+          />
+        )}
       </Suspense>
       <GlobalSearchModal
         isOpen={Boolean(searchModalOpen)}

@@ -1,15 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalized, getLocalizedArray, localizeCoach } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
-import ExpertProfileModal from './modals/ExpertProfileModal';
 import { COACHES } from '../data/mockData';
 
 export default function Coaches() {
   const { t, currentLang, defaultLang } = useLanguage();
-  const { openBooking, coachesList, homeContent, usersList = [], currentUser } = useApp();
+  const { openBooking, coachesList, homeContent, usersList = [], currentUser, openExpert } = useApp();
   const coaches = homeContent?.coaches || {};
-  const [selectedCoach, setSelectedCoach] = useState(null);
 
   const badgeText = getLocalized(coaches, 'badge', currentLang, defaultLang) || (coaches.badge !== undefined && coaches.badge !== null && String(coaches.badge).trim() !== '' ? coaches.badge : t('experts_badge'));
   const titleText = getLocalized(coaches, 'title', currentLang, defaultLang) || (coaches.title !== undefined && coaches.title !== null && String(coaches.title).trim() !== '' ? coaches.title : t('experts_title'));
@@ -67,11 +65,11 @@ export default function Coaches() {
 
                   {/* CLICKABLE INFO AREA */}
                   <div
-                    onClick={() => setSelectedCoach(c)}
+                    onClick={() => openExpert(c)}
                     className="cursor-pointer"
                     role="button"
                     tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedCoach(c); } }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openExpert(c); } }}
                     title="Ekspert profilini və haqqında məlumatı aç"
                   >
                     {/* PHOTO CONTAINER */}
@@ -165,7 +163,7 @@ export default function Coaches() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setSelectedCoach(c)}
+                      onClick={() => openExpert(c)}
                       className="w-full py-2 px-3 rounded-lg border border-[#c5a059]/35 hover:border-[#c5a059] bg-[#faf8f5] hover:bg-white text-[#775a19] text-[11px] font-semibold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[15px]">badge</span>
@@ -193,13 +191,6 @@ export default function Coaches() {
           </div>
         )}
       </div>
-
-      {/* Expert Profile Modal */}
-      <ExpertProfileModal
-        coach={selectedCoach}
-        isOpen={Boolean(selectedCoach)}
-        onClose={() => setSelectedCoach(null)}
-      />
     </section>
   );
 }
