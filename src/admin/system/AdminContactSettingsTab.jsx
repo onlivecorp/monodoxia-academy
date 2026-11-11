@@ -1,5 +1,6 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import SocialIcon from '../../components/SocialIcon';
 
 export default function AdminContactSettingsTab() {
   const { platformSettings = {}, updatePlatformSettings, showToast, getPageUrl } = useApp();
@@ -440,8 +441,8 @@ export default function AdminContactSettingsTab() {
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="material-symbols-outlined text-[#b45309] text-[20px] p-2 bg-amber-50 rounded-lg">
-                    {soc.icon || 'public'}
+                  <span className="p-2 bg-amber-50 rounded-lg text-[#b45309] inline-flex items-center justify-center shrink-0">
+                    <SocialIcon icon={soc.icon || 'public'} className="text-[20px]" svgClassName="w-[20px] h-[20px]" />
                   </span>
                   <div className="min-w-0">
                     <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -550,6 +551,7 @@ export default function AdminContactSettingsTab() {
                 >
                   <option value="public">Web / Şəbəkə</option>
                   <option value="photo_camera">Instagram</option>
+                  <option value="tiktok">TikTok</option>
                   <option value="work">LinkedIn</option>
                   <option value="send">Telegram</option>
                   <option value="chat">WhatsApp</option>

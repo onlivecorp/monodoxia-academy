@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
 import PageHero from '../components/PageHero';
+import SocialIcon from '../components/SocialIcon';
 
 export default function ContactPage() {
   const { t, currentLang, defaultLang } = useLanguage();
@@ -583,9 +584,11 @@ export default function ContactPage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#c5a059] hover:bg-[#fffdf8] text-xs font-semibold text-slate-700 hover:text-[#775a19] transition-all shadow-2xs group cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[17px] text-[#c5a059] group-hover:scale-110 transition-transform">
-                        {soc.icon || 'link'}
-                      </span>
+                      <SocialIcon
+                        icon={soc.icon || 'link'}
+                        className="text-[17px] text-[#c5a059] group-hover:scale-110 transition-transform"
+                        svgClassName="w-[16px] h-[16px] text-[#c5a059] group-hover:scale-110 transition-transform"
+                      />
                       <span>{soc.name}</span>
                       <span className="material-symbols-outlined text-[14px] text-slate-400 group-hover:translate-x-0.5 transition-transform">
                         arrow_outward
