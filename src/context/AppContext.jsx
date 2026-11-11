@@ -47,6 +47,13 @@ const INITIAL_USERS = [
   }
 ];
 
+const generateSecureId = (prefix = '') => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return prefix ? `${prefix}-${crypto.randomUUID()}` : crypto.randomUUID();
+  }
+  return `${prefix ? prefix + '-' : ''}${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+};
+
 const INITIAL_SETTINGS = {
   siteTitle: "Monodoxia Academy",
   subtitle: "Fərdi İnkişaf və Psixologiya Mərkəzi",
@@ -3121,7 +3128,7 @@ export function AppProvider({ children }) {
     const cleanWords = (content || '').replace(/<[^>]*>?/gm, ' ').trim().split(/\s+/).filter(Boolean).length;
     const autoReadTime = `${Math.max(1, Math.ceil(cleanWords / 180))} dəqiqə`;
     const newT = {
-      id: 'topic-' + Date.now(),
+      id: generateSecureId('topic'),
       badge: badge || "İcma Müzakirəsi",
       badgeClass: "text-secondary font-semibold",
       time: "İndicə",
@@ -3425,7 +3432,7 @@ export function AppProvider({ children }) {
     }
 
     const newApp = {
-      id: 'APP-' + Math.floor(1000 + Math.random() * 9000),
+      id: generateSecureId('APP'),
       userId: currentUser.id,
       userName: `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.name || 'İstifadəçi',
       userEmail: currentUser.email,
@@ -3499,9 +3506,9 @@ export function AppProvider({ children }) {
       return null;
     }
 
-    const topicId = 'topic-' + Date.now();
+    const topicId = generateSecureId('topic');
     const newApp = {
-      id: 'APP-' + Math.floor(1000 + Math.random() * 9000),
+      id: generateSecureId('APP'),
       userId: currentUser.id,
       userName: `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.name || 'Üzv',
       userEmail: currentUser.email || '',
