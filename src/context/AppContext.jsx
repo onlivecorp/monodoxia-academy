@@ -2931,8 +2931,7 @@ export function AppProvider({ children }) {
           updatedItem = {
             ...t,
             comments: updatedComments,
-            repliesCount: totalRepliesCount,
-            time: 'İndicə'
+            repliesCount: totalRepliesCount
           };
           return updatedItem;
         }
