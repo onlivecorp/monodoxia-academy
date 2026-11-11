@@ -2983,6 +2983,8 @@ export function AppProvider({ children }) {
       return { success: false, error: 'İcazə yoxdur' };
     }
     const rawSnippet = content ? content.replace(/<[^>]*>?/gm, '').slice(0, 180) : '';
+    const cleanWords = (content || '').replace(/<[^>]*>?/gm, ' ').trim().split(/\s+/).filter(Boolean).length;
+    const autoReadTime = `${Math.max(1, Math.ceil(cleanWords / 180))} dəqiqə`;
     const newT = {
       id: 'topic-' + Date.now(),
       badge: badge || "İcma Müzakirəsi",
@@ -2996,11 +2998,11 @@ export function AppProvider({ children }) {
       authorRole: currentUser?.role || "Klub Üzvü",
       authorAvatar: currentUser?.avatar || '',
       coverImage: extraData.coverImage || '',
-      readTime: extraData.readTime || '3 dəqiqə',
+      readTime: extraData.readTime || autoReadTime,
       status: extraData.status || 'published',
       category: extraData.category || 'general',
-      likes: 1,
-      likedBy: currentUser?.id ? [currentUser.id] : ['guest'],
+      likes: 0,
+      likedBy: [],
       repliesCount: 0,
       comments: [],
       translations: translations || {}
@@ -3558,6 +3560,8 @@ export function AppProvider({ children }) {
         const allowComments = updatedApp.allowComments !== undefined ? Boolean(updatedApp.allowComments) : true;
 
         const rawSnippet = topicContent ? topicContent.replace(/<[^>]*>?/gm, '').slice(0, 180) : '';
+        const cleanWords = (topicContent || '').replace(/<[^>]*>?/gm, ' ').trim().split(/\s+/).filter(Boolean).length;
+        const autoReadTime = `${Math.max(1, Math.ceil(cleanWords / 180))} dəqiqə`;
         const approvedTopic = {
           id: topicId,
           badge: topicBadge,
@@ -3570,10 +3574,11 @@ export function AppProvider({ children }) {
           author: topicAuthor,
           authorRole: 'Üzv',
           coverImage: updatedApp.formResponses?.cover_image || '',
-          readTime: updatedApp.formResponses?.read_time || '3 dəqiqə',
+          readTime: updatedApp.formResponses?.read_time || autoReadTime,
           status: 'published',
           category: updatedApp.formResponses?.category || 'general',
-          likes: 1,
+          likes: 0,
+          likedBy: [],
           repliesCount: 0,
           pinned: isPinned,
           allowComments: allowComments,
