@@ -374,6 +374,7 @@ export default function Header() {
                 }}
                 className="hidden sm:flex relative p-1.5 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors"
                 title={`${t('nav_notifications')} ${unreadNotifs > 0 ? `(${unreadNotifs} ${t('nav_unread') || 'oxunmamış'})` : ''}`}
+                aria-label={`${t('nav_notifications')} ${unreadNotifs > 0 ? `(${unreadNotifs} oxunmamış)` : ''}`}
               >
                 <span className="material-symbols-outlined text-[20px] sm:text-[21px]">notifications</span>
                 {unreadNotifs > 0 && (
@@ -395,6 +396,7 @@ export default function Header() {
                 }}
                 className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-secondary/10 border border-secondary text-secondary flex items-center justify-center font-bold text-xs uppercase hover:bg-secondary hover:text-surface-bright transition-colors shrink-0"
                 title={t('nav_profile')}
+                aria-label={t('nav_profile')}
               >
                 {currentUser.avatar || currentUser.image ? (
                   <img
@@ -412,6 +414,7 @@ export default function Header() {
                 onClick={logout}
                 className="hidden sm:flex text-on-surface-variant hover:text-red-700 p-1.5 transition-colors"
                 title={t('nav_logout')}
+                aria-label={t('nav_logout')}
               >
                 <span className="material-symbols-outlined text-[18px]">logout</span>
               </button>
