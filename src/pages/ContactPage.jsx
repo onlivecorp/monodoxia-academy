@@ -636,30 +636,6 @@ export default function ContactPage() {
                 </div>
               </div>
             )}
-
-            {/* Quick Consultation Callout */}
-            <div className="rounded-3xl bg-gradient-to-br from-[#05224a] to-[#0a1932] text-white p-6 sm:p-7 shadow-md relative overflow-hidden border border-[#c5a059]/30">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#c5a059]/15 rounded-full blur-2xl pointer-events-none" />
-              <div className="relative z-10">
-                <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#c5a059]/20 text-[#e5c57d] text-[10px] font-bold tracking-wider uppercase mb-2">
-                  {t('contact_consult_badge') || 'Fərdi Sessiya'}
-                </span>
-                <h4 className="text-lg font-bold mb-1.5">
-                  {t('contact_consult_title') || 'Koç ilə Fərdi Seans Təyin Edin'}
-                </h4>
-                <p className="text-xs text-slate-300 leading-relaxed mb-4">
-                  {t('contact_consult_desc') || 'Sizə ən uyğun vaxtı seçərək ICF sertifikatlı kouçlarımızla birbaşa onlayn görüş rezervasiya edə bilərsiniz.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('koucinq')}
-                  className="px-4 py-2 rounded-xl bg-[#c5a059] hover:bg-[#b08b46] text-[#05224a] text-xs font-bold transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">calendar_month</span>
-                  <span>{t('contact_consult_btn') || 'Kouçinq Cədvəlinə Bax'}</span>
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </div>
