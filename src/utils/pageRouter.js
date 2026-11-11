@@ -43,7 +43,11 @@ export function sanitizeSlug(raw) {
 export function resolvePageSlug(pageId, customSlugs = {}) {
   const custom = customSlugs?.[pageId];
   if (custom !== undefined && custom !== null && String(custom).trim() !== '') {
-    return sanitizeSlug(custom);
+    const sanitized = sanitizeSlug(custom);
+    if (pageId === 'koucinq' && sanitized === 'koucinq') {
+      return DEFAULT_PAGE_SLUGS.koucinq;
+    }
+    return sanitized;
   }
   return DEFAULT_PAGE_SLUGS[pageId] ?? (pageId === 'home' ? '' : pageId);
 }
