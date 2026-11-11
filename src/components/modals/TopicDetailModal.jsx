@@ -55,17 +55,32 @@ export default function TopicDetailModal() {
     likeTopic(topic.id);
   };
 
-  const handleShare = () => {
-    try {
-      const url = window.location.origin + window.location.pathname + '#icma';
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url);
-        showToast('Məqalə linki kopyalandı', 'success');
-      } else {
-        showToast('Məqalə linki: ' + url, 'info');
-      }
-    } catch (e) {
+  const handleShare = async () => {
+    const url = `${window.location.origin}/bloq?post=${encodeURIComponent(topic.id)}`;
+    let copied = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch (e) {}
+    }
+    if (!copied) {
+      try {
+        const textArea = document.createElement('textarea');
+        textArea.value = url;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(textArea);
+      } catch (e) {}
+    }
+    if (copied) {
       showToast('Məqalə linki kopyalandı', 'success');
+    } else {
+      showToast('Məqalə linki: ' + url, 'info');
     }
   };
 
