@@ -14,6 +14,9 @@ export default function Academy() {
     ? coursesList
     : coursesList.filter(c => c.category === filter);
 
+  // Ana səhifədə yalnız 4 ədəd kurs göstərilir
+  const displayedCourses = filteredCourses.slice(0, 4);
+
   const courseCategories = (categoriesList || []).filter(c => c.type === 'course' || c.type === 'all');
 
   const badgeText = getLocalized(academy, 'badge', currentLang, defaultLang) || (academy.badge !== undefined && academy.badge !== null && String(academy.badge).trim() !== '' ? academy.badge : t('academy_badge'));
@@ -121,7 +124,7 @@ export default function Academy() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {filteredCourses.map(c => (
+            {displayedCourses.map(c => (
               <CourseCard key={c.id} course={c} variant="widget" />
             ))}
           </div>
