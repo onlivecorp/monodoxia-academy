@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -16,8 +16,18 @@ export default function PageHero({
   const isAdminUser = currentUser?.role === 'Admin' || Boolean(canAccessAdmin?.(currentUser));
 
   const blockData = adminCmsBlock ? homeContent?.[adminCmsBlock] : null;
-  const effectiveHeroImage = (heroImage || blockData?.hero_image || '').trim();
-  const hasHeroImage = Boolean(effectiveHeroImage);
+  const rawHeroImage = (heroImage || blockData?.hero_image || '').trim();
+  const effectiveHeroImage = (rawHeroImage.startsWith('api.php') || rawHeroImage.startsWith('uploads/'))
+    ? `/${rawHeroImage}`
+    : rawHeroImage;
+
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  useEffect(() => {
+    setHeroImgFailed(false);
+  }, [effectiveHeroImage]);
+
+  const hasHeroImage = Boolean(effectiveHeroImage) && !heroImgFailed;
   const overlayOpacity = blockData?.hero_overlay_opacity !== undefined && blockData?.hero_overlay_opacity !== null
     ? Math.max(0, Math.min(100, Number(blockData.hero_overlay_opacity)))
     : 50;
@@ -46,8 +56,10 @@ export default function PageHero({
           <img
             src={effectiveHeroImage}
             alt=""
-            loading="lazy"
+            loading="eager"
             decoding="async"
+            referrerPolicy={effectiveHeroImage.startsWith('http') ? 'no-referrer' : undefined}
+            onError={() => setHeroImgFailed(true)}
             aria-hidden="true"
             className="sr-only"
           />

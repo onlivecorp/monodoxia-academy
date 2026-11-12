@@ -32,6 +32,7 @@ import {
   resolvePageFromLocation,
   sanitizeSlug
 } from '../utils/pageRouter';
+import { prepareCompressedImage } from '../admin/services/adminApi';
 
 const INITIAL_USERS = [
   { id: 'u7', name: 'Admin Baş Koordinator', email: 'admin@monodoxia.academy', role: 'Admin', tier: 'VIP', status: 'Aktiv', joinedDate: '2025-01-01' },
@@ -4970,9 +4971,21 @@ export function AppProvider({ children }) {
 
   const uploadHeroImage = async (blockKey, file) => {
     const token = csrfToken || sessionStorage.getItem('monodoxia_csrf') || '';
+    let uploadFile = file;
+    let uploadName = file?.name || 'hero.jpg';
+    if (file && file.type && file.type.startsWith('image/') && file.size > 900 * 1024) {
+      try {
+        const prepared = await prepareCompressedImage(file, 1600, 0.85);
+        if (prepared?.blob && prepared.blob.size > 0 && prepared.blob.size < file.size) {
+          uploadFile = prepared.blob;
+          uploadName = prepared.filename;
+        }
+      } catch {}
+    }
+
     const formData = new FormData();
     formData.append('block_key', blockKey);
-    formData.append('image', file);
+    formData.append('image', uploadFile, uploadName);
 
     try {
       const res = await fetch('/api.php?action=upload_hero_image', {

@@ -4245,8 +4245,22 @@ function ensureCmsHeroColumns($pdo) {
     $ensured = true;
 }
 
-function deleteHeroImageFile($imageUrl) {
+function deleteHeroImageFile($imageUrl, $pdo = null) {
     if (empty($imageUrl) || !is_string($imageUrl)) return;
+    if ($pdo && (strpos($imageUrl, 'action=get_image') !== false)) {
+        $queryStr = parse_url($imageUrl, PHP_URL_QUERY);
+        if ($queryStr) {
+            parse_str($queryStr, $qParams);
+            if (!empty($qParams['id'])) {
+                try {
+                    ensureMediaTable($pdo);
+                    $delStmt = $pdo->prepare("DELETE FROM mdx_media WHERE id = ?");
+                    $delStmt->execute([$qParams['id']]);
+                } catch (Exception $e) {}
+            }
+        }
+        return;
+    }
     if (strpos($imageUrl, '/uploads/heroes/') !== 0) return;
     $heroDir = realpath(__DIR__ . '/uploads/heroes');
     if (!$heroDir) return;
@@ -4317,21 +4331,29 @@ if ($action === 'upload_hero_image' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    $uploadDir = __DIR__ . '/uploads/heroes';
-    if (!is_dir($uploadDir)) {
-        @mkdir($uploadDir, 0755, true);
-    }
-
-    $safeFileName = 'hero_' . $block_key . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-    $destPath = $uploadDir . DIRECTORY_SEPARATOR . $safeFileName;
-
-    if (!@move_uploaded_file($file['tmp_name'], $destPath)) {
+    $content = @file_get_contents($file['tmp_name']);
+    if (!$content || strlen($content) === 0) {
         http_response_code(500);
-        echo json_encode(['status' => 'error', 'message' => 'Şəkil server diskində saxlanıla bilmədi'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['status' => 'error', 'message' => 'Şəkil faylı oxuna bilmədi'], JSON_UNESCAPED_UNICODE);
         exit();
     }
 
-    $newHeroUrl = '/uploads/heroes/' . $safeFileName;
+    ensureMediaTable($pdo);
+    $finalMime = !empty($detectedMime) && in_array($detectedMime, $allowedMimes, true)
+        ? $detectedMime
+        : (($ext === 'png') ? 'image/png' : (($ext === 'webp') ? 'image/webp' : 'image/jpeg'));
+    $mediaId = 'hero_' . $block_key . '_' . time() . '_' . bin2hex(random_bytes(4));
+
+    try {
+        $mStmt = $pdo->prepare("INSERT INTO mdx_media (id, mime_type, file_size, image_data) VALUES (?, ?, ?, ?)");
+        $mStmt->execute([$mediaId, $finalMime, strlen($content), $content]);
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['status' => 'error', 'message' => 'Şəkil bazada saxlanıla bilmədi'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $newHeroUrl = '/api.php?action=get_image&id=' . urlencode($mediaId);
 
     // Fetch existing record to clean up old image & preserve content_json
     $oldStmt = $pdo->prepare("SELECT content_json, hero_image FROM mdx_cms_blocks WHERE block_key = ? LIMIT 1");
@@ -4339,7 +4361,7 @@ if ($action === 'upload_hero_image' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $existingRow = $oldStmt->fetch(PDO::FETCH_ASSOC);
 
     if ($existingRow && !empty($existingRow['hero_image'])) {
-        deleteHeroImageFile($existingRow['hero_image']);
+        deleteHeroImageFile($existingRow['hero_image'], $pdo);
     }
 
     $contentArr = [];
@@ -4386,7 +4408,7 @@ if ($action === 'delete_hero_image' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($existingRow) {
         if (!empty($existingRow['hero_image'])) {
-            deleteHeroImageFile($existingRow['hero_image']);
+            deleteHeroImageFile($existingRow['hero_image'], $pdo);
         }
         $contentArr = [];
         if (!empty($existingRow['content_json'])) {
@@ -4394,7 +4416,7 @@ if ($action === 'delete_hero_image' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             if (is_array($decoded)) {
                 $contentArr = $decoded;
                 if (isset($contentArr['hero_image']) && !empty($contentArr['hero_image'])) {
-                    deleteHeroImageFile($contentArr['hero_image']);
+                    deleteHeroImageFile($contentArr['hero_image'], $pdo);
                 }
                 unset($contentArr['hero_image']);
             }

@@ -12,7 +12,7 @@ function readFileAsDataUrl(file) {
   });
 }
 
-async function prepareCompressedImage(file, maxDim = 1200, quality = 0.85) {
+export async function prepareCompressedImage(file, maxDim = 1200, quality = 0.85) {
   const dataUrl = await readFileAsDataUrl(file);
   return new Promise((resolve) => {
     const img = new window.Image();
