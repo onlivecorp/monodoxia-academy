@@ -1904,13 +1904,14 @@ export const INITIAL_FAQS = [
 ];
 
 export const DEFAULT_NAVBAR_ITEMS = [
-  { id: 'akademiya', pageId: 'akademiya', label: 'Akademiya', labelKey: 'nav_academy', type: 'internal', href: '/akademiya', icon: 'school', visible: true, openInNewTab: false, order: 1, translations: { az: 'Akademiya', en: 'Academy', tr: 'Akademi', ru: 'Академия' } },
-  { id: 'koucinq', pageId: 'koucinq', label: 'Komanda', labelKey: 'nav_coaching', type: 'internal', href: '/komanda', icon: 'psychology', visible: true, openInNewTab: false, order: 2, translations: { az: 'Komanda', en: 'Team', tr: 'Ekip', ru: 'Команда' } },
-  { id: 'club', pageId: 'club', label: 'Zənginlər Klubu', labelKey: 'nav_club', type: 'internal', href: '/club', icon: 'diamond', visible: true, openInNewTab: false, order: 3, translations: { az: 'Zənginlər Klubu', en: 'Wealth Club', tr: 'Zenginler Kulübü', ru: 'Клуб Богатых' } },
-  { id: 'tedbirler', pageId: 'tedbirler', label: 'Təlimlər', labelKey: 'nav_events', type: 'internal', href: '/tedbirler', icon: 'event', visible: true, openInNewTab: false, order: 4, translations: { az: 'Təlimlər', en: 'Events', tr: 'Etkinlikler', ru: 'Мероприятия' } },
-  { id: 'icma', pageId: 'icma', label: 'Bloq', labelKey: 'nav_community', type: 'internal', href: '/bloq', icon: 'auto_stories', visible: true, openInNewTab: false, order: 5, translations: { az: 'Bloq', en: 'Blog', tr: 'Blog', ru: 'Блог' } },
-  { id: 'haqqimizda', pageId: 'haqqimizda', label: 'Haqqımızda', labelKey: 'nav_about', type: 'internal', href: '/haqqimizda', icon: 'info', visible: true, openInNewTab: false, order: 6, translations: { az: 'Haqqımızda', en: 'About Us', tr: 'Hakkımızda', ru: 'О нас' } },
-  { id: 'elaqe', pageId: 'elaqe', label: 'Əlaqə', labelKey: 'nav_contact', type: 'internal', href: '/elaqe', icon: 'contact_support', visible: true, openInNewTab: false, order: 7, translations: { az: 'Əlaqə', en: 'Contact', tr: 'İletişim', ru: 'Контакты' } }
+  { id: 'services', pageId: 'services', label: 'Xidmətlərimiz', labelKey: 'nav_services', type: 'internal', href: '/xidmetler', icon: 'hub', visible: true, openInNewTab: false, order: 1, translations: { az: 'Xidmətlərimiz', en: 'Services', tr: 'Hizmetlerimiz', ru: 'Услуги' } },
+  { id: 'akademiya', pageId: 'akademiya', label: 'Akademiya', labelKey: 'nav_academy', type: 'internal', href: '/akademiya', icon: 'school', visible: true, openInNewTab: false, order: 2, translations: { az: 'Akademiya', en: 'Academy', tr: 'Akademi', ru: 'Академия' } },
+  { id: 'koucinq', pageId: 'koucinq', label: 'Komanda', labelKey: 'nav_coaching', type: 'internal', href: '/komanda', icon: 'psychology', visible: true, openInNewTab: false, order: 3, translations: { az: 'Komanda', en: 'Team', tr: 'Ekip', ru: 'Команда' } },
+  { id: 'club', pageId: 'club', label: 'Zənginlər Klubu', labelKey: 'nav_club', type: 'internal', href: '/club', icon: 'diamond', visible: true, openInNewTab: false, order: 4, translations: { az: 'Zənginlər Klubu', en: 'Wealth Club', tr: 'Zenginler Kulübü', ru: 'Клуб Богатых' } },
+  { id: 'tedbirler', pageId: 'tedbirler', label: 'Təlimlər', labelKey: 'nav_events', type: 'internal', href: '/tedbirler', icon: 'event', visible: true, openInNewTab: false, order: 5, translations: { az: 'Təlimlər', en: 'Events', tr: 'Etkinlikler', ru: 'Мероприятия' } },
+  { id: 'icma', pageId: 'icma', label: 'Bloq', labelKey: 'nav_community', type: 'internal', href: '/bloq', icon: 'auto_stories', visible: true, openInNewTab: false, order: 6, translations: { az: 'Bloq', en: 'Blog', tr: 'Blog', ru: 'Блог' } },
+  { id: 'haqqimizda', pageId: 'haqqimizda', label: 'Haqqımızda', labelKey: 'nav_about', type: 'internal', href: '/haqqimizda', icon: 'info', visible: true, openInNewTab: false, order: 7, translations: { az: 'Haqqımızda', en: 'About Us', tr: 'Hakkımızda', ru: 'О нас' } },
+  { id: 'elaqe', pageId: 'elaqe', label: 'Əlaqə', labelKey: 'nav_contact', type: 'internal', href: '/elaqe', icon: 'contact_support', visible: true, openInNewTab: false, order: 8, translations: { az: 'Əlaqə', en: 'Contact', tr: 'İletişim', ru: 'Контакты' } }
 ];
 
 export const INITIAL_HOME_CONTENT = {

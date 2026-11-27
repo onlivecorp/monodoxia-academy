@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -62,6 +62,7 @@ export default function AdminNavigationTab() {
 
   const BUILTIN_PAGES = [
     { id: 'home', label: 'Ana Səhifə', defaultUrl: '/', icon: 'home' },
+    { id: 'services', label: 'Xidmətlərimiz (8 İstiqamət & Bütün Proqramlar)', defaultUrl: '/xidmetler', icon: 'hub' },
     { id: 'akademiya', label: 'Akademiya (Kurslar)', defaultUrl: '/akademiya', icon: 'school' },
     { id: 'koucinq', label: 'Psixologiya və Fərdi İnkişaf Mütəxəssisləri (Komanda)', defaultUrl: '/komanda', icon: 'psychology' },
     { id: 'club', label: 'Zənginlər Klubu', defaultUrl: '/club', icon: 'diamond' },
@@ -716,6 +717,7 @@ export default function AdminNavigationTab() {
                         const pageObj = BUILTIN_PAGES.find(p => p.id === selPage);
                         const PAGE_DEFAULTS = {
                           home: { az: 'Ana Səhifə', en: 'Home', tr: 'Ana Sayfa', ru: 'Главная', icon: 'home' },
+                          services: { az: 'Xidmətlərimiz', en: 'Services', tr: 'Hizmetlerimiz', ru: 'Услуги', icon: 'hub' },
                           akademiya: { az: 'Akademiya', en: 'Academy', tr: 'Akademi', ru: 'Академия', icon: 'school' },
                           koucinq: { az: 'Kouçinq', en: 'Coaching', tr: 'Koçluk', ru: 'Коучинг', icon: 'psychology' },
                           club: { az: 'Zənginlər Klubu', en: 'Wealth Club', tr: 'Zenginler Kulübü', ru: 'Клуб Богатых', icon: 'diamond' },

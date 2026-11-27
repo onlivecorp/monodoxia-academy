@@ -569,6 +569,10 @@ export function AppProvider({ children }) {
               }
               return item;
             });
+            if (!parsed.navbar.items.some(i => i.id === 'services' || i.pageId === 'services' || (typeof i.href === 'string' && i.href.includes('xidmet')))) {
+              const defServices = DEFAULT_NAVBAR_ITEMS.find(d => d.id === 'services');
+              if (defServices) parsed.navbar.items.unshift(defServices);
+            }
             if (!parsed.navbar.items.some(i => i.id === 'elaqe' || i.pageId === 'elaqe')) {
               const defElaqe = DEFAULT_NAVBAR_ITEMS.find(d => d.id === 'elaqe');
               if (defElaqe) parsed.navbar.items.push(defElaqe);
@@ -1630,6 +1634,11 @@ export function AppProvider({ children }) {
                   }
                   return item;
                 });
+                const hasServices = updatedContent.navbar.items.some(i => i.id === 'services' || i.pageId === 'services' || (typeof i.href === 'string' && i.href.includes('xidmet')));
+                if (!hasServices) {
+                  const defServices = DEFAULT_NAVBAR_ITEMS.find(d => d.id === 'services');
+                  if (defServices) updatedContent.navbar.items.unshift(defServices);
+                }
               }
               return updatedContent;
             });

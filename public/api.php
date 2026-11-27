@@ -388,10 +388,11 @@ function ensureCoachProfiles($pdo) {
 
                 $id = $item['id'] ?? ($item['pageId'] ?? '');
                 $known = [
+                    'services' => ['az' => 'Xidmətlərimiz', 'en' => 'Services', 'tr' => 'Hizmetlerimiz', 'ru' => 'Услуги', 'key' => 'nav_services'],
                     'akademiya' => ['az' => 'Akademiya', 'en' => 'Academy', 'tr' => 'Akademi', 'ru' => 'Академия', 'key' => 'nav_academy'],
                     'koucinq' => ['az' => 'Komanda', 'en' => 'Team', 'tr' => 'Ekip', 'ru' => 'Команда', 'key' => 'nav_coaching'],
                     'club' => ['az' => 'Zənginlər Klubu', 'en' => 'Wealth Club', 'tr' => 'Zenginler Kulübü', 'ru' => 'Клуб Богатых', 'key' => 'nav_club'],
-                    'tedbirler' => ['az' => 'Tədbirlər', 'en' => 'Events', 'tr' => 'Etkinlikler', 'ru' => 'Мероприятия', 'key' => 'nav_events'],
+                    'tedbirler' => ['az' => 'Təlimlər', 'en' => 'Events', 'tr' => 'Etkinlikler', 'ru' => 'Мероприятия', 'key' => 'nav_events'],
                     'icma' => ['az' => 'Bloq', 'en' => 'Blog', 'tr' => 'Blog', 'ru' => 'Блог', 'key' => 'nav_community'],
                     'haqqimizda' => ['az' => 'Haqqımızda', 'en' => 'About Us', 'tr' => 'Hakkımızda', 'ru' => 'О нас', 'key' => 'nav_about']
                 ];
@@ -414,6 +415,36 @@ function ensureCoachProfiles($pdo) {
                 }
             }
             unset($item);
+
+            $hasServices = false;
+            foreach ($decoded['items'] as $it) {
+                if (($it['id'] ?? '') === 'services' || ($it['pageId'] ?? '') === 'services' || strpos($it['href'] ?? '', 'xidmet') !== false) {
+                    $hasServices = true;
+                    break;
+                }
+            }
+            if (!$hasServices) {
+                array_unshift($decoded['items'], [
+                    'id' => 'services',
+                    'pageId' => 'services',
+                    'label' => 'Xidmətlərimiz',
+                    'labelKey' => 'nav_services',
+                    'type' => 'internal',
+                    'href' => '/xidmetler',
+                    'icon' => 'hub',
+                    'visible' => true,
+                    'openInNewTab' => false,
+                    'order' => 1,
+                    'translations' => [
+                        'az' => 'Xidmətlərimiz',
+                        'en' => 'Services',
+                        'tr' => 'Hizmetlerimiz',
+                        'ru' => 'Услуги'
+                    ]
+                ]);
+                $hasChanged = true;
+            }
+
             return $hasChanged;
         }
     }

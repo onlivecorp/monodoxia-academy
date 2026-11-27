@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useContext, createContext } from 'react';
+import React, { useState, useEffect, useContext, createContext } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getHeroMediaStyles, getAboutMediaStyles, parseVideoUrl } from '../../utils/heroMediaHelper';
@@ -402,6 +402,7 @@ export default function AdminPagesTab() {
   ];
 
   const PAGES_CONFIG = [
+    { id: 'services', label: 'Xidmətlərimiz', icon: 'hub', route: 'xidmetler', desc: '8 inkişaf istiqaməti və bütün akademik tədris proqramları kataloqu' },
     { id: 'akademiya', label: 'Akademiya', icon: 'school', route: 'akademiya', desc: 'Kurs kataloqu, LMS modulları, tədris zəmanəti' },
     { id: 'koucinq', label: 'Komanda', icon: 'psychology', route: 'komanda', desc: 'Ekspertlər, fərdi seans rezervasiyası, ICF metodologiyası' },
     { id: 'club', label: 'Zənginlər Klubu', icon: 'card_membership', route: 'club', desc: 'Üzvlük paketləri, imtiyazlar, qapalı icma üzvlüyü' },
@@ -476,6 +477,7 @@ export default function AdminPagesTab() {
   }, [homeContent]);
 
   const PAGE_HERO_MAP = {
+    services: { blockKey: 'academy', data: academyData, setter: setAcademyData },
     akademiya: { blockKey: 'academy', data: academyData, setter: setAcademyData },
     koucinq: { blockKey: 'coaches', data: coachesData, setter: setCoachesData },
     club: { blockKey: 'club', data: clubData, setter: setClubData },
