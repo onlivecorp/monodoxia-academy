@@ -27,6 +27,7 @@ const ExpertProfileModal = lazyRetry(() => import('./components/modals/ExpertPro
 const CertificateVerifyPage = lazyRetry(() => import('./certificates/CertificateVerifyPage'));
 
 import HomePage from './pages/HomePage';
+const ServicesPage = lazyRetry(() => import('./pages/ServicesPage'));
 const AcademyPage = lazyRetry(() => import('./pages/AcademyPage'));
 const CoachingPage = lazyRetry(() => import('./pages/CoachingPage'));
 const ClubPage = lazyRetry(() => import('./pages/ClubPage'));
@@ -366,6 +367,9 @@ function AppContent() {
 
   const renderCurrentPage = () => {
     switch (currentPage) {
+      case 'services':
+      case 'xidmetler':
+        return <ServicesPage />;
       case 'akademiya':
         return <AcademyPage />;
       case 'koucinq':

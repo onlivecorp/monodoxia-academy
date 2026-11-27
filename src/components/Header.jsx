@@ -75,16 +75,18 @@ export default function Header() {
   }, [mobileMenuOpen]);
 
   const DEFAULT_FALLBACK_LINKS = [
-    { id: 'akademiya', pageId: 'akademiya', label: 'Akademiya', labelKey: 'nav_academy', type: 'internal', href: '/akademiya', icon: 'school', visible: true, openInNewTab: false, order: 1 },
-    { id: 'koucinq', pageId: 'koucinq', label: 'Komanda', labelKey: 'nav_coaching', type: 'internal', href: '/komanda', icon: 'psychology', visible: true, openInNewTab: false, order: 2 },
-    { id: 'club', pageId: 'club', label: 'Zənginlər Klubu', labelKey: 'nav_club', type: 'internal', href: '/club', icon: 'diamond', visible: true, openInNewTab: false, order: 3 },
-    { id: 'tedbirler', pageId: 'tedbirler', label: 'Təlimlər', labelKey: 'nav_events', type: 'internal', href: '/tedbirler', icon: 'event', visible: true, openInNewTab: false, order: 4 },
-    { id: 'icma', pageId: 'icma', label: 'Bloq', labelKey: 'nav_community', type: 'internal', href: '/bloq', icon: 'auto_stories', visible: true, openInNewTab: false, order: 5 },
-    { id: 'haqqimizda', pageId: 'haqqimizda', label: 'Haqqımızda', labelKey: 'nav_about', type: 'internal', href: '/haqqimizda', icon: 'info', visible: true, openInNewTab: false, order: 6 },
-    { id: 'elaqe', pageId: 'elaqe', label: 'Əlaqə', labelKey: 'nav_contact', type: 'internal', href: '/elaqe', icon: 'contact_support', visible: true, openInNewTab: false, order: 7 },
+    { id: 'services', pageId: 'services', label: 'Xidmətlərimiz', labelKey: 'nav_services', type: 'internal', href: '/xidmetler', icon: 'hub', visible: true, openInNewTab: false, order: 1 },
+    { id: 'akademiya', pageId: 'akademiya', label: 'Akademiya', labelKey: 'nav_academy', type: 'internal', href: '/akademiya', icon: 'school', visible: true, openInNewTab: false, order: 2 },
+    { id: 'koucinq', pageId: 'koucinq', label: 'Komanda', labelKey: 'nav_coaching', type: 'internal', href: '/komanda', icon: 'psychology', visible: true, openInNewTab: false, order: 3 },
+    { id: 'club', pageId: 'club', label: 'Zənginlər Klubu', labelKey: 'nav_club', type: 'internal', href: '/club', icon: 'diamond', visible: true, openInNewTab: false, order: 4 },
+    { id: 'tedbirler', pageId: 'tedbirler', label: 'Təlimlər', labelKey: 'nav_events', type: 'internal', href: '/tedbirler', icon: 'event', visible: true, openInNewTab: false, order: 5 },
+    { id: 'icma', pageId: 'icma', label: 'Bloq', labelKey: 'nav_community', type: 'internal', href: '/bloq', icon: 'auto_stories', visible: true, openInNewTab: false, order: 6 },
+    { id: 'haqqimizda', pageId: 'haqqimizda', label: 'Haqqımızda', labelKey: 'nav_about', type: 'internal', href: '/haqqimizda', icon: 'info', visible: true, openInNewTab: false, order: 7 },
+    { id: 'elaqe', pageId: 'elaqe', label: 'Əlaqə', labelKey: 'nav_contact', type: 'internal', href: '/elaqe', icon: 'contact_support', visible: true, openInNewTab: false, order: 8 },
   ];
 
   const KNOWN_NAV_ITEMS = {
+    services: { labelKey: 'nav_services', pageId: 'services', href: '/xidmetler', icon: 'hub', translations: { az: 'Xidmətlərimiz', en: 'Services', tr: 'Hizmetlerimiz', ru: 'Услуги' } },
     akademiya: { labelKey: 'nav_academy', pageId: 'akademiya', href: '/akademiya', icon: 'school', translations: { az: 'Akademiya', en: 'Academy', tr: 'Akademi', ru: 'Академия' } },
     koucinq: { labelKey: 'nav_coaching', pageId: 'koucinq', href: '/komanda', icon: 'psychology', translations: { az: 'Komanda', en: 'Team', tr: 'Ekip', ru: 'Команда' } },
     club: { labelKey: 'nav_club', pageId: 'club', href: '/club', icon: 'diamond', translations: { az: 'Zənginlər Klubu', en: 'Wealth Club', tr: 'Zenginler Kulübü', ru: 'Клуб Богатых' } },
@@ -110,7 +112,9 @@ export default function Header() {
 
     // Identify standard link if matched by id, pageId, href or label
     let matchedKey = null;
-    if (rawId === 'elaqe' || rawPageId === 'elaqe' || item.labelKey === 'nav_contact' || rawHref.includes('elaqe') || rawLabel.includes('əlaqə') || rawLabel.includes('elaqe')) {
+    if (rawId === 'services' || rawPageId === 'services' || item.labelKey === 'nav_services' || rawHref.includes('xidmet') || rawLabel.includes('xidmət') || rawLabel.includes('services')) {
+      matchedKey = 'services';
+    } else if (rawId === 'elaqe' || rawPageId === 'elaqe' || item.labelKey === 'nav_contact' || rawHref.includes('elaqe') || rawLabel.includes('əlaqə') || rawLabel.includes('elaqe')) {
       matchedKey = 'elaqe';
     } else if (rawId === 'akademiya' || rawPageId === 'akademiya' || item.labelKey === 'nav_academy' || rawHref.includes('akademiya') || rawLabel.includes('akademiya')) {
       matchedKey = 'akademiya';

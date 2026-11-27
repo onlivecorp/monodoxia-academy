@@ -75,6 +75,15 @@ export default function Footer() {
               <li>
                 <a
                   className="hover:text-on-primary transition-colors text-secondary-fixed font-medium cursor-pointer"
+                  href={getPageUrl ? getPageUrl('services') : '/xidmetler'}
+                  onClick={(e) => { e.preventDefault(); navigateTo('services'); }}
+                >
+                  {t('nav_services') || 'Xidmətlərimiz'}
+                </a>
+              </li>
+              <li>
+                <a
+                  className="hover:text-on-primary transition-colors text-secondary-fixed font-medium cursor-pointer"
                   href={getPageUrl ? getPageUrl('akademiya') : '/akademiya'}
                   onClick={(e) => { e.preventDefault(); navigateTo('akademiya'); }}
                 >

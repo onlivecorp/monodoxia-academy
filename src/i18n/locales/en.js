@@ -123,6 +123,7 @@ export default {
   "maintenance_rights": "All rights reserved.",
   "maintenance_admin_login": "Administrator Login",
 
+  "nav_services": "Services",
   "nav_academy": "Academy",
   "nav_coaching": "Team",
   "nav_club": "Wealth Club",

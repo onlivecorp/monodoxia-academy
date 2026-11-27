@@ -1,5 +1,6 @@
 export const DEFAULT_PAGE_SLUGS = {
   home: '',
+  services: 'xidmetler',
   akademiya: 'akademiya',
   koucinq: 'komanda',
   club: 'club',
@@ -11,6 +12,7 @@ export const DEFAULT_PAGE_SLUGS = {
 };
 
 export const PAGE_DEFINITIONS = [
+  { id: 'services', label: 'Xidmətlərimiz', defaultSlug: 'xidmetler', icon: 'hub', desc: '8 inkişaf istiqaməti və bütün proqramlar' },
   { id: 'akademiya', label: 'Akademiya (Kurslar)', defaultSlug: 'akademiya', icon: 'school', desc: 'Kurs kataloqu, LMS modulları, tədris zəmanəti' },
   { id: 'koucinq', label: 'Psixologiya və Fərdi İnkişaf Mütəxəssisləri (Komanda)', defaultSlug: 'komanda', icon: 'psychology', desc: 'Ekspert mütəxəssislər, fərdi seans rezervasiyası' },
   { id: 'club', label: 'Zənginlər Klubu', defaultSlug: 'club', icon: 'card_membership', desc: 'Üzvlük paketləri, imtiyazlar, qapalı icma üzvlüyü' },

@@ -123,6 +123,7 @@ export default {
   "maintenance_rights": "Tüm hakları saklıdır.",
   "maintenance_admin_login": "Yönetici Girişi",
 
+  "nav_services": "Hizmetlerimiz",
   "nav_academy": "Akademi",
   "nav_coaching": "Ekip",
   "nav_club": "Zenginler Kulübü",

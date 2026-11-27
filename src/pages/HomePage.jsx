@@ -1,7 +1,5 @@
 import React from 'react';
 import Hero from '../components/Hero';
-import Areas from '../components/Areas';
-import Academy from '../components/Academy';
 import Coaches from '../components/Coaches';
 import Community from '../components/Community';
 import Events from '../components/Events';
@@ -13,8 +11,6 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <Areas />
-      <Academy />
       <Coaches />
       <Community />
       <Events />
