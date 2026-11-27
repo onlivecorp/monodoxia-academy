@@ -4648,7 +4648,7 @@ export function AppProvider({ children }) {
   // Centralized Category Operations & Localizer
   const getCategoryLabel = (keyOrId, lang = 'az') => {
     if (!keyOrId) return '';
-    const cat = categoriesList.find(c => c.key === keyOrId || c.id === keyOrId);
+    const cat = Array.isArray(categoriesList) ? categoriesList.find(c => c && (c.key === keyOrId || c.id === keyOrId)) : null;
     if (!cat) return keyOrId;
     if (cat.translations && cat.translations[lang] && cat.translations[lang].name) {
       return cat.translations[lang].name;

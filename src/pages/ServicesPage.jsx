@@ -9,10 +9,10 @@ import { AREAS } from '../data/mockData';
 export default function ServicesPage() {
   const { t, currentLang, defaultLang } = useLanguage();
   const {
-    coursesList,
-    homeContent,
-    areasList,
-    categoriesList,
+    coursesList = [],
+    homeContent = {},
+    areasList = [],
+    categoriesList = [],
     getCategoryLabel,
     navigateTo
   } = useApp();
@@ -20,35 +20,44 @@ export default function ServicesPage() {
   const areas = homeContent?.areas || {};
   const academy = homeContent?.academy || {};
 
-  const activeAreas = (areas?.items && Array.isArray(areas.items) && areas.items.length > 0)
+  const rawActiveAreas = (areas?.items && Array.isArray(areas.items) && areas.items.length > 0)
     ? areas.items
-    : (areasList && areasList.length > 0 ? areasList : AREAS);
+    : (Array.isArray(areasList) && areasList.length > 0 ? areasList : (AREAS || []));
+
+  const activeAreas = Array.isArray(rawActiveAreas)
+    ? rawActiveAreas.filter(a => a && typeof a === 'object')
+    : [];
 
   const [courseFilter, setCourseFilter] = useState('all');
   const [courseSearch, setCourseSearch] = useState('');
 
-  const courseCategories = (categoriesList || []).filter(c => c.type === 'course' || c.type === 'all');
-  const safeCourses = Array.isArray(coursesList) ? coursesList : [];
+  const courseCategories = (Array.isArray(categoriesList) ? categoriesList : [])
+    .filter(c => c && typeof c === 'object' && (c.type === 'course' || c.type === 'all'));
+
+  const safeCourses = Array.isArray(coursesList)
+    ? coursesList.filter(c => c && typeof c === 'object')
+    : [];
 
   const filteredCourses = safeCourses.filter(c => {
     if (!c) return false;
     const matchesFilter = courseFilter === 'all' || c.category === courseFilter;
-    const title = getLocalized(c, 'title', currentLang, defaultLang) || '';
-    const desc = getLocalized(c, 'description', currentLang, defaultLang) || '';
+    const title = (getLocalized && getLocalized(c, 'title', currentLang, defaultLang)) || c.title || '';
+    const desc = (getLocalized && getLocalized(c, 'description', currentLang, defaultLang)) || c.description || '';
     const instructor = c.instructor || '';
-    const matchesSearch = !courseSearch.trim() ||
-      title.toLowerCase().includes(courseSearch.toLowerCase()) ||
-      desc.toLowerCase().includes(courseSearch.toLowerCase()) ||
-      instructor.toLowerCase().includes(courseSearch.toLowerCase());
+    const query = (courseSearch || '').trim().toLowerCase();
+    const matchesSearch = !query ||
+      String(title).toLowerCase().includes(query) ||
+      String(desc).toLowerCase().includes(query) ||
+      String(instructor).toLowerCase().includes(query);
     return matchesFilter && matchesSearch;
   });
 
-  const areasBadge = getLocalized(areas, 'badge', currentLang, defaultLang, t('areas_badge')) || t('areas_badge') || 'İnkişaf Sahələri';
-  const areasTitle = getLocalized(areas, 'title', currentLang, defaultLang, t('areas_title')) || t('areas_title') || '8 Fərqli İnkişaf İstiqaməti';
-  const areasDesc = getLocalized(areas, 'desc', currentLang, defaultLang, t('areas_desc')) || t('areas_desc') || 'Şüur, emosiyalar, münasibətlər və daxili balans üzrə ixtisaslaşmış akademik metodologiyalar.';
+  const areasBadge = (getLocalized && getLocalized(areas, 'badge', currentLang, defaultLang, t ? t('areas_badge') : '')) || (t ? t('areas_badge') : '') || 'İnkişaf Sahələri';
+  const areasTitle = (getLocalized && getLocalized(areas, 'title', currentLang, defaultLang, t ? t('areas_title') : '')) || (t ? t('areas_title') : '') || '8 Fərqli İnkişaf İstiqaməti';
+  const areasDesc = (getLocalized && getLocalized(areas, 'desc', currentLang, defaultLang, t ? t('areas_desc') : '')) || (t ? t('areas_desc') : '') || 'Şüur, emosiyalar, münasibətlər və daxili balans üzrə ixtisaslaşmış akademik metodologiyalar.';
 
   const handleAreaClick = (e, targetLink) => {
-    if (!targetLink) return;
+    if (!targetLink || typeof targetLink !== 'string') return;
     if (targetLink.startsWith('#')) {
       const id = targetLink.replace('#', '');
       const el = document.getElementById(id);
@@ -76,10 +85,10 @@ export default function ServicesPage() {
     <div className="min-h-screen bg-[#faf8f5] text-[#071326]">
       {/* Page Hero */}
       <PageHero
-        badge={t('services_hero_badge') || 'Monodoxia Xidmətləri'}
-        title={t('services_hero_title') || 'Xidmətlərimiz və Tədris Proqramları'}
-        description={t('services_hero_desc') || 'Şəxsi inkişafın 8 əsas istiqaməti üzrə hazırlanmış xidmətlər və bütün akademik tədris proqramları kataloqu.'}
-        breadcrumbs={[{ label: t('nav_services') || 'Xidmətlərimiz' }]}
+        badge={(t && t('services_hero_badge')) || 'Monodoxia Xidmətləri'}
+        title={(t && t('services_hero_title')) || 'Xidmətlərimiz və Tədris Proqramları'}
+        description={(t && t('services_hero_desc')) || 'Şəxsi inkişafın 8 əsas istiqaməti üzrə hazırlanmış xidmətlər və bütün akademik tədris proqramları kataloqu.'}
+        breadcrumbs={[{ label: (t && t('nav_services')) || 'Xidmətlərimiz' }]}
         adminCmsBlock="academy"
       />
 
@@ -110,12 +119,18 @@ export default function ServicesPage() {
           {/* DYNAMIC AREAS GRID */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {activeAreas.map((a, idx) => {
-              const cardLink = a.link || '#butun-proqramlar';
-              const btnLabel = getLocalized(a, 'btnText', currentLang, defaultLang) || t('area_explore') || 'Kəşf et';
+              if (!a) return null;
+              const cardLink = a?.link || '#butun-proqramlar';
+              const btnLabel = (getLocalized && getLocalized(a, 'btnText', currentLang, defaultLang)) || (t && t('area_explore')) || 'Kəşf et';
+              const itemNumber = (getLocalized && getLocalized(a, 'number', currentLang, defaultLang)) || a?.number || `0${idx + 1}.`;
+              const itemTitle = (getLocalized && getLocalized(a, 'title', currentLang, defaultLang)) || a?.title || '';
+              const itemDesc = (getLocalized && getLocalized(a, 'desc', currentLang, defaultLang)) || a?.desc || '';
+              const itemIcon = a?.icon || 'psychology';
+              const itemKey = a?.id || `area-${idx}`;
 
               return (
                 <div
-                  key={a.id || idx}
+                  key={itemKey}
                   className="group relative bg-white/85 hover:bg-white p-7 rounded-2xl border border-[#e2d9c8]/75 hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/12 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden"
                 >
                   <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -123,20 +138,20 @@ export default function ServicesPage() {
                   <div>
                     <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#fbf9f5] to-[#f5f0e6] group-hover:bg-gradient-to-br group-hover:from-[#070f1e] group-hover:to-[#112240] border border-[#c5a059]/30 group-hover:border-[#070f1e] text-[#8a6a1f] group-hover:text-[#c5a059] flex items-center justify-center transition-all duration-300 shadow-sm mb-5">
                       <span className="material-symbols-outlined text-[24px] transition-transform duration-300 group-hover:scale-110">
-                        {a.icon || 'psychology'}
+                        {itemIcon}
                       </span>
                     </div>
 
                     <span className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#775a19] mb-1.5 font-sans">
-                      {getLocalized(a, 'number', currentLang, defaultLang)}
+                      {itemNumber}
                     </span>
 
                     <h3 className="font-serif text-xl font-semibold text-[#070f1e] group-hover:text-[#775a19] transition-colors mb-3 leading-snug">
-                      {getLocalized(a, 'title', currentLang, defaultLang)}
+                      {itemTitle}
                     </h3>
 
                     <p className="text-sm text-slate-600 leading-relaxed font-normal mb-6">
-                      {getLocalized(a, 'desc', currentLang, defaultLang)}
+                      {itemDesc}
                     </p>
                   </div>
 
@@ -164,14 +179,14 @@ export default function ServicesPage() {
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-[#c5a059]/40 bg-white/70 backdrop-blur-md shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-[#9e782f]"></span>
               <span className="text-[11px] sm:text-xs font-semibold text-[#775a19] tracking-[0.2em] uppercase font-sans">
-                {t('services_programs_badge') || 'Akademik Tədris'}
+                {(t && t('services_programs_badge')) || 'Akademik Tədris'}
               </span>
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] text-[#070f1e] font-serif font-medium tracking-tight leading-[1.2]">
-              {t('services_programs_title') || 'Bütün Proqramlar və Kurslar'}
+              {(t && t('services_programs_title')) || 'Bütün Proqramlar və Kurslar'}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 max-w-3xl mx-auto font-light leading-relaxed">
-              {t('services_programs_desc') || 'Öz sahəsində ixtisaslaşmış mütəxəssislərin hazırladığı sertifikatlı tədris modulları və praktiki dərslər.'}
+              {(t && t('services_programs_desc')) || 'Öz sahəsində ixtisaslaşmış mütəxəssislərin hazırladığı sertifikatlı tədris modulları və praktiki dərslər.'}
             </p>
           </div>
 
@@ -181,7 +196,7 @@ export default function ServicesPage() {
               <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[19px] text-[#775a19]">search</span>
               <input
                 type="text"
-                placeholder={getLocalized(academy, 'searchPlaceholder', currentLang, defaultLang) || 'Kurs və ya kouç axtar...'}
+                placeholder={(getLocalized && getLocalized(academy, 'searchPlaceholder', currentLang, defaultLang)) || 'Kurs və ya kouç axtar...'}
                 value={courseSearch}
                 onChange={e => setCourseSearch(e.target.value)}
                 className="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl bg-white border border-[#c5a059]/30 focus:border-[#775a19] focus:ring-2 focus:ring-[#c5a059]/20 outline-none transition-all placeholder-[#94a3b8] text-[#071326]"
@@ -206,13 +221,17 @@ export default function ServicesPage() {
                 className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-white border border-[#c5a059]/30 focus:border-[#775a19] focus:ring-2 focus:ring-[#c5a059]/20 outline-none transition-all text-[#071326] font-medium appearance-none cursor-pointer hover:border-[#c5a059]/60"
               >
                 <option value="all">
-                  {t('filter_all') || 'Bütün Proqramlar'}
+                  {(t && t('filter_all')) || 'Bütün Proqramlar'}
                 </option>
-                {courseCategories.map(cat => (
-                  <option key={cat.key} value={cat.key}>
-                    {getCategoryLabel(cat.key, currentLang)}
-                  </option>
-                ))}
+                {courseCategories.map((cat, idx) => {
+                  const catKey = cat?.key || cat?.id || `cat-${idx}`;
+                  const label = (getCategoryLabel ? getCategoryLabel(catKey, currentLang) : (cat?.name || catKey)) || catKey;
+                  return (
+                    <option key={catKey} value={catKey}>
+                      {label}
+                    </option>
+                  );
+                })}
               </select>
               <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-[#775a19] pointer-events-none">
                 expand_more
@@ -224,7 +243,7 @@ export default function ServicesPage() {
           <div className="flex items-center justify-between mb-8 px-1 text-xs text-[#64748b]">
             <span className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[16px] text-[#775a19]">school</span>
-              <span>{t('academy_found_programs') || 'Tapılan proqramlar:'} <strong className="text-[#071326] font-semibold text-sm">{filteredCourses.length}</strong></span>
+              <span>{(t && t('academy_found_programs')) || 'Tapılan proqramlar:'} <strong className="text-[#071326] font-semibold text-sm">{filteredCourses.length}</strong></span>
             </span>
             {(courseFilter !== 'all' || courseSearch) && (
               <button
@@ -232,7 +251,7 @@ export default function ServicesPage() {
                 className="text-[#775a19] hover:text-[#071326] font-medium flex items-center gap-1 hover:underline cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">refresh</span>
-                <span>{getLocalized(academy, 'resetFilterBtnText', currentLang, defaultLang) || t('reset_filter') || 'Filteri sıfırla'}</span>
+                <span>{(getLocalized && getLocalized(academy, 'resetFilterBtnText', currentLang, defaultLang)) || (t && t('reset_filter')) || 'Filteri sıfırla'}</span>
               </button>
             )}
           </div>
@@ -244,7 +263,7 @@ export default function ServicesPage() {
                 <span className="material-symbols-outlined text-[32px]">school</span>
               </div>
               <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#070f1e] mb-2">
-                {getLocalized(academy, 'emptyTitle', currentLang, defaultLang) || 'Uyğun proqram tapılmadı'}
+                {(getLocalized && getLocalized(academy, 'emptyTitle', currentLang, defaultLang)) || 'Uyğun proqram tapılmadı'}
               </h3>
               <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed mb-6">
                 Axtarış sorğunuz üzrə kurs tapılmadı. Zəhmət olmasa filtrləri dəyişin və ya sıfırlayın.
@@ -253,14 +272,14 @@ export default function ServicesPage() {
                 onClick={() => { setCourseFilter('all'); setCourseSearch(''); }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#070f1e] text-white text-xs font-semibold tracking-wide shadow-md hover:bg-[#112240] transition-colors"
               >
-                <span>{t('reset_filter') || 'Bütün Proqramları Göstər'}</span>
+                <span>{(t && t('reset_filter')) || 'Bütün Proqramları Göstər'}</span>
                 <span className="material-symbols-outlined text-[16px]">restart_alt</span>
               </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredCourses.map(c => (
-                <CourseCard key={c.id} course={c} variant="page" />
+              {filteredCourses.map((c, idx) => (
+                <CourseCard key={c?.id || `course-${idx}`} course={c} variant="page" />
               ))}
             </div>
           )}

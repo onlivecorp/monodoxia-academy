@@ -16,7 +16,7 @@ export default function PageHero({
   const isAdminUser = currentUser?.role === 'Admin' || Boolean(canAccessAdmin?.(currentUser));
 
   const blockData = adminCmsBlock ? homeContent?.[adminCmsBlock] : null;
-  const rawHeroImage = (heroImage || blockData?.hero_image || '').trim();
+  const rawHeroImage = String(heroImage || blockData?.hero_image || '').trim();
   const effectiveHeroImage = (() => {
     if (!rawHeroImage) return '';
     if (rawHeroImage.startsWith('http://') || rawHeroImage.startsWith('https://') || rawHeroImage.startsWith('data:')) {

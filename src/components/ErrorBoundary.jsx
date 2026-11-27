@@ -83,7 +83,7 @@ export default class ErrorBoundary extends React.Component {
 
             {/* Error detail accordion for diagnostics */}
             {errorMsg && (
-              <details className="mb-6 text-left bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 text-[11px] text-slate-600 dark:text-slate-400">
+              <details open className="mb-6 text-left bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 text-[11px] text-slate-600 dark:text-slate-400">
                 <summary className="font-semibold cursor-pointer select-none text-slate-700 dark:text-slate-300">
                   Xəta təfərrüatları (Diaqnostika)
                 </summary>
