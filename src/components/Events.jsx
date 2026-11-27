@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
@@ -6,7 +6,7 @@ import EventCard from './cards/EventCard';
 
 export default function Events() {
   const { t, currentLang, defaultLang } = useLanguage();
-  const { eventsList, openApplication, currentUser, applicationsList, homeContent, navigateTo } = useApp();
+  const { eventsList, homeContent, navigateTo } = useApp();
   const events = homeContent?.events || {};
 
   const badgeText = getLocalized(events, 'badge', currentLang, defaultLang) || (events.badge !== undefined && events.badge !== null && String(events.badge).trim() !== '' ? events.badge : t('events_badge'));
@@ -15,6 +15,58 @@ export default function Events() {
   const calendarBtnText = getLocalized(events, 'calendarBtnText', currentLang, defaultLang) || (events.calendarBtnText !== undefined && events.calendarBtnText !== null && String(events.calendarBtnText).trim() !== '' ? events.calendarBtnText : t('events_calendar_btn'));
 
   const list = eventsList || [];
+
+  const sliderRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const updateScrollState = useCallback(() => {
+    const el = sliderRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCanScrollLeft(scrollLeft > 10);
+    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
+
+    const firstCard = el.querySelector('[data-event-slide]');
+    if (firstCard) {
+      const cardWidth = firstCard.clientWidth + 24; // width + gap
+      const newIndex = Math.round(scrollLeft / cardWidth);
+      setActiveIndex(Math.max(0, Math.min(newIndex, list.length - 1)));
+    }
+  }, [list.length]);
+
+  useEffect(() => {
+    updateScrollState();
+    const el = sliderRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState);
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [updateScrollState]);
+
+  const scroll = (direction) => {
+    const el = sliderRef.current;
+    if (!el) return;
+    const firstCard = el.querySelector('[data-event-slide]');
+    const scrollAmount = firstCard ? firstCard.clientWidth + 24 : el.clientWidth * 0.85;
+    el.scrollBy({
+      left: direction === 'left' ? -scrollAmount : scrollAmount,
+      behavior: 'smooth'
+    });
+  };
+
+  const scrollToSlide = (idx) => {
+    const el = sliderRef.current;
+    if (!el) return;
+    const slides = el.querySelectorAll('[data-event-slide]');
+    if (slides[idx]) {
+      slides[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+    }
+  };
 
   return (
     <section className="relative overflow-hidden py-16 md:py-24 bg-[#fbf9f5] border-b border-[#e2d9c8]/70" id="tedbirler">
@@ -32,7 +84,7 @@ export default function Events() {
 
       <div className="relative max-w-7xl mx-auto px-6 md:px-12">
         {/* HEADER */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-[#c5a059]/40 bg-white/70 backdrop-blur-md shadow-sm mb-2 anim-badge">
               <span className="w-1.5 h-1.5 rounded-full bg-[#9e782f]"></span>
@@ -50,21 +102,91 @@ export default function Events() {
             )}
           </div>
 
-          <button
-            onClick={() => navigateTo ? navigateTo('events') : null}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/75 hover:bg-white border border-[#e2d9c8]/80 hover:border-[#c5a059] shadow-sm text-xs font-semibold text-[#070f1e] hover:text-[#775a19] tracking-wider uppercase transition-all duration-200 cursor-pointer self-start md:self-auto shrink-0"
-          >
-            <span>{calendarBtnText}</span>
-            <span className="material-symbols-outlined text-[16px] text-[#c5a059]">calendar_month</span>
-          </button>
+          <div className="flex items-center gap-3 self-start md:self-auto shrink-0">
+            {/* Slider Navigation Arrows (Previous / Next) */}
+            {list.length > 1 && (
+              <div className="inline-flex items-center gap-2 mr-1">
+                <button
+                  type="button"
+                  onClick={() => scroll('left')}
+                  disabled={!canScrollLeft}
+                  aria-label="Əvvəlki tədbir"
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer ${
+                    canScrollLeft
+                      ? 'bg-white hover:bg-[#070f1e] text-[#070f1e] hover:text-[#e5c57d] border-[#e2d9c8] hover:border-[#070f1e] shadow-sm hover:shadow-md'
+                      : 'bg-white/40 text-slate-300 border-[#e2d9c8]/50 cursor-not-allowed opacity-50'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scroll('right')}
+                  disabled={!canScrollRight}
+                  aria-label="Növbəti tədbir"
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer ${
+                    canScrollRight
+                      ? 'bg-white hover:bg-[#070f1e] text-[#070f1e] hover:text-[#e5c57d] border-[#e2d9c8] hover:border-[#070f1e] shadow-sm hover:shadow-md'
+                      : 'bg-white/40 text-slate-300 border-[#e2d9c8]/50 cursor-not-allowed opacity-50'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                </button>
+              </div>
+            )}
+
+            {/* View Full Calendar Page Button */}
+            <button
+              onClick={() => navigateTo ? navigateTo('events') : null}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/85 hover:bg-white border border-[#e2d9c8]/80 hover:border-[#c5a059] shadow-sm text-xs font-semibold text-[#070f1e] hover:text-[#775a19] tracking-wider uppercase transition-all duration-200 cursor-pointer"
+            >
+              <span>{calendarBtnText}</span>
+              <span className="material-symbols-outlined text-[16px] text-[#c5a059]">calendar_month</span>
+            </button>
+          </div>
         </div>
 
-        {/* EVENTS GRID */}
+        {/* EVENTS SLIDER (Horizontal carousel, no stacking) */}
         {list.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
-            {list.map(e => (
-              <EventCard key={e.id} event={e} variant="widget" />
-            ))}
+          <div className="relative">
+            <div
+              ref={sliderRef}
+              className="flex gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory py-3 px-1 no-scrollbar select-none"
+              style={{
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+                WebkitOverflowScrolling: 'touch'
+              }}
+            >
+              {list.map(e => (
+                <div
+                  key={e.id}
+                  data-event-slide
+                  className="w-[88%] sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] shrink-0 snap-start flex flex-col"
+                >
+                  <EventCard event={e} variant="widget" />
+                </div>
+              ))}
+            </div>
+
+            {/* Pagination Dots (Mobile & Tablet) */}
+            {list.length > 1 && (
+              <div className="flex items-center justify-center gap-2 mt-8">
+                {list.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => scrollToSlide(idx)}
+                    aria-label={`Slayd ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      idx === activeIndex
+                        ? 'w-7 bg-[#775a19]'
+                        : 'w-2 bg-[#c5a059]/35 hover:bg-[#c5a059]/70'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div className="relative overflow-hidden p-12 sm:p-14 rounded-2xl bg-white/85 backdrop-blur-md border border-[#e2d9c8]/80 shadow-xl text-center max-w-xl mx-auto">
