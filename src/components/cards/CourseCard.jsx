@@ -42,6 +42,7 @@ export default function CourseCard({ course: c, variant = 'page' }) {
 
   const [imgSrc, setImgSrc] = useState(normalizedCustomImage || categoryFallback);
   const [imgFailed, setImgFailed] = useState(false);
+  const hasCoverImage = !imgFailed;
 
   useEffect(() => {
     setImgSrc(normalizedCustomImage || categoryFallback);
