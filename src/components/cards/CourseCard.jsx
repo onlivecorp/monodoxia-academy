@@ -3,6 +3,23 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { getLocalized, translateStatus, translatePrice } from '../../i18n/localize';
 import { useApp } from '../../context/AppContext';
 
+// Curated high quality covers for each development category
+export const CATEGORY_FALLBACK_COVERS = {
+  'child-psychology': 'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=800&q=80',
+  'family': 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=800&q=80',
+  'psychology': 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80',
+  'eq': 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80',
+  'coaching': 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80',
+  'meditation': 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=800&q=80',
+  'mindfulness': 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=800&q=80',
+  'personal-growth': 'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?auto=format&fit=crop&w=800&q=80',
+  'crisis-support': 'https://images.unsplash.com/photo-1516585427167-9f4af9627e6c?auto=format&fit=crop&w=800&q=80',
+  'communication': 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80',
+  'spiritual': 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=800&q=80'
+};
+
+const DEFAULT_COURSE_FALLBACK = '/images/about-main.jpg';
+
 export default function CourseCard({ course: c, variant = 'page' }) {
   const { t, currentLang, defaultLang } = useLanguage();
   const {
@@ -15,22 +32,33 @@ export default function CourseCard({ course: c, variant = 'page' }) {
   } = useApp();
 
   const rawImage = (c?.image || c?.coverImage || c?.cover_image || '').trim();
-  const normalizedImage = (rawImage.startsWith('api.php') || rawImage.startsWith('uploads/'))
-    ? `/${rawImage}`
-    : rawImage;
+  const normalizedCustomImage = rawImage
+    ? (rawImage.startsWith('http://') || rawImage.startsWith('https://') || rawImage.startsWith('data:')
+        ? rawImage
+        : (rawImage.startsWith('/') ? rawImage : `/${rawImage}`))
+    : '';
 
-  const [imgState, setImgState] = useState({ retryCount: 0, failed: false });
+  const categoryFallback = CATEGORY_FALLBACK_COVERS[c?.category] || CATEGORY_FALLBACK_COVERS['psychology'] || DEFAULT_COURSE_FALLBACK;
+
+  const [imgSrc, setImgSrc] = useState(normalizedCustomImage || categoryFallback);
+  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    setImgState({ retryCount: 0, failed: false });
-  }, [normalizedImage]);
+    setImgSrc(normalizedCustomImage || categoryFallback);
+    setImgFailed(false);
+  }, [normalizedCustomImage, categoryFallback]);
 
   if (!c) return null;
 
-  const hasCoverImage = Boolean(normalizedImage) && !imgState.failed;
-  const imgSrc = imgState.retryCount > 0 && normalizedImage && !normalizedImage.startsWith('data:')
-    ? `${normalizedImage}${normalizedImage.includes('?') ? '&' : '?'}retry=${imgState.retryCount}`
-    : normalizedImage;
+  const handleImgError = () => {
+    if (imgSrc !== categoryFallback) {
+      setImgSrc(categoryFallback);
+    } else if (imgSrc !== DEFAULT_COURSE_FALLBACK) {
+      setImgSrc(DEFAULT_COURSE_FALLBACK);
+    } else {
+      setImgFailed(true);
+    }
+  };
 
   const courseTitle = getLocalized(c, 'title', currentLang, defaultLang) || c.title;
   const courseDesc = getLocalized(c, 'description', currentLang, defaultLang) || c.description;
@@ -66,34 +94,32 @@ export default function CourseCard({ course: c, variant = 'page' }) {
       {/* Top Gold Gradient Stripe on Featured or Hover */}
       <div className={`h-1.5 w-full bg-gradient-to-r from-[#c5a059] via-[#e5c57d] to-[#775a19] ${c.featured ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity duration-300`} />
 
-      {/* Course Cover Image (if available) */}
-      {hasCoverImage && (
-        <div className={`relative w-full ${isWidget ? 'h-48' : 'h-48 sm:h-56'} overflow-hidden bg-slate-100`}>
+      {/* Course Cover Image (Guaranteed layout with custom or fallback cover) */}
+      <div className={`relative w-full ${isWidget ? 'h-48' : 'h-48 sm:h-56'} overflow-hidden bg-gradient-to-br from-[#071326] via-[#0f2444] to-[#1c355e]`}>
+        {!imgFailed ? (
           <img
-            key={`${normalizedImage}-${imgState.retryCount}`}
             src={imgSrc}
             alt={courseTitle}
             referrerPolicy={imgSrc.startsWith('http') ? 'no-referrer' : undefined}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            onError={() => {
-              if (imgState.retryCount < 1 && !normalizedImage.startsWith('data:')) {
-                setTimeout(() => {
-                  setImgState(prev => (prev.retryCount < 1 ? { retryCount: prev.retryCount + 1, failed: false } : prev));
-                }, 700);
-              } else {
-                setImgState(prev => ({ ...prev, failed: true }));
-              }
-            }}
+            onError={handleImgError}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-          {courseStatus && (
-            <span className={`absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border backdrop-blur-md shadow-sm ${statusPillClass}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
-              <span>{courseStatus}</span>
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white/90">
+            <span className="material-symbols-outlined text-4xl text-[#e5c57d] mb-2">school</span>
+            <span className="text-xs font-semibold text-[#e5c57d] tracking-wider uppercase font-sans">
+              {categoryLabel || 'Monodoxia Academy'}
             </span>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
+        {courseStatus && (
+          <span className={`absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border backdrop-blur-md shadow-sm ${statusPillClass}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
+            <span>{courseStatus}</span>
+          </span>
+        )}
+      </div>
 
       <div className={`p-7 ${isWidget ? 'sm:p-8' : 'sm:p-9'} flex-1 flex flex-col justify-between`}>
         <div>

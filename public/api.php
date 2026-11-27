@@ -3674,6 +3674,18 @@ if ($action === 'save_course' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $is_online = isset($input['isOnline']) ? ($input['isOnline'] ? 1 : 0) : (isset($input['is_online']) ? ($input['is_online'] ? 1 : 0) : 1);
     $image = trim($input['image'] ?? ($input['coverImage'] ?? ($input['cover_image'] ?? '')));
 
+    // Preserve existing course cover image if not provided
+    if (empty($image)) {
+        try {
+            $existCourseStmt = $pdo->prepare("SELECT image FROM mdx_courses WHERE id = ? LIMIT 1");
+            $existCourseStmt->execute([$id]);
+            $existingCourseImg = $existCourseStmt->fetchColumn();
+            if (!empty($existingCourseImg)) {
+                $image = $existingCourseImg;
+            }
+        } catch (Exception $e) {}
+    }
+
     // Auto-save base64 image permanently into MySQL mdx_media if uploaded
     if (!empty($image) && strpos($image, 'data:image/') === 0) {
         $savedMediaUrl = saveBase64Image($image, 'course_cover_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $id), $pdo);
@@ -4451,58 +4463,56 @@ if ($action === 'save_cms_block' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    // Extract optional hero_image & hero_overlay_opacity
-    $hero_image = array_key_exists('hero_image', $input)
+    // Fetch existing hero_image & hero_overlay_opacity from DB to ensure it is NEVER wiped out
+    $existingHeroRow = null;
+    try {
+        $existingHeroStmt = $pdo->prepare("SELECT hero_image, hero_overlay_opacity FROM mdx_cms_blocks WHERE block_key = ? LIMIT 1");
+        $existingHeroStmt->execute([$block_key]);
+        $existingHeroRow = $existingHeroStmt->fetch(PDO::FETCH_ASSOC);
+    } catch (Exception $e) {}
+
+    // Extract hero_image: if provided and not empty, use it. Otherwise keep existing from DB!
+    $raw_hero_image = array_key_exists('hero_image', $input)
         ? trim((string)($input['hero_image'] ?? ''))
-        : (array_key_exists('hero_image', $contentArr) ? trim((string)($contentArr['hero_image'] ?? '')) : null);
+        : (array_key_exists('hero_image', $contentArr) ? trim((string)($contentArr['hero_image'] ?? '')) : '');
 
-    $hero_overlay_opacity = array_key_exists('hero_overlay_opacity', $input)
+    $final_hero_image = !empty($raw_hero_image) 
+        ? $raw_hero_image 
+        : ($existingHeroRow['hero_image'] ?? null);
+
+    $raw_overlay_opacity = array_key_exists('hero_overlay_opacity', $input) && $input['hero_overlay_opacity'] !== null && $input['hero_overlay_opacity'] !== ''
         ? max(0, min(100, intval($input['hero_overlay_opacity'])))
-        : (array_key_exists('hero_overlay_opacity', $contentArr) ? max(0, min(100, intval($contentArr['hero_overlay_opacity']))) : null);
+        : (array_key_exists('hero_overlay_opacity', $contentArr) && $contentArr['hero_overlay_opacity'] !== null && $contentArr['hero_overlay_opacity'] !== ''
+            ? max(0, min(100, intval($contentArr['hero_overlay_opacity'])))
+            : null);
 
-    // Clean up old disk image if hero_image explicitly changed or cleared
-    if ($hero_image !== null) {
-        $oldStmt = $pdo->prepare("SELECT hero_image FROM mdx_cms_blocks WHERE block_key = ? LIMIT 1");
-        $oldStmt->execute([$block_key]);
-        $oldHeroImg = $oldStmt->fetchColumn();
-        if ($oldHeroImg && $oldHeroImg !== $hero_image) {
-            deleteHeroImageFile($oldHeroImg);
-        }
-        if ($hero_image === '') {
-            $hero_image = null;
-        }
+    $final_hero_overlay_opacity = ($raw_overlay_opacity !== null)
+        ? $raw_overlay_opacity
+        : (isset($existingHeroRow['hero_overlay_opacity']) && $existingHeroRow['hero_overlay_opacity'] !== null ? intval($existingHeroRow['hero_overlay_opacity']) : 45);
+
+    // Also persist hero_image into contentArr so JSON has it
+    if (!empty($final_hero_image)) {
+        $contentArr['hero_image'] = $final_hero_image;
+        $contentArr['hero_overlay_opacity'] = $final_hero_overlay_opacity;
+        $content_json = json_encode($contentArr, JSON_UNESCAPED_UNICODE);
     }
 
     $stmt = $pdo->prepare("
         INSERT INTO mdx_cms_blocks (block_key, content_json, hero_image, hero_overlay_opacity)
-        VALUES (?, ?, ?, COALESCE(?, 50))
+        VALUES (?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
             content_json = VALUES(content_json),
-            hero_image = COALESCE(?, hero_image),
-            hero_overlay_opacity = COALESCE(?, hero_overlay_opacity),
+            hero_image = COALESCE(VALUES(hero_image), hero_image),
+            hero_overlay_opacity = COALESCE(VALUES(hero_overlay_opacity), hero_overlay_opacity),
             updated_at = CURRENT_TIMESTAMP
     ");
-    // If hero_image was explicitly cleared to null in payload, force NULL
-    if (array_key_exists('hero_image', $contentArr) && empty($contentArr['hero_image'])) {
-        $stmt = $pdo->prepare("
-            INSERT INTO mdx_cms_blocks (block_key, content_json, hero_image, hero_overlay_opacity)
-            VALUES (?, ?, NULL, COALESCE(?, 50))
-            ON DUPLICATE KEY UPDATE
-                content_json = VALUES(content_json),
-                hero_image = NULL,
-                hero_overlay_opacity = COALESCE(?, hero_overlay_opacity),
-                updated_at = CURRENT_TIMESTAMP
-        ");
-        $stmt->execute([$block_key, $content_json, $hero_overlay_opacity, $hero_overlay_opacity]);
-    } else {
-        $stmt->execute([$block_key, $content_json, $hero_image, $hero_overlay_opacity, $hero_image, $hero_overlay_opacity]);
-    }
+    $stmt->execute([$block_key, $content_json, $final_hero_image, $final_hero_overlay_opacity]);
 
     echo json_encode([
         'status' => 'success',
         'message' => 'CMS bloku yadda saxlandı',
         'block_key' => $block_key,
-        'hero_image' => $hero_image
+        'hero_image' => $final_hero_image
     ], JSON_UNESCAPED_UNICODE);
     exit();
 }

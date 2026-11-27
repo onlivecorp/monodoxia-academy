@@ -19,3 +19,4 @@ export default function SocialIcon({ icon = 'public', className = '', svgClassNa
 
   return <span className={`material-symbols-outlined ${className}`}>{icon}</span>;
 }
+

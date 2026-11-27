@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { getLocalized } from './i18n/localize';
 import { AppProvider, useApp } from './context/AppContext';

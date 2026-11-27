@@ -213,8 +213,14 @@ export default function Hero() {
     return ['Özünü', 'tanı.'];
   }, [title1]);
 
-  const heroBgImage = (hero.hero_image || '').trim();
-  const hasHeroBgImage = Boolean(heroBgImage);
+  const rawHeroBg = (hero.hero_image || '').trim();
+  const heroBgImage = (() => {
+    if (!rawHeroBg) return '';
+    if (rawHeroBg.startsWith('http://') || rawHeroBg.startsWith('https://') || rawHeroBg.startsWith('data:')) return rawHeroBg;
+    return rawHeroBg.startsWith('/') ? rawHeroBg : `/${rawHeroBg}`;
+  })();
+  const [heroBgFailed, setHeroBgFailed] = useState(false);
+  const hasHeroBgImage = Boolean(heroBgImage) && !heroBgFailed;
   const heroOverlayOpacity = hero.hero_overlay_opacity !== undefined && hero.hero_overlay_opacity !== null
     ? Math.max(0, Math.min(100, Number(hero.hero_overlay_opacity)))
     : 50;
@@ -222,13 +228,8 @@ export default function Hero() {
   return (
     <section
       className={`relative overflow-hidden pt-12 pb-20 md:pt-16 md:pb-28 border-b border-[#e2d9c8]/70 ${
-        hasHeroBgImage ? 'bg-[#fbf9f5] bg-cover bg-center bg-no-repeat' : 'bg-[#fbf9f5]'
+        hasHeroBgImage ? 'bg-[#071326]' : 'bg-[#fbf9f5]'
       }`}
-      style={
-        hasHeroBgImage
-          ? { backgroundImage: `url("${heroBgImage}")` }
-          : undefined
-      }
     >
       {/* AMBIENT LUXURY GLOW & GEOMETRIC ACCENTS (OR BACKGROUND IMAGE OVERLAY) */}
       {hasHeroBgImage ? (
@@ -236,10 +237,11 @@ export default function Hero() {
           <img
             src={heroBgImage}
             alt=""
-            loading="lazy"
+            loading="eager"
             decoding="async"
+            onError={() => setHeroBgFailed(true)}
             aria-hidden="true"
-            className="sr-only"
+            className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-opacity duration-500"
           />
           <div
             className="absolute inset-0 pointer-events-none transition-opacity duration-300"

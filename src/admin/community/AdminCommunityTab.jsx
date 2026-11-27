@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import AdminInlineTranslator from '../shared/AdminInlineTranslator';
 import AdminConfirmModal from '../shared/AdminConfirmModal';

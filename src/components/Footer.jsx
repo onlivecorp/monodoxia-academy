@@ -69,9 +69,9 @@ export default function Footer() {
           </div>
 
           {/* NAV LINKS */}
-          <div className="lg:col-span-3 space-y-3">
+          <div className="lg:col-span-3 space-y-3 flex flex-col items-center md:items-start text-center md:text-left">
             <div className="font-label-sm text-label-sm text-secondary-fixed tracking-widest uppercase">{t('footer_nav')}</div>
-            <ul className="space-y-2 font-body-md text-body-md">
+            <ul className="space-y-2 font-body-md text-body-md flex flex-col items-center md:items-start">
               <li>
                 <a
                   className="hover:text-on-primary transition-colors text-secondary-fixed font-medium cursor-pointer"
@@ -148,9 +148,9 @@ export default function Footer() {
           </div>
 
           {/* CONTACT */}
-          <div className="lg:col-span-4 space-y-3.5">
+          <div className="lg:col-span-4 space-y-3.5 flex flex-col items-center md:items-start text-center md:text-left">
             <div className="font-label-sm text-label-sm text-secondary-fixed tracking-widest uppercase">{t('footer_contact_info')}</div>
-            <ul className="space-y-3 font-body-md text-body-md text-on-primary-container">
+            <ul className="space-y-3 font-body-md text-body-md text-on-primary-container flex flex-col items-center md:items-start">
               <li className="flex items-start justify-center md:justify-start gap-2.5">
                 <span className="material-symbols-outlined text-[19px] text-secondary shrink-0 mt-0.5">location_on</span>
                 <span className="leading-snug">

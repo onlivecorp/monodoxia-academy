@@ -17,9 +17,13 @@ export default function PageHero({
 
   const blockData = adminCmsBlock ? homeContent?.[adminCmsBlock] : null;
   const rawHeroImage = (heroImage || blockData?.hero_image || '').trim();
-  const effectiveHeroImage = (rawHeroImage.startsWith('api.php') || rawHeroImage.startsWith('uploads/'))
-    ? `/${rawHeroImage}`
-    : rawHeroImage;
+  const effectiveHeroImage = (() => {
+    if (!rawHeroImage) return '';
+    if (rawHeroImage.startsWith('http://') || rawHeroImage.startsWith('https://') || rawHeroImage.startsWith('data:')) {
+      return rawHeroImage;
+    }
+    return rawHeroImage.startsWith('/') ? rawHeroImage : `/${rawHeroImage}`;
+  })();
 
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
@@ -30,7 +34,7 @@ export default function PageHero({
   const hasHeroImage = Boolean(effectiveHeroImage) && !heroImgFailed;
   const overlayOpacity = blockData?.hero_overlay_opacity !== undefined && blockData?.hero_overlay_opacity !== null
     ? Math.max(0, Math.min(100, Number(blockData.hero_overlay_opacity)))
-    : 50;
+    : 45;
 
   const handleAdminEdit = () => {
     if (setAdminModalTab) setAdminModalTab('pages');
@@ -41,16 +45,11 @@ export default function PageHero({
     <div
       className={`relative overflow-hidden border-b border-outline-variant/60 pt-8 pb-12 sm:pt-12 sm:pb-16 ${
         hasHeroImage
-          ? 'bg-[#071326] bg-cover bg-center bg-no-repeat'
+          ? 'bg-[#071326]'
           : 'bg-gradient-to-b from-surface-container-low via-surface to-background'
       }`}
-      style={
-        hasHeroImage
-          ? { backgroundImage: `url("${effectiveHeroImage}")` }
-          : undefined
-      }
     >
-      {/* Semi-transparent readability overlay when custom hero image is active */}
+      {/* Semi-transparent readability overlay and full background image when custom hero is active */}
       {hasHeroImage ? (
         <>
           <img
@@ -60,14 +59,13 @@ export default function PageHero({
             decoding="async"
             referrerPolicy={effectiveHeroImage.startsWith('http') ? 'no-referrer' : undefined}
             onError={() => setHeroImgFailed(true)}
-            aria-hidden="true"
-            className="sr-only"
+            className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-opacity duration-500"
           />
           <div
             className="absolute inset-0 pointer-events-none transition-opacity duration-300"
             style={{ backgroundColor: `rgba(7, 19, 38, ${overlayOpacity / 100})` }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#071326]/65 via-transparent to-[#071326]/30 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#071326]/75 via-[#071326]/20 to-[#071326]/40 pointer-events-none" />
         </>
       ) : (
         /* Decorative luxury background glow (default fallback) */

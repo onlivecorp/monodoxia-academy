@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import AdminCategoryManagerModal from '../shared/AdminCategoryManagerModal';
 
 export default function AdminCourseCategoriesModal({ isOpen, onClose, onSelectCategory }) {

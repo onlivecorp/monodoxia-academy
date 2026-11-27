@@ -111,7 +111,15 @@ function HeroBackgroundImageField({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            className="admin-input"
+            placeholder="Şəkil URL-i (və ya fayl seçin)"
+            value={heroImage || ''}
+            onChange={(e) => onImageChange(e.target.value.trim())}
+            style={{ width: '220px', padding: '6px 10px', fontSize: '11px' }}
+          />
           <label
             className="admin-btn-secondary"
             style={{
