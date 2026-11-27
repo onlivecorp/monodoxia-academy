@@ -116,13 +116,6 @@ export default function AboutPage() {
                   <span>{getLocalized(about, 'manifestoBtn1Text', currentLang, defaultLang) || t('about_btn_academy')}</span>
                   <span className="material-symbols-outlined text-[17px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
                 </button>
-                <button
-                  onClick={() => navigateTo('club')}
-                  className="w-full sm:w-auto px-8 py-4 rounded-xl border border-[#c5a059]/50 text-[#e5c57d] hover:bg-[#c5a059]/15 font-semibold text-xs sm:text-sm tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[17px]">diamond</span>
-                  <span>{getLocalized(about, 'manifestoBtn2Text', currentLang, defaultLang) || t('about_btn_club')}</span>
-                </button>
               </div>
 
             </div>

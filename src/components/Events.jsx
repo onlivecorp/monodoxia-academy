@@ -203,10 +203,10 @@ export default function Events() {
               {t('events_empty_desc') || 'Yaxın günlərdə yeni canlı ustad dərsləri, interaktiv sual-cavab vebinarları və ekspert seminarları elan olunacaqdır.'}
             </p>
             <button
-              onClick={() => navigateTo ? navigateTo('club') : null}
+              onClick={() => navigateTo ? navigateTo('events') : null}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#070f1e] text-white text-xs font-semibold tracking-wide shadow-md hover:bg-[#112240] transition-colors"
             >
-              <span>{t('events_join_club_btn') || 'Zənginlər Klubu İcmasına Qoşul'}</span>
+              <span>{t('events_calendar_btn') || 'Təlimlər Təqviminə Bax'}</span>
               <span className="material-symbols-outlined text-[16px] text-[#c5a059]">arrow_forward</span>
             </button>
           </div>

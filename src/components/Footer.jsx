@@ -102,15 +102,6 @@ export default function Footer() {
               <li>
                 <a
                   className="text-on-primary-container hover:text-on-primary transition-colors cursor-pointer"
-                  href={getPageUrl ? getPageUrl('club') : '/club'}
-                  onClick={(e) => { e.preventDefault(); navigateTo('club'); }}
-                >
-                  {t('nav_club')}
-                </a>
-              </li>
-              <li>
-                <a
-                  className="text-on-primary-container hover:text-on-primary transition-colors cursor-pointer"
                   href={getPageUrl ? getPageUrl('tedbirler') : '/tedbirler'}
                   onClick={(e) => { e.preventDefault(); navigateTo('tedbirler'); }}
                 >

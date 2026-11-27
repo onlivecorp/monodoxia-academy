@@ -57,7 +57,8 @@ export default function Hero() {
   const btnPrimaryStyle = hero.btnPrimaryStyle || 'dark';
   const btnPrimaryNewTab = hero.btnPrimaryNewTab === true;
 
-  const showBtnSecondary = hero.showBtnSecondary !== false;
+  const isClubSecondary = (!hero.btnSecondaryLink || hero.btnSecondaryLink === 'club' || hero.btnSecondaryLink === '/club') || (secondaryBtnText && (secondaryBtnText.toLowerCase().includes('klub') || secondaryBtnText.toLowerCase().includes('club')));
+  const showBtnSecondary = hero.showBtnSecondary !== false && !isClubSecondary;
   const btnSecondaryIcon = hero.btnSecondaryIcon || 'arrow_forward';
   const btnSecondaryShowIcon = hero.btnSecondaryShowIcon !== false;
   const btnSecondaryStyle = hero.btnSecondaryStyle || 'glass';

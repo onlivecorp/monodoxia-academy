@@ -78,7 +78,7 @@ export default function Header() {
     { id: 'services', pageId: 'services', label: 'Xidmətlərimiz', labelKey: 'nav_services', type: 'internal', href: '/xidmetler', icon: 'hub', visible: true, openInNewTab: false, order: 1 },
     { id: 'akademiya', pageId: 'akademiya', label: 'Akademiya', labelKey: 'nav_academy', type: 'internal', href: '/akademiya', icon: 'school', visible: true, openInNewTab: false, order: 2 },
     { id: 'koucinq', pageId: 'koucinq', label: 'Komanda', labelKey: 'nav_coaching', type: 'internal', href: '/komanda', icon: 'psychology', visible: true, openInNewTab: false, order: 3 },
-    { id: 'club', pageId: 'club', label: 'Zənginlər Klubu', labelKey: 'nav_club', type: 'internal', href: '/club', icon: 'diamond', visible: true, openInNewTab: false, order: 4 },
+    { id: 'club', pageId: 'club', label: 'Zənginlər Klubu', labelKey: 'nav_club', type: 'internal', href: '/club', icon: 'diamond', visible: false, openInNewTab: false, order: 4 },
     { id: 'tedbirler', pageId: 'tedbirler', label: 'Təlimlər', labelKey: 'nav_events', type: 'internal', href: '/tedbirler', icon: 'event', visible: true, openInNewTab: false, order: 5 },
     { id: 'icma', pageId: 'icma', label: 'Bloq', labelKey: 'nav_community', type: 'internal', href: '/bloq', icon: 'auto_stories', visible: true, openInNewTab: false, order: 6 },
     { id: 'haqqimizda', pageId: 'haqqimizda', label: 'Haqqımızda', labelKey: 'nav_about', type: 'internal', href: '/haqqimizda', icon: 'info', visible: true, openInNewTab: false, order: 7 },
@@ -101,7 +101,7 @@ export default function Header() {
     : DEFAULT_FALLBACK_LINKS;
 
   const activeNavItems = [...rawNavItems]
-    .filter(item => item.visible !== false)
+    .filter(item => item.visible !== false && item.id !== 'club' && item.pageId !== 'club' && item.labelKey !== 'nav_club')
     .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
   const navLinks = activeNavItems.map(item => {
