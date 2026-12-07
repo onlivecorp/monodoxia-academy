@@ -6,10 +6,6 @@ import { lazy } from 'react';
  */
 export function lazyRetry(componentImport) {
   return lazy(async () => {
-    const pageHasBeenForceRefreshed = JSON.parse(
-      window.sessionStorage.getItem('monodoxia_page_force_refreshed') || 'false'
-    );
-
     try {
       return await componentImport();
     } catch (error) {
@@ -21,14 +17,22 @@ export function lazyRetry(componentImport) {
         errorMsg.includes('error loading dynamically imported module') ||
         error?.name === 'ChunkLoadError';
 
-      if (isDynamicImportError && !pageHasBeenForceRefreshed) {
-        window.sessionStorage.clear();
-        window.sessionStorage.setItem('monodoxia_page_force_refreshed', 'true');
-        window.location.href = window.location.pathname + '?_t=' + Date.now();
-        return new Promise(() => {});
+      if (isDynamicImportError && typeof window !== 'undefined') {
+        try {
+          const lastRetry = parseInt(window.sessionStorage.getItem('monodoxia_chunk_retry_at') || '0', 10);
+          const now = Date.now();
+          if (!lastRetry || now - lastRetry > 10000) {
+            window.sessionStorage.setItem('monodoxia_chunk_retry_at', String(now));
+            const url = new URL(window.location.href);
+            url.searchParams.set('_t', String(now));
+            window.location.replace(url.toString());
+            return await new Promise((_, reject) => {
+              setTimeout(() => reject(error), 4000);
+            });
+          }
+        } catch (e) {}
       }
       throw error;
     }
   });
 }
-

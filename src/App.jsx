@@ -27,7 +27,7 @@ const ExpertProfileModal = lazyRetry(() => import('./components/modals/ExpertPro
 const CertificateVerifyPage = lazyRetry(() => import('./certificates/CertificateVerifyPage'));
 
 import HomePage from './pages/HomePage';
-const ServicesPage = lazyRetry(() => import('./pages/ServicesPage'));
+import ServicesPage from './pages/ServicesPage';
 const AcademyPage = lazyRetry(() => import('./pages/AcademyPage'));
 const CoachingPage = lazyRetry(() => import('./pages/CoachingPage'));
 const ClubPage = lazyRetry(() => import('./pages/ClubPage'));
