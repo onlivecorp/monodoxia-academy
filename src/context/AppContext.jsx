@@ -1006,6 +1006,16 @@ export function AppProvider({ children }) {
     return resolvePageFromLocation(initialSlugs);
   });
 
+  const [activeAreaId, setActiveAreaId] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('area') || null;
+    } catch (e) {
+      return null;
+    }
+  });
+
   const getPageSlug = (pageId) => {
     return resolvePageSlug(pageId, platformSettings?.pageSlugs || platformSettings?.page_slugs);
   };
@@ -1019,6 +1029,10 @@ export function AppProvider({ children }) {
     const handleLocationChange = () => {
       const page = resolvePageFromLocation(platformSettings?.pageSlugs || platformSettings?.page_slugs);
       setCurrentPage(page);
+      try {
+        const params = new URLSearchParams(window.location.search);
+        setActiveAreaId(params.get('area') || null);
+      } catch (e) {}
     };
     window.addEventListener('popstate', handleLocationChange);
     window.addEventListener('hashchange', handleLocationChange);
@@ -1051,7 +1065,7 @@ export function AppProvider({ children }) {
     const targetUrl = resolvePageUrl(target, platformSettings?.pageSlugs || platformSettings?.page_slugs);
 
     try {
-      if (window.location.pathname !== targetUrl || window.location.hash) {
+      if (window.location.pathname !== targetUrl || window.location.search || window.location.hash) {
         window.history.pushState({ page: target }, '', targetUrl);
       }
     } catch (e) {
@@ -1059,8 +1073,28 @@ export function AppProvider({ children }) {
       window.location.hash = slug || target;
     }
 
+    setActiveAreaId(null);
     setCurrentPage(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAreaDetail = (areaOrId) => {
+    const areaId = typeof areaOrId === 'object' ? (areaOrId?.id || areaOrId?.key) : areaOrId;
+    if (!areaId) return;
+    const targetUrl = resolvePageUrl('services', platformSettings?.pageSlugs || platformSettings?.page_slugs);
+    const fullUrl = `${targetUrl}?area=${encodeURIComponent(areaId)}`;
+    try {
+      if (typeof window !== 'undefined') {
+        window.history.pushState({ page: 'services', area: areaId }, '', fullUrl);
+      }
+    } catch (e) {}
+    setCurrentPage('services');
+    setActiveAreaId(areaId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closeAreaDetail = () => {
+    navigateTo('services');
   };
 
   const updatePageSlugs = (newSlugs) => {
@@ -5662,6 +5696,10 @@ export function AppProvider({ children }) {
     currentPage,
     setCurrentPage,
     navigateTo,
+    activeAreaId,
+    setActiveAreaId,
+    openAreaDetail,
+    closeAreaDetail,
     getPageSlug,
     getPageUrl,
     updatePageSlugs,

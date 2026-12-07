@@ -4,6 +4,7 @@ import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
 import PageHero from '../components/PageHero';
 import CourseCard from '../components/cards/CourseCard';
+import AreaDetailPage from './AreaDetailPage';
 import { AREAS } from '../data/mockData';
 
 export default function ServicesPage() {
@@ -15,6 +16,9 @@ export default function ServicesPage() {
     categoriesList = [],
     getCategoryLabel,
     openApplication,
+    activeAreaId,
+    openAreaDetail,
+    closeAreaDetail,
     navigateTo
   } = useApp();
 
@@ -56,6 +60,10 @@ export default function ServicesPage() {
   const areasBadge = (getLocalized && getLocalized(areas, 'badge', currentLang, defaultLang, t ? t('areas_badge') : '')) || (t ? t('areas_badge') : '') || 'İnkişaf Sahələri';
   const areasTitle = (getLocalized && getLocalized(areas, 'title', currentLang, defaultLang, t ? t('areas_title') : '')) || (t ? t('areas_title') : '') || '8 Fərqli İnkişaf İstiqaməti';
   const areasDesc = (getLocalized && getLocalized(areas, 'desc', currentLang, defaultLang, t ? t('areas_desc') : '')) || (t ? t('areas_desc') : '') || 'Şüur, emosiyalar, münasibətlər və daxili balans üzrə ixtisaslaşmış akademik metodologiyalar.';
+
+  if (activeAreaId) {
+    return <AreaDetailPage areaId={activeAreaId} onBack={closeAreaDetail} />;
+  }
 
   const handleAreaClick = (e, targetLink) => {
     if (!targetLink || typeof targetLink !== 'string') return;
@@ -153,14 +161,29 @@ export default function ServicesPage() {
               return (
                 <div
                   key={itemKey}
-                  className="group relative bg-white/85 hover:bg-white p-7 rounded-2xl border border-[#e2d9c8]/75 hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/12 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden"
+                  onClick={() => openAreaDetail && openAreaDetail(a)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openAreaDetail && openAreaDetail(a);
+                    }
+                  }}
+                  className="group relative bg-white/85 hover:bg-white p-7 rounded-2xl border border-[#e2d9c8]/75 hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/12 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden cursor-pointer"
                 >
                   <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                   <div>
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#fbf9f5] to-[#f5f0e6] group-hover:bg-gradient-to-br group-hover:from-[#070f1e] group-hover:to-[#112240] border border-[#c5a059]/30 group-hover:border-[#070f1e] text-[#8a6a1f] group-hover:text-[#c5a059] flex items-center justify-center transition-all duration-300 shadow-sm mb-5">
-                      <span className="material-symbols-outlined text-[24px] transition-transform duration-300 group-hover:scale-110">
-                        {itemIcon}
+                    <div className="flex items-start justify-between gap-2 mb-5">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#fbf9f5] to-[#f5f0e6] group-hover:bg-gradient-to-br group-hover:from-[#070f1e] group-hover:to-[#112240] border border-[#c5a059]/30 group-hover:border-[#070f1e] text-[#8a6a1f] group-hover:text-[#c5a059] flex items-center justify-center transition-all duration-300 shadow-sm">
+                        <span className="material-symbols-outlined text-[24px] transition-transform duration-300 group-hover:scale-110">
+                          {itemIcon}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#fbf9f5] border border-[#c5a059]/25 text-[10px] font-semibold tracking-wider uppercase text-[#775a19] opacity-80 group-hover:opacity-100 group-hover:border-[#c5a059]/60 transition-all">
+                        <span>{(t && t('common_details')) || 'Ətraflı'}</span>
+                        <span className="material-symbols-outlined text-[13px]">open_in_new</span>
                       </span>
                     </div>
 
@@ -180,7 +203,10 @@ export default function ServicesPage() {
                   <button
                     type="button"
                     className="w-full inline-flex items-center justify-between text-xs font-semibold tracking-wider text-[#070f1e] group-hover:text-[#775a19] uppercase pt-4 border-t border-[#e2d9c8]/50 group-hover:border-[#c5a059]/50 transition-all duration-300 cursor-pointer text-left"
-                    onClick={handleApplyArea}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleApplyArea();
+                    }}
                   >
                     <span>{btnLabel}</span>
                     <span className="material-symbols-outlined text-[16px] text-[#c5a059] transition-transform duration-300 group-hover:translate-x-1">
