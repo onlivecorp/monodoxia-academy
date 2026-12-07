@@ -14,6 +14,7 @@ export default function ServicesPage() {
     areasList = [],
     categoriesList = [],
     getCategoryLabel,
+    openApplication,
     navigateTo
   } = useApp();
 
@@ -120,13 +121,34 @@ export default function ServicesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {activeAreas.map((a, idx) => {
               if (!a) return null;
-              const cardLink = a?.link || '#butun-proqramlar';
-              const btnLabel = (getLocalized && getLocalized(a, 'btnText', currentLang, defaultLang)) || (t && t('area_explore')) || 'Kəşf et';
+              const rawBtnText = (getLocalized && getLocalized(a, 'btnText', currentLang, defaultLang)) || '';
+              const isLegacyExplore = ['kəşf et', 'explore', 'keşfet', 'исследовать', 'узнать больше'].includes(String(rawBtnText).trim().toLowerCase());
+              const btnLabel = (!rawBtnText || isLegacyExplore)
+                ? ((t && (t('area_apply_btn') || t('course_apply_btn'))) || 'Müraciət et')
+                : rawBtnText;
               const itemNumber = (getLocalized && getLocalized(a, 'number', currentLang, defaultLang)) || a?.number || `0${idx + 1}.`;
               const itemTitle = (getLocalized && getLocalized(a, 'title', currentLang, defaultLang)) || a?.title || '';
               const itemDesc = (getLocalized && getLocalized(a, 'desc', currentLang, defaultLang)) || a?.desc || '';
               const itemIcon = a?.icon || 'psychology';
               const itemKey = a?.id || `area-${idx}`;
+
+              const handleApplyArea = () => {
+                if (openApplication) {
+                  openApplication(
+                    {
+                      ...a,
+                      id: itemKey,
+                      title: itemTitle,
+                      number: itemNumber,
+                      icon: itemIcon,
+                      desc: itemDesc,
+                      price: ''
+                    },
+                    'area',
+                    { allowGuest: true }
+                  );
+                }
+              };
 
               return (
                 <div
@@ -155,16 +177,16 @@ export default function ServicesPage() {
                     </p>
                   </div>
 
-                  <a
-                    className="inline-flex items-center justify-between text-xs font-semibold tracking-wider text-[#070f1e] group-hover:text-[#775a19] uppercase pt-4 border-t border-[#e2d9c8]/50 group-hover:border-[#c5a059]/50 transition-all duration-300 cursor-pointer"
-                    href={cardLink}
-                    onClick={(e) => handleAreaClick(e, cardLink)}
+                  <button
+                    type="button"
+                    className="w-full inline-flex items-center justify-between text-xs font-semibold tracking-wider text-[#070f1e] group-hover:text-[#775a19] uppercase pt-4 border-t border-[#e2d9c8]/50 group-hover:border-[#c5a059]/50 transition-all duration-300 cursor-pointer text-left"
+                    onClick={handleApplyArea}
                   >
                     <span>{btnLabel}</span>
                     <span className="material-symbols-outlined text-[16px] text-[#c5a059] transition-transform duration-300 group-hover:translate-x-1">
                       arrow_forward
                     </span>
-                  </a>
+                  </button>
                 </div>
               );
             })}

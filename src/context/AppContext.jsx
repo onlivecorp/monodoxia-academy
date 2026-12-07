@@ -3418,8 +3418,9 @@ export function AppProvider({ children }) {
   // MƏRKƏZLƏŞDİRİLMİŞ MÜRACİƏT VƏ QEYDİYYAT SİSTEMİ
   // ========================================================
 
-  const openApplication = (targetItem, targetType = 'course') => {
-    if (!currentUser) {
+  const openApplication = (targetItem, targetType = 'course', options = {}) => {
+    const allowGuest = Boolean(options?.allowGuest || targetType === 'area');
+    if (!currentUser && !allowGuest) {
       setAuthModalTab('login');
       setAuthModalOpen(true);
       showToast('Müraciət etmək üçün zəhmət olmasa daxil olun və ya qeydiyyatdan keçin.', 'warning');
@@ -3444,7 +3445,8 @@ export function AppProvider({ children }) {
       title: title,
       price: price,
       speaker: targetItem.speaker || targetItem.instructor || null,
-      duration: targetItem.duration || targetItem.datetime || null
+      duration: targetItem.duration || targetItem.datetime || null,
+      allowGuest
     });
     setApplicationModalOpen(true);
     if (targetType === 'event') {
@@ -3474,31 +3476,42 @@ export function AppProvider({ children }) {
   };
 
   const submitApplication = (formData) => {
-    if (!currentUser) {
+    const isGuestSubmission = !currentUser && Boolean(formData.isGuest || formData.targetType === 'area');
+    if (!currentUser && !isGuestSubmission) {
       setAuthModalTab('login');
       setAuthModalOpen(true);
       return { success: false, error: 'İstifadəçi daxil olmayıb' };
     }
 
-    // Duplicate Check
-    const duplicate = applicationsList.find(a =>
-      a.userId === currentUser.id &&
-      a.targetId === formData.targetId &&
-      !['Rədd edildi', 'Ləğv edildi'].includes(a.status) &&
-      !a.archived
-    );
+    const effectiveUserId = currentUser ? currentUser.id : (`guest-${Date.now()}`);
+    const effectiveUserName = currentUser
+      ? (`${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.name || 'İstifadəçi')
+      : (String(formData.guestName || '').trim() || 'Qonaq Ziyarətçi');
+    const effectiveUserEmail = currentUser
+      ? currentUser.email
+      : (String(formData.guestEmail || '').trim() || 'qonaq@monodoxia.academy');
 
-    if (duplicate) {
-      showToast(`Siz artıq "${formData.targetTitle}" üzrə müraciət etmisiniz. Cari status: ${duplicate.status}`, 'warning');
-      return { success: false, duplicate: true, existing: duplicate };
+    // Duplicate Check (for logged-in users)
+    if (currentUser) {
+      const duplicate = applicationsList.find(a =>
+        a.userId === currentUser.id &&
+        a.targetId === formData.targetId &&
+        !['Rədd edildi', 'Ləğv edildi'].includes(a.status) &&
+        !a.archived
+      );
+
+      if (duplicate) {
+        showToast(`Siz artıq "${formData.targetTitle}" üzrə müraciət etmisiniz. Cari status: ${duplicate.status}`, 'warning');
+        return { success: false, duplicate: true, existing: duplicate };
+      }
     }
 
     const newApp = {
       id: generateSecureId('APP'),
-      userId: currentUser.id,
-      userName: `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || currentUser.name || 'İstifadəçi',
-      userEmail: currentUser.email,
-      userPhone: formData.userPhone || currentUser.phone || '',
+      userId: effectiveUserId,
+      userName: effectiveUserName,
+      userEmail: effectiveUserEmail,
+      userPhone: formData.userPhone || currentUser?.phone || '',
       targetType: formData.targetType,
       targetId: formData.targetId,
       targetTitle: formData.targetTitle,
@@ -3515,21 +3528,24 @@ export function AppProvider({ children }) {
 
     setApplicationsList(prev => [newApp, ...prev]);
 
-    // Send internal notification
-    const newNotif = {
-      id: 'notif-' + Date.now(),
-      userId: currentUser.id,
-      title: 'Müraciətiniz Qəbul Edildi',
-      message: `"${formData.targetTitle}" üzrə müraciətiniz qeydə alındı. Administrator tərəfindən baxılır.`,
-      type: 'info',
-      isRead: false,
-      createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16)
-    };
-    setUserNotifications(prev => {
-      const next = [newNotif, ...prev];
-      safeSetLocalStorage('monodoxia_notifications', next);
-      return next;
-    });
+    // Send internal notification (for logged-in users)
+    const notifId = 'notif-' + Date.now();
+    if (currentUser) {
+      const newNotif = {
+        id: notifId,
+        userId: currentUser.id,
+        title: 'Müraciətiniz Qəbul Edildi',
+        message: `"${formData.targetTitle}" üzrə müraciətiniz qeydə alındı. Administrator tərəfindən baxılır.`,
+        type: 'info',
+        isRead: false,
+        createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16)
+      };
+      setUserNotifications(prev => {
+        const next = [newNotif, ...prev];
+        safeSetLocalStorage('monodoxia_notifications', next);
+        return next;
+      });
+    }
 
     setApplicationModalOpen(false);
     showToast(`Müraciətiniz uğurla göndərildi: ${formData.targetTitle}`, 'success');
@@ -3548,7 +3564,7 @@ export function AppProvider({ children }) {
         price: newApp.price,
         form_responses: newApp.formResponses,
         user_note: newApp.userNote,
-        notification_id: newNotif.id
+        notification_id: notifId
       }).catch(() => {});
     } catch (e) {}
 

@@ -467,6 +467,7 @@ export const STATUS_TRANSLATION_MAP = {
 
 export const TARGET_TYPE_TRANSLATIONS = {
   course: { az: 'Kurs', en: 'Course', tr: 'Kurs', ru: 'Курс' },
+  area: { az: 'İnkişaf İstiqaməti', en: 'Development Pathway', tr: 'Gelişim Rotası', ru: 'Направление развития' },
   club: { az: 'Klub', en: 'Club', tr: 'Kulüp', ru: 'Клуб' },
   event: { az: 'Tədbir', en: 'Event', tr: 'Etkinlik', ru: 'Мероприятие' },
   webinar: { az: 'Vebinar', en: 'Webinar', tr: 'Webinar', ru: 'Вебинар' },

@@ -471,6 +471,7 @@ export default function AdminApplicationsTab() {
               >
                 <option value="all">Bütün Kateqoriyalar</option>
                 <option value="coach_booking">Ekspert / Kouç Rezervasiyaları</option>
+                <option value="area">İnkişaf İstiqamətləri</option>
                 <option value="course">Akademiya Kursları</option>
                 <option value="club">Zənginlər Klubu</option>
                 <option value="event">Tədbirlər</option>

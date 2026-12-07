@@ -6,7 +6,7 @@ import { AREAS } from '../data/mockData';
 
 export default function Areas() {
   const { t, currentLang, defaultLang } = useLanguage();
-  const { homeContent, areasList, navigateTo } = useApp();
+  const { homeContent, areasList, openApplication, navigateTo } = useApp();
   const areas = homeContent?.areas || {};
 
   const activeAreas = (areas?.items && Array.isArray(areas.items) && areas.items.length > 0)
@@ -84,14 +84,37 @@ export default function Areas() {
         {/* DYNAMIC AREAS GRID */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {activeAreas.map((a, idx) => {
-            const cardLink = a.link || generalLink || '#akademiya';
-            const btnLabel = getLocalized(a, 'btnText', currentLang, defaultLang) ||
-                             generalBtnText ||
-                             t('area_explore');
+            const rawBtnText = getLocalized(a, 'btnText', currentLang, defaultLang) || '';
+            const isLegacyExplore = ['kəşf et', 'explore', 'keşfet', 'исследовать', 'узнать больше'].includes(String(rawBtnText).trim().toLowerCase());
+            const btnLabel = (!rawBtnText || isLegacyExplore)
+              ? (t('area_apply_btn') || t('course_apply_btn') || 'Müraciət et')
+              : rawBtnText;
+
+            const itemNumber = getLocalized(a, 'number', currentLang, defaultLang) || a?.number || `0${idx + 1}.`;
+            const itemTitle = getLocalized(a, 'title', currentLang, defaultLang) || a?.title || '';
+            const itemDesc = getLocalized(a, 'desc', currentLang, defaultLang) || a?.desc || '';
+            const itemKey = a?.id || `area-${idx}`;
+
+            const handleApplyArea = () => {
+              if (openApplication) {
+                openApplication(
+                  {
+                    ...a,
+                    id: itemKey,
+                    title: itemTitle,
+                    number: itemNumber,
+                    desc: itemDesc,
+                    price: ''
+                  },
+                  'area',
+                  { allowGuest: true }
+                );
+              }
+            };
 
             return (
               <div
-                key={a.id || idx}
+                key={itemKey}
                 className="group relative bg-white/75 hover:bg-white p-7 rounded-2xl border border-[#e2d9c8]/75 hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/12 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden"
               >
                 {/* Subtle Top Accent Shimmer on Hover */}
@@ -107,31 +130,31 @@ export default function Areas() {
 
                   {/* NUMBER / CATEGORY */}
                   <span className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#775a19] mb-1.5 font-sans">
-                    {getLocalized(a, 'number', currentLang, defaultLang)}
+                    {itemNumber}
                   </span>
 
                   {/* TITLE */}
                   <h3 className="font-serif text-xl font-semibold text-[#070f1e] group-hover:text-[#775a19] transition-colors mb-3 leading-snug">
-                    {getLocalized(a, 'title', currentLang, defaultLang)}
+                    {itemTitle}
                   </h3>
 
                   {/* DESC */}
                   <p className="text-sm text-slate-600 leading-relaxed font-normal mb-6">
-                    {getLocalized(a, 'desc', currentLang, defaultLang)}
+                    {itemDesc}
                   </p>
                 </div>
 
-                {/* ACTION LINK */}
-                <a
-                  className="inline-flex items-center justify-between text-xs font-semibold tracking-wider text-[#070f1e] group-hover:text-[#775a19] uppercase pt-4 border-t border-[#e2d9c8]/50 group-hover:border-[#c5a059]/50 transition-all duration-300 cursor-pointer"
-                  href={cardLink}
-                  onClick={(e) => handleLinkClick(e, cardLink)}
+                {/* ACTION BUTTON */}
+                <button
+                  type="button"
+                  className="w-full inline-flex items-center justify-between text-xs font-semibold tracking-wider text-[#070f1e] group-hover:text-[#775a19] uppercase pt-4 border-t border-[#e2d9c8]/50 group-hover:border-[#c5a059]/50 transition-all duration-300 cursor-pointer text-left"
+                  onClick={handleApplyArea}
                 >
                   <span>{btnLabel}</span>
                   <span className="material-symbols-outlined text-[16px] text-[#c5a059] transition-transform duration-300 group-hover:translate-x-1">
                     arrow_forward
                   </span>
-                </a>
+                </button>
               </div>
             );
           })}

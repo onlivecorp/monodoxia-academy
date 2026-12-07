@@ -23,9 +23,13 @@ export default function ApplicationModal() {
   const [formResponses, setFormResponses] = useState({});
   const [userPhone, setUserPhone] = useState('');
   const [userNote, setUserNote] = useState('');
+  const [guestName, setGuestName] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
   const [agreed, setAgreed] = useState(true);
   const [validationErrors, setValidationErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+
+  const allowGuestMode = Boolean(activeApplicationTarget?.allowGuest || activeApplicationTarget?.type === 'area');
 
   // Check duplicate
   const existingApp = (currentUser && activeApplicationTarget)
@@ -74,10 +78,12 @@ export default function ApplicationModal() {
 
 
   useEffect(() => {
-    if (activeApplicationTarget && currentUser) {
-      const defaultPhone = currentUser.phone || '+994 ';
+    if (activeApplicationTarget && (currentUser || allowGuestMode)) {
+      const defaultPhone = currentUser?.phone || '+994 ';
       setUserPhone(defaultPhone);
       setUserNote('');
+      setGuestName('');
+      setGuestEmail('');
       setValidationErrors({});
       // Set defaults for select fields
       const initialResp = {};
@@ -93,7 +99,7 @@ export default function ApplicationModal() {
       });
       setFormResponses(initialResp);
     }
-  }, [activeApplicationTarget, currentUser, relevantFields, lang]);
+  }, [activeApplicationTarget, currentUser, allowGuestMode, relevantFields, lang]);
 
   if (!applicationModalOpen || !activeApplicationTarget) return null;
 
@@ -128,6 +134,12 @@ export default function ApplicationModal() {
     const errors = {};
     const finalPhone = (formResponses['fld_phone'] || userPhone || currentUser?.phone || '').trim();
 
+    if (!currentUser && allowGuestMode) {
+      if (!guestName.trim()) {
+        errors.guestName = t('app_field_required') ? `Ad və Soyad ${t('app_field_required')}` : 'Ad və Soyad tələb olunur';
+      }
+    }
+
     relevantFields.forEach(f => {
       if (f.isRequired) {
         const val = formResponses[f.id];
@@ -145,14 +157,17 @@ export default function ApplicationModal() {
 
     setSubmitting(true);
     setTimeout(() => {
-      const result = submitApplication({
+      submitApplication({
         targetType: activeApplicationTarget.type,
         targetId: activeApplicationTarget.id,
         targetTitle: activeApplicationTarget.title,
         price: activeApplicationTarget.price,
-        userPhone: finalPhone || currentUser.phone || '',
+        userPhone: finalPhone || currentUser?.phone || '',
         userNote: userNote.trim(),
-        formResponses: formResponses
+        formResponses: formResponses,
+        isGuest: !currentUser,
+        guestName: guestName.trim(),
+        guestEmail: guestEmail.trim()
       });
       setSubmitting(false);
     }, 300);
@@ -202,7 +217,7 @@ export default function ApplicationModal() {
 
         {/* Content Body */}
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5 text-sm">
-          {!currentUser ? (
+          {!currentUser && !allowGuestMode ? (
             /* Guest Warning State */
             <div className="text-center py-6 px-4">
               <div className="w-14 h-14 rounded-full bg-amber-500/10 text-amber-600 border border-amber-300 mx-auto flex items-center justify-center mb-3">
@@ -321,18 +336,75 @@ export default function ApplicationModal() {
           ) : (
             /* Application Form */
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Profile autofill reminder */}
-              <div className="bg-surface-container/30 border border-outline-variant/40 rounded-lg p-3 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-secondary text-[18px]">verified_user</span>
-                  <span className="text-on-surface-variant">
-                    {t('app_applicant_info')} <strong className="text-primary">{currentUser.firstName} {currentUser.lastName}</strong> ({currentUser.email})
+              {/* Profile autofill reminder or Guest contact fields */}
+              {currentUser ? (
+                <div className="bg-surface-container/30 border border-outline-variant/40 rounded-lg p-3 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-secondary text-[18px]">verified_user</span>
+                    <span className="text-on-surface-variant">
+                      {t('app_applicant_info')} <strong className="text-primary">{currentUser.firstName} {currentUser.lastName}</strong> ({currentUser.email})
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-secondary font-semibold uppercase tracking-wider bg-secondary/10 px-2 py-0.5 rounded">
+                    {t('app_profile_data')}
                   </span>
                 </div>
-                <span className="text-[10px] text-secondary font-semibold uppercase tracking-wider bg-secondary/10 px-2 py-0.5 rounded">
-                  {t('app_profile_data')}
-                </span>
-              </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-700 font-medium flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[16px] text-[#775a19]">person_outline</span>
+                      <span>Sürətli Müraciət Formu</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setApplicationModalOpen(false);
+                        setAuthModalTab('login');
+                        setAuthModalOpen(true);
+                      }}
+                      className="text-[11px] font-semibold text-[#775a19] hover:underline cursor-pointer"
+                    >
+                      Hesabla daxil ol
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-primary mb-1">
+                        {t('contact_name_label') || 'Ad və Soyad'} <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={guestName}
+                        onChange={(e) => {
+                          setGuestName(e.target.value);
+                          if (validationErrors.guestName) {
+                            setValidationErrors(prev => ({ ...prev, guestName: null }));
+                          }
+                        }}
+                        placeholder={t('contact_name_ph') || 'Adınız Soyadınız'}
+                        className="w-full px-3 py-2 rounded border border-outline-variant bg-surface-bright text-xs focus:outline-none focus:border-secondary"
+                      />
+                      {validationErrors.guestName && (
+                        <span className="text-[11px] text-red-500 mt-1 block">{validationErrors.guestName}</span>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-primary mb-1">
+                        {t('contact_email_label') || 'E-poçt ünvanı'}
+                      </label>
+                      <input
+                        type="email"
+                        value={guestEmail}
+                        onChange={(e) => setGuestEmail(e.target.value)}
+                        placeholder="nümunə@email.com"
+                        className="w-full px-3 py-2 rounded border border-outline-variant bg-surface-bright text-xs focus:outline-none focus:border-secondary"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
 
               {/* Dynamic Custom Fields */}

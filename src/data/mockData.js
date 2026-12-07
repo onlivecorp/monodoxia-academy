@@ -7,32 +7,32 @@ export const AREAS = [
     title: "Özünü tanıma və fərqindəlik",
     icon: "explore",
     desc: "Düşüncələrini, dəyərlərini, emosiyalarını və davranışlarını daha dərindən anlamaq.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     link: "https://monodoxia.com/haqqimizda",
     translations: {
       az: {
         number: "01.",
         title: "Özünü tanıma və fərqindəlik",
         desc: "Düşüncələrini, dəyərlərini, emosiyalarını və davranışlarını daha dərindən anlamaq.",
-        btnText: "Kəşf et"
+        btnText: "Müraciət et"
       },
       en: {
         number: "01.",
         title: "Self-Discovery and Awareness",
         desc: "Deeply understanding your thoughts, values, emotions, and behavioral patterns.",
-        btnText: "Explore"
+        btnText: "Apply Now"
       },
       tr: {
         number: "01.",
         title: "Kendini Tanıma ve Farkındalık",
         desc: "Düşüncelerinizi, değerlerinizi, duygularınızı ve davranışlarınızı daha derinden kavramak.",
-        btnText: "Keşfet"
+        btnText: "Başvur"
       },
       ru: {
         number: "01.",
         title: "Самопознание и осознанность",
         desc: "Глубокое понимание своих мыслей, ценностей, эмоций и моделей поведения.",
-        btnText: "Исследовать"
+        btnText: "Подать заявку"
       }
     }
   },
@@ -42,32 +42,32 @@ export const AREAS = [
     title: "Emosional zəka",
     icon: "psychology",
     desc: "Emosiyaları tanımaq, anlamaq və sağlam şəkildə idarə etmək bacarıqlarını inkişaf etdirmək.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     link: "https://monodoxia.com/haqqimizda",
     translations: {
       az: {
         number: "02.",
         title: "Emosional zəka",
         desc: "Emosiyaları tanımaq, anlamaq və sağlam şəkildə idarə etmək bacarıqlarını inkişaf etdirmək.",
-        btnText: "Kəşf et"
+        btnText: "Müraciət et"
       },
       en: {
         number: "02.",
         title: "Emotional Intelligence",
         desc: "Cultivating the ability to recognize, understand, and healthily regulate emotions.",
-        btnText: "Explore"
+        btnText: "Apply Now"
       },
       tr: {
         number: "02.",
         title: "Duygusal Zeka",
         desc: "Duyguları tanıma, anlama ve sağlıklı bir şekilde yönetme becerilerini geliştirmek.",
-        btnText: "Keşfet"
+        btnText: "Başvur"
       },
       ru: {
         number: "02.",
         title: "Эмоциональный интеллект",
         desc: "Развитие навыков распознавания, понимания и здорового управления эмоциями.",
-        btnText: "Исследовать"
+        btnText: "Подать заявку"
       }
     }
   },
@@ -77,32 +77,32 @@ export const AREAS = [
     title: "Münasibətlər və ünsiyyət",
     icon: "diversity_1",
     desc: "Sağlam münasibətlər qurmaq, empatiyanı gücləndirmək və effektiv ünsiyyət bacarıqları qazanmaq.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     link: "https://monodoxia.com/haqqimizda",
     translations: {
       az: {
         number: "03.",
         title: "Münasibətlər və ünsiyyət",
         desc: "Sağlam münasibətlər qurmaq, empatiyanı gücləndirmək və effektiv ünsiyyət bacarıqları qazanmaq.",
-        btnText: "Kəşf et"
+        btnText: "Müraciət et"
       },
       en: {
         number: "03.",
         title: "Relationships and Communication",
         desc: "Building healthy relationships, strengthening empathy, and mastering effective communication skills.",
-        btnText: "Explore"
+        btnText: "Apply Now"
       },
       tr: {
         number: "03.",
         title: "İlişkiler ve İletişim",
         desc: "Sağlıklı ilişkiler kurmak, empatiyi güçlendirmek ve etkili iletişim becerileri kazanmak.",
-        btnText: "Keşfet"
+        btnText: "Başvur"
       },
       ru: {
         number: "03.",
         title: "Отношения и общение",
         desc: "Построение здоровых отношений, укрепление эмпатии и обретение навыков эффективной коммуникации.",
-        btnText: "Исследовать"
+        btnText: "Подать заявку"
       }
     }
   },
@@ -112,32 +112,32 @@ export const AREAS = [
     title: "Məqsədlər və motivasiya",
     icon: "trending_up",
     desc: "Şəxsi hədəfləri müəyyənləşdirmək, daxili motivasiyanı gücləndirmək və ardıcıl irəliləmək.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     link: "https://monodoxia.com/haqqimizda",
     translations: {
       az: {
         number: "04.",
         title: "Məqsədlər və motivasiya",
         desc: "Şəxsi hədəfləri müəyyənləşdirmək, daxili motivasiyanı gücləndirmək və ardıcıl irəliləmək.",
-        btnText: "Kəşf et"
+        btnText: "Müraciət et"
       },
       en: {
         number: "04.",
         title: "Goals and Motivation",
         desc: "Defining personal goals, strengthening internal motivation, and advancing consistently.",
-        btnText: "Explore"
+        btnText: "Apply Now"
       },
       tr: {
         number: "04.",
         title: "Hedefler ve Motivasyon",
         desc: "Kişisel hedefleri belirlemek, içsel motivasyonu güçlendirmek ve istikrarlı ilerlemek.",
-        btnText: "Keşfet"
+        btnText: "Başvur"
       },
       ru: {
         number: "04.",
         title: "Цели и мотивация",
         desc: "Определение личных целей, укрепление внутренней мотивации и последовательное движение вперед.",
-        btnText: "Исследовать"
+        btnText: "Подать заявку"
       }
     }
   },
@@ -147,32 +147,32 @@ export const AREAS = [
     title: "Stressin idarə edilməsi və daxili tarazlıq",
     icon: "self_improvement",
     desc: "Gündəlik çətinliklərlə daha sağlam mübarizə aparmaq, rahatlama və özünütənzimləmə bacarıqlarını inkişaf etdirmək.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     link: "https://monodoxia.com/haqqimizda",
     translations: {
       az: {
         number: "05.",
         title: "Stressin idarə edilməsi və daxili tarazlıq",
         desc: "Gündəlik çətinliklərlə daha sağlam mübarizə aparmaq, rahatlama və özünütənzimləmə bacarıqlarını inkişaf etdirmək.",
-        btnText: "Kəşf et"
+        btnText: "Müraciət et"
       },
       en: {
         number: "05.",
         title: "Stress Management and Inner Balance",
         desc: "Coping with daily challenges in a healthier way, developing relaxation and self-regulation skills.",
-        btnText: "Explore"
+        btnText: "Apply Now"
       },
       tr: {
         number: "05.",
         title: "Stres Yönetimi ve İçsel Denge",
         desc: "Günlük zorluklarla daha sağlıklı başa çıkmak, rahatlama ve öz-düzenleme becerileri geliştirmek.",
-        btnText: "Keşfet"
+        btnText: "Başvur"
       },
       ru: {
         number: "05.",
         title: "Управление стрессом и внутренний баланс",
         desc: "Эффективное преодоление повседневных трудностей, развитие навыков расслабления и саморегуляции.",
-        btnText: "Исследовать"
+        btnText: "Подать заявку"
       }
     }
   },
@@ -182,32 +182,32 @@ export const AREAS = [
     title: "Özünəinam və şəxsi sərhədlər",
     icon: "verified_user",
     desc: "Öz dəyərini anlamaq, qərarlarında daha inamlı olmaq və sağlam sərhədlər müəyyənləşdirmək.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     link: "https://monodoxia.com/haqqimizda",
     translations: {
       az: {
         number: "06.",
         title: "Özünəinam və şəxsi sərhədlər",
         desc: "Öz dəyərini anlamaq, qərarlarında daha inamlı olmaq və sağlam sərhədlər müəyyənləşdirmək.",
-        btnText: "Kəşf et"
+        btnText: "Müraciət et"
       },
       en: {
         number: "06.",
         title: "Self-Confidence and Personal Boundaries",
         desc: "Recognizing your self-worth, being confident in decisions, and establishing healthy personal boundaries.",
-        btnText: "Explore"
+        btnText: "Apply Now"
       },
       tr: {
         number: "06.",
         title: "Özgüven ve Kişisel Sınırlar",
         desc: "Kendi değerini anlamak, kararlarda daha özgüvenli olmak ve sağlıklı sınırlar belirlemek.",
-        btnText: "Keşfet"
+        btnText: "Başvur"
       },
       ru: {
         number: "06.",
         title: "Уверенность в себе и личные границы",
         desc: "Осознание собственной ценности, уверенность в решениях и выстраивание здоровых личных границ.",
-        btnText: "Исследовать"
+        btnText: "Подать заявку"
       }
     }
   },
@@ -217,32 +217,32 @@ export const AREAS = [
     title: "Karyera və liderlik inkişafı",
     icon: "workspace_premium",
     desc: "Peşəkar potensialı üzə çıxarmaq, qərarvermə, məsuliyyət və liderlik bacarıqlarını gücləndirmək.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     link: "https://monodoxia.com/haqqimizda",
     translations: {
       az: {
         number: "07.",
         title: "Karyera və liderlik inkişafı",
         desc: "Peşəkar potensialı üzə çıxarmaq, qərarvermə, məsuliyyət və liderlik bacarıqlarını gücləndirmək.",
-        btnText: "Kəşf et"
+        btnText: "Müraciət et"
       },
       en: {
         number: "07.",
         title: "Career and Leadership Development",
         desc: "Unlocking professional potential, strengthening decision-making, responsibility, and leadership skills.",
-        btnText: "Explore"
+        btnText: "Apply Now"
       },
       tr: {
         number: "07.",
         title: "Kariyer ve Liderlik Gelişimi",
         desc: "Profesyonel potansiyeli açığa çıkarmak, karar alma, sorumluluk ve liderlik becerilerini güçlendirmek.",
-        btnText: "Keşfet"
+        btnText: "Başvur"
       },
       ru: {
         number: "07.",
         title: "Карьера и развитие лидерства",
         desc: "Раскрытие профессионального потенциала, развитие решимости, ответственности и лидерских качеств.",
-        btnText: "Исследовать"
+        btnText: "Подать заявку"
       }
     }
   },
@@ -252,32 +252,32 @@ export const AREAS = [
     title: "Həyat məqsədi və mənəvi inkişaf",
     icon: "spa",
     desc: "Şəxsi dəyərləri aydınlaşdırmaq, həyatın mənasını daha dərindən düşünmək və şüurlu həyat tərzi formalaşdırmaq.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     link: "https://monodoxia.com/haqqimizda",
     translations: {
       az: {
         number: "08.",
         title: "Həyat məqsədi və mənəvi inkişaf",
         desc: "Şəxsi dəyərləri aydınlaşdırmaq, həyatın mənasını daha dərindən düşünmək və şüurlu həyat tərzi formalaşdırmaq.",
-        btnText: "Kəşf et"
+        btnText: "Müraciət et"
       },
       en: {
         number: "08.",
         title: "Life Purpose and Spiritual Growth",
         desc: "Clarifying personal values, reflecting deeply on the meaning of life, and cultivating a mindful lifestyle.",
-        btnText: "Explore"
+        btnText: "Apply Now"
       },
       tr: {
         number: "08.",
         title: "Hayat Amacı ve Manevi Gelişim",
         desc: "Kişisel değerleri netleştirmek, hayatın anlamını daha derinden kavramak ve bilinçli bir yaşam tarzı benimsemek.",
-        btnText: "Keşfet"
+        btnText: "Başvur"
       },
       ru: {
         number: "08.",
         title: "Смысл жизни и духовное развитие",
         desc: "Прояснение личных ценностей, глубокое осмысление жизни и формирование осознанного образа жизни.",
-        btnText: "Исследовать"
+        btnText: "Подать заявку"
       }
     }
   }
@@ -2133,13 +2133,13 @@ export const INITIAL_HOME_CONTENT = {
     badge: "Fundamental Sahələr",
     title: "8 Fərdi İnkişaf İstiqaməti",
     desc: "Şəxsiyyətin hər bir qatını dərindən anlamaq və harmoniyaya çatdırmaq üçün hazırlanmış tematik modullar.",
-    btnText: "Kəşf et",
+    btnText: "Müraciət et",
     items: AREAS,
     translations: {
-      az: { badge: "Fundamental Sahələr", title: "8 Fərdi İnkişaf İstiqaməti", desc: "Şəxsiyyətin hər bir qatını dərindən anlamaq və harmoniyaya çatdırmaq üçün hazırlanmış tematik modullar.", btnText: "Kəşf et" },
-      en: { badge: "Core Pillars", title: "8 Dimensions of Personal Growth", desc: "Thematic modules crafted to deeply understand and harmonize every layer of your personality.", btnText: "Explore" },
-      tr: { badge: "Temel Alanlar", title: "8 Bireysel Gelişim Boyutu", desc: "Kişiliğin her katmanını derinden kavramak ve dengeye ulaştırmak için hazırlanmış modüller.", btnText: "Keşfet" },
-      ru: { badge: "Фундаментальные сферы", title: "8 направлений личностного роста", desc: "Тематические модули для глубокого понимания и гармонизации каждого уровня личности.", btnText: "Исследовать" }
+      az: { badge: "Fundamental Sahələr", title: "8 Fərdi İnkişaf İstiqaməti", desc: "Şəxsiyyətin hər bir qatını dərindən anlamaq və harmoniyaya çatdırmaq üçün hazırlanmış tematik modullar.", btnText: "Müraciət et" },
+      en: { badge: "Core Pillars", title: "8 Dimensions of Personal Growth", desc: "Thematic modules crafted to deeply understand and harmonize every layer of your personality.", btnText: "Apply Now" },
+      tr: { badge: "Temel Alanlar", title: "8 Bireysel Gelişim Boyutu", desc: "Kişiliğin her katmanını derinden kavramak ve dengeye ulaştırmak için hazırlanmış modüller.", btnText: "Başvur" },
+      ru: { badge: "Фундаментальные сферы", title: "8 направлений личностного роста", desc: "Тематические модули для глубокого понимания и гармонизации каждого уровня личности.", btnText: "Подать заявку" }
     }
   },
   academy: {

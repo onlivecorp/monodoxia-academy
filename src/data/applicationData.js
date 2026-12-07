@@ -30,6 +30,7 @@ export const ATTENDANCE_STATUSES = [
 
 export const TARGET_TYPE_MAP = {
   course: { label: 'Kurs', icon: 'school', color: 'text-indigo-600 dark:text-indigo-400' },
+  area: { label: 'İnkişaf İstiqaməti', icon: 'explore', color: 'text-[#775a19] dark:text-[#e5c57d]' },
   club: { label: 'Klub', icon: 'card_membership', color: 'text-amber-600 dark:text-amber-400' },
   event: { label: 'Tədbir', icon: 'event', color: 'text-rose-600 dark:text-rose-400' },
   webinar: { label: 'Vebinar', icon: 'videocam', color: 'text-sky-600 dark:text-sky-400' },
