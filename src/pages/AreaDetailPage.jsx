@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext';
 import PageHero from '../components/PageHero';
 import CourseCard from '../components/cards/CourseCard';
 import { AREAS } from '../data/mockData';
-import { getAreaDetail } from '../data/areaDetailsData';
+import { getAreaDetail, resolveAreaCanonicalKey } from '../data/areaDetailsData';
 
 const DETAIL_UI_LABELS = {
   az: {
@@ -101,8 +101,9 @@ export default function AreaDetailPage({ areaId, onBack }) {
     : [];
 
   const matchedArea =
-    activeAreas.find(a => String(a.id) === String(areaId)) ||
+    activeAreas.find((a, i) => String(a.id || a.key || `area-${i}`) === String(areaId)) ||
     AREAS.find(a => String(a.id) === String(areaId)) ||
+    activeAreas.find(a => resolveAreaCanonicalKey(a) === String(areaId)) ||
     activeAreas[0] ||
     AREAS[0];
 
@@ -434,8 +435,8 @@ export default function AreaDetailPage({ areaId, onBack }) {
                     <button
                       key={other.id || idx}
                       type="button"
-                      onClick={() => openAreaDetail && openAreaDetail(other)}
-                      className="text-left p-5 rounded-2xl bg-white hover:bg-[#071326] border border-[#e2d9c8] hover:border-[#c5a059] text-[#071326] hover:text-white transition-all duration-300 shadow-xs hover:shadow-lg group cursor-pointer flex items-center gap-3.5"
+                      onClick={() => openAreaDetail && openAreaDetail(other.id ? other : { ...other, id: resolveAreaCanonicalKey(other) })}
+                      className="text-left p-5 rounded-2xl bg-white hover:bg-[#070f1e] border border-[#e2d9c8] hover:border-[#c5a059] text-[#070f1e] hover:text-white transition-all duration-200 shadow-xs hover:shadow-lg group cursor-pointer flex items-center gap-3.5"
                     >
                       <div className="w-10 h-10 rounded-xl bg-[#fbf9f5] group-hover:bg-[#c5a059]/20 border border-[#c5a059]/30 text-[#775a19] group-hover:text-[#e5c57d] flex items-center justify-center shrink-0 transition-colors">
                         <span className="material-symbols-outlined text-[20px]">{other.icon || 'explore'}</span>

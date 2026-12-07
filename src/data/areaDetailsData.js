@@ -926,9 +926,50 @@ export const AREA_DETAILS_DATA = {
   }
 };
 
+const CANONICAL_KEYS_BY_INDEX = [
+  'self-discovery',
+  'emotional-intelligence',
+  'relationships-communication',
+  'goals-motivation',
+  'stress-management',
+  'confidence-boundaries',
+  'career-leadership',
+  'life-purpose-spiritual'
+];
+
+export function resolveAreaCanonicalKey(areaItem) {
+  if (!areaItem) return 'self-discovery';
+  const rawId = String(areaItem.id || areaItem.canonicalId || '').trim();
+  if (rawId && AREA_DETAILS_DATA[rawId]) return rawId;
+
+  const t = String(
+    areaItem.title ||
+    areaItem.translations?.az?.title ||
+    areaItem.translations?.en?.title ||
+    ''
+  ).toLowerCase();
+
+  if (t.includes('tanıma') || t.includes('fərqindəlik') || t.includes('self-discovery') || t.includes('awareness')) return 'self-discovery';
+  if (t.includes('emosional') || t.includes('zəka') || t.includes('emotional')) return 'emotional-intelligence';
+  if (t.includes('münasibət') || t.includes('ünsiyyət') || t.includes('relationship') || t.includes('communication')) return 'relationships-communication';
+  if (t.includes('həyat') || t.includes('mənəvi') || t.includes('spiritual') || t.includes('life purpose')) return 'life-purpose-spiritual';
+  if (t.includes('məqsəd') || t.includes('motivasiya') || t.includes('goals') || t.includes('motivation')) return 'goals-motivation';
+  if (t.includes('stress') || t.includes('tarazlıq') || t.includes('balance')) return 'stress-management';
+  if (t.includes('özünəinam') || t.includes('sərhəd') || t.includes('confidence') || t.includes('boundaries')) return 'confidence-boundaries';
+  if (t.includes('karyera') || t.includes('liderlik') || t.includes('career') || t.includes('leadership')) return 'career-leadership';
+
+  const numMatch = String(areaItem.number || '').match(/\d+/);
+  if (numMatch) {
+    const idx = parseInt(numMatch[0], 10) - 1;
+    if (CANONICAL_KEYS_BY_INDEX[idx]) return CANONICAL_KEYS_BY_INDEX[idx];
+  }
+
+  return 'self-discovery';
+}
+
 export function getAreaDetail(areaItem, lang = 'az', defaultLang = 'az') {
   if (!areaItem) return null;
-  const id = areaItem.id || 'self-discovery';
+  const id = resolveAreaCanonicalKey(areaItem);
   const entry = AREA_DETAILS_DATA[id] || AREA_DETAILS_DATA['self-discovery'];
   const trans = entry?.translations?.[lang] || entry?.translations?.[defaultLang] || entry?.translations?.az || {};
   const fallbackImage = '/images/about-main.jpg';

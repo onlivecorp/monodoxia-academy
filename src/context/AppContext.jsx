@@ -5772,6 +5772,7 @@ export function AppProvider({ children }) {
     testimonialsList,
     faqsList,
     currentPage,
+    activeAreaId,
     certificatesList,
     certCounter,
     certSettings,
