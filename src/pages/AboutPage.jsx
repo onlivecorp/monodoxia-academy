@@ -4,7 +4,6 @@ import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
 import PageHero from '../components/PageHero';
 import About from '../components/About';
-import Areas from '../components/Areas';
 
 export default function AboutPage() {
   const { t, currentLang, defaultLang } = useLanguage();
@@ -48,9 +47,6 @@ export default function AboutPage() {
 
       {/* About Section: Frame Stili, Video və 4 Məram Dəyər Kartı */}
       <About hideHeader={true} />
-
-      {/* 8 Fundamental Sahə */}
-      <Areas />
 
       {/* Velvet Obsidian Manifesto Centerpiece Section */}
       <section className="py-20 lg:py-28 bg-[#faf8f5] relative overflow-hidden">
