@@ -55,7 +55,7 @@ export default function ServicesPage() {
         title={(t && t('services_hero_title')) || 'Xidmətlərimiz və Tədris Proqramları'}
         description={(t && t('services_hero_desc')) || 'Bütün akademik tədris proqramları və kurslar kataloqu.'}
         breadcrumbs={[{ label: (t && t('nav_services')) || 'Xidmətlərimiz' }]}
-        adminCmsBlock="academy"
+        adminCmsBlock="services"
         defaultHeroKey="services"
       />
 

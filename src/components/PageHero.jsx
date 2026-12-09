@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -10,11 +10,20 @@ export const DEFAULT_PAGE_HERO_IMAGES = {
   community: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1800&q=80',
   about: '/images/about-main.jpg',
   contact: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1800&q=80',
-  club: '/images/hero-main.jpg',
+  club: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=1800&q=80',
   search: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=80'
 };
 
 const LOCAL_HERO_FALLBACKS = ['/images/hero-main.jpg', '/images/about-main.jpg'];
+
+function normalizeHeroUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('data:')) {
+    return s;
+  }
+  return s.startsWith('/') ? s : `/${s}`;
+}
 
 export default function PageHero({
   badge,
@@ -32,20 +41,21 @@ export default function PageHero({
 
   const blockData = adminCmsBlock ? homeContent?.[adminCmsBlock] : null;
   const themeKey = defaultHeroKey || adminCmsBlock || '';
-  const rawHeroImage = String(
-    heroImage ||
-    blockData?.hero_image ||
-    DEFAULT_PAGE_HERO_IMAGES[themeKey] ||
-    '/images/hero-main.jpg'
-  ).trim();
 
-  const normalizedPrimaryImage = (() => {
-    if (!rawHeroImage) return '/images/hero-main.jpg';
-    if (rawHeroImage.startsWith('http://') || rawHeroImage.startsWith('https://') || rawHeroImage.startsWith('data:')) {
-      return rawHeroImage;
-    }
-    return rawHeroImage.startsWith('/') ? rawHeroImage : `/${rawHeroImage}`;
-  })();
+  const candidateImages = useMemo(() => {
+    const list = [];
+    const pushUnique = (val) => {
+      const normalized = normalizeHeroUrl(val);
+      if (normalized && !list.includes(normalized)) {
+        list.push(normalized);
+      }
+    };
+    if (heroImage) pushUnique(heroImage);
+    if (blockData?.hero_image) pushUnique(blockData.hero_image);
+    if (DEFAULT_PAGE_HERO_IMAGES[themeKey]) pushUnique(DEFAULT_PAGE_HERO_IMAGES[themeKey]);
+    LOCAL_HERO_FALLBACKS.forEach(pushUnique);
+    return list;
+  }, [heroImage, blockData?.hero_image, themeKey]);
 
   const [fallbackIdx, setFallbackIdx] = useState(0);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -53,15 +63,12 @@ export default function PageHero({
   useEffect(() => {
     setFallbackIdx(0);
     setHeroImgFailed(false);
-  }, [normalizedPrimaryImage]);
+  }, [candidateImages]);
 
-  const effectiveHeroImage = (() => {
-    if (fallbackIdx === 0) return normalizedPrimaryImage;
-    return LOCAL_HERO_FALLBACKS[fallbackIdx - 1] || '';
-  })();
+  const effectiveHeroImage = candidateImages[fallbackIdx] || '';
 
   const handleHeroImgError = () => {
-    if (fallbackIdx < LOCAL_HERO_FALLBACKS.length) {
+    if (fallbackIdx + 1 < candidateImages.length) {
       setFallbackIdx(prev => prev + 1);
     } else {
       setHeroImgFailed(true);
@@ -90,6 +97,7 @@ export default function PageHero({
       {hasHeroImage && (
         <>
           <img
+            key={effectiveHeroImage}
             src={effectiveHeroImage}
             alt=""
             loading="eager"
