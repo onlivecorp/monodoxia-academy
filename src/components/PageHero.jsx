@@ -3,15 +3,15 @@ import { useApp } from '../context/AppContext';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export const DEFAULT_PAGE_HERO_IMAGES = {
-  services: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1800&q=80',
-  academy: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1800&q=80',
-  coaches: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1800&q=80',
-  events: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1800&q=80',
-  community: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1800&q=80',
+  services: '/images/heroes/services.jpg',
+  academy: '/images/heroes/academy.jpg',
+  coaches: '/images/heroes/coaches.jpg',
+  events: '/images/heroes/events.jpg',
+  community: '/images/heroes/community.jpg',
   about: '/images/about-main.jpg',
-  contact: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1800&q=80',
-  club: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=1800&q=80',
-  search: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=80'
+  contact: '/images/heroes/contact.jpg',
+  club: '/images/heroes/club.jpg',
+  search: '/images/heroes/search.jpg'
 };
 
 const LOCAL_HERO_FALLBACKS = ['/images/hero-main.jpg', '/images/about-main.jpg'];
@@ -77,8 +77,8 @@ export default function PageHero({
 
   const hasHeroImage = Boolean(effectiveHeroImage) && !heroImgFailed;
   const overlayOpacity = blockData?.hero_overlay_opacity !== undefined && blockData?.hero_overlay_opacity !== null
-    ? Math.max(0, Math.min(100, Number(blockData.hero_overlay_opacity)))
-    : 55;
+    ? Math.max(0, Math.min(75, Number(blockData.hero_overlay_opacity)))
+    : 25;
 
   const handleAdminEdit = () => {
     if (setAdminModalTab) setAdminModalTab('pages');
@@ -111,9 +111,9 @@ export default function PageHero({
             className="absolute inset-0 pointer-events-none transition-opacity duration-300"
             style={{ backgroundColor: `rgba(5, 13, 27, ${overlayOpacity / 100})` }}
           />
-          {/* Directional Readability Vignette (Strong left scrim for white text contrast) */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#040b18]/90 via-[#071326]/75 to-[#071326]/35 pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#040b18]/85 via-transparent to-[#040b18]/50 pointer-events-none" />
+          {/* Directional Readability Vignette (Crisp left text contrast while letting right-side photography shine) */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#040b18]/80 via-[#071326]/55 to-[#071326]/15 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#040b18]/65 via-transparent to-[#040b18]/25 pointer-events-none" />
         </>
       )}
 
