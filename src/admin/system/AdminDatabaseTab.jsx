@@ -33,15 +33,23 @@ export default function AdminDatabaseTab() {
     lastTested: new Date().toLocaleTimeString('az-AZ')
   };
 
-  const [dbForm, setDbForm] = useState(() => ({ ...defaultSql, ...(sqlConfig || {}) }));
-  const [showPassword, setShowPassword] = useState(false);
+  const [dbForm, setDbForm] = useState(() => ({
+    ...defaultSql,
+    ...(sqlConfig || {}),
+    password: (sqlConfig?.password && sqlConfig.password !== '') ? '••••••••••••' : ''
+  }));
   const [isMigrating, setIsMigrating] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
   useEffect(() => {
     if (sqlConfig) {
-      setDbForm(prev => ({ ...defaultSql, ...prev, ...sqlConfig }));
+      setDbForm(prev => ({
+        ...defaultSql,
+        ...prev,
+        ...sqlConfig,
+        password: (sqlConfig?.password && sqlConfig.password !== '') ? '••••••••••••' : ''
+      }));
     }
   }, [sqlConfig]);
 
@@ -256,25 +264,17 @@ export default function AdminDatabaseTab() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
           <div>
             <label className="admin-label">Baza İstifadəçi Şifrəsi (Password)</label>
-            <div style={{ position: 'relative' }}>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={dbForm.password}
-                onChange={(e) => setDbForm({ ...dbForm, password: e.target.value })}
-                placeholder="DB Şifrəsi"
-                className="admin-input"
-                style={{ paddingRight: '36px', fontFamily: 'monospace' }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
-                  {showPassword ? 'visibility_off' : 'visibility'}
-                </span>
-              </button>
-            </div>
+            <input
+              type="password"
+              value={dbForm.password}
+              onChange={(e) => setDbForm({ ...dbForm, password: e.target.value })}
+              onCopy={(e) => e.preventDefault()}
+              onCut={(e) => e.preventDefault()}
+              autoComplete="new-password"
+              placeholder="••••••••••••"
+              className="admin-input"
+              style={{ fontFamily: 'monospace' }}
+            />
           </div>
 
           <div>

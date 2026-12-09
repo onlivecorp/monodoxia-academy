@@ -334,7 +334,14 @@ export function AppProvider({ children }) {
   // SQL Database Configuration for Hostings
   const [sqlConfig, setSqlConfig] = useState(() => {
     const saved = localStorage.getItem('monodoxia_sql_config');
-    return saved ? JSON.parse(saved) : INITIAL_SQL_CONFIG;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return {
+        ...parsed,
+        password: parsed?.password ? '••••••••••••' : ''
+      };
+    }
+    return INITIAL_SQL_CONFIG;
   });
 
   // Course progress tracking
@@ -1987,7 +1994,10 @@ export function AppProvider({ children }) {
   }, [platformSettings]);
 
   useEffect(() => {
-    safeSetLocalStorage('monodoxia_sql_config', sqlConfig);
+    safeSetLocalStorage('monodoxia_sql_config', {
+      ...sqlConfig,
+      password: sqlConfig?.password ? '••••••••••••' : ''
+    });
   }, [sqlConfig]);
 
   useEffect(() => {
@@ -5041,7 +5051,11 @@ export function AppProvider({ children }) {
   }, []);
 
   const updateSqlConfig = (newConfig) => {
-    setSqlConfig(prev => ({ ...prev, ...newConfig }));
+    setSqlConfig(prev => ({
+      ...prev,
+      ...newConfig,
+      password: newConfig?.password ? '••••••••••••' : ''
+    }));
     showToast('SQL Verilənlər Bazası konfiqurasiyası yadda saxlanıldı', 'success');
   };
 
