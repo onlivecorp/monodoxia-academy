@@ -148,7 +148,7 @@ export default function AreaDetailPage({ areaId, onBack }) {
     if (onBack) {
       onBack();
     } else if (navigateTo) {
-      navigateTo('services');
+      navigateTo('akademiya');
     }
   };
 
@@ -167,7 +167,7 @@ export default function AreaDetailPage({ areaId, onBack }) {
         description={areaDetail?.subtitle || itemDesc}
         heroImage={imgSrc}
         breadcrumbs={[
-          { label: (t && t('nav_services')) || 'Xidmətlərimiz', page: 'services' },
+          { label: (t && t('nav_academy')) || 'Akademiya', page: 'akademiya' },
           { label: itemTitle }
         ]}
       >

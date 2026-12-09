@@ -4,6 +4,8 @@ import { getLocalized } from '../i18n/localize';
 import { useApp } from '../context/AppContext';
 import PageHero from '../components/PageHero';
 import CourseCard from '../components/cards/CourseCard';
+import AreaDetailPage from './AreaDetailPage';
+import { AREAS } from '../data/mockData';
 
 export default function AcademyPage() {
   const { t, currentLang, defaultLang } = useLanguage();
@@ -12,7 +14,11 @@ export default function AcademyPage() {
     openPlayer,
     coursesList,
     homeContent,
+    areasList = [],
     openApplication,
+    activeAreaId,
+    openAreaDetail,
+    closeAreaDetail,
     currentUser,
     applicationsList,
     categoriesList,
@@ -20,9 +26,22 @@ export default function AcademyPage() {
     navigateTo
   } = useApp();
 
+  const areas = homeContent?.areas || {};
   const academy = homeContent?.academy || {};
   const [filter, setFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const rawActiveAreas = (areas?.items && Array.isArray(areas.items) && areas.items.length > 0)
+    ? areas.items
+    : (Array.isArray(areasList) && areasList.length > 0 ? areasList : (AREAS || []));
+
+  const activeAreas = Array.isArray(rawActiveAreas)
+    ? rawActiveAreas.filter(a => a && typeof a === 'object')
+    : [];
+
+  const areasBadge = (getLocalized && getLocalized(areas, 'badge', currentLang, defaultLang, t ? t('areas_badge') : '')) || (t ? t('areas_badge') : '') || 'Fundamental Sahələr';
+  const areasTitle = (getLocalized && getLocalized(areas, 'title', currentLang, defaultLang, t ? t('areas_title') : '')) || (t ? t('areas_title') : '') || '8 Fərdi İnkişaf İstiqaməti';
+  const areasDesc = (getLocalized && getLocalized(areas, 'desc', currentLang, defaultLang, t ? t('areas_desc') : '')) || (t ? t('areas_desc') : '') || 'Şəxsiyyətin hər bir qatını dərindən anlamaq və harmoniyaya çatdırmaq üçün hazırlanmış tematik modullar.';
 
   const courseCategories = (categoriesList || []).filter(c => c.type === 'course' || c.type === 'all');
 
@@ -42,6 +61,10 @@ export default function AcademyPage() {
       instructor.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesFilter && matchesSearch;
   });
+
+  if (activeAreaId) {
+    return <AreaDetailPage areaId={activeAreaId} onBack={closeAreaDetail} />;
+  }
 
   return (
     <div className="min-h-screen bg-[#faf8f5] text-[#071326]">
@@ -77,6 +100,124 @@ export default function AcademyPage() {
           </div>
         </div>
       </PageHero>
+
+      {/* 8 FƏRDİ İNKİŞAF İSTİQAMƏTİ */}
+      <section className="relative overflow-hidden py-16 md:py-24 bg-[#fbf9f5] border-b border-[#e2d9c8]/70" id="inkisaf-istiqametleri">
+        <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[42rem] h-[28rem] rounded-full bg-gradient-to-b from-[#c5a059]/10 via-[#c5a059]/5 to-transparent blur-3xl" />
+        </div>
+
+        <div className="relative max-w-7xl mx-auto px-6 md:px-12">
+          <div className="text-center max-w-2xl mx-auto space-y-4 mb-16">
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-[#c5a059]/40 bg-white/70 backdrop-blur-md shadow-sm transition-all duration-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#9e782f]"></span>
+              <span className="text-[11px] sm:text-xs font-semibold text-[#775a19] tracking-[0.2em] uppercase font-sans">
+                {areasBadge}
+              </span>
+            </div>
+
+            <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] text-[#070f1e] font-serif font-medium tracking-tight leading-[1.2]">
+              {areasTitle}
+            </h2>
+
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-normal">
+              {areasDesc}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {activeAreas.map((a, idx) => {
+              if (!a) return null;
+              const rawBtnText = (getLocalized && getLocalized(a, 'btnText', currentLang, defaultLang)) || '';
+              const isLegacyExplore = ['kəşf et', 'explore', 'keşfet', 'исследовать', 'узнать больше'].includes(String(rawBtnText).trim().toLowerCase());
+              const btnLabel = (!rawBtnText || isLegacyExplore)
+                ? ((t && (t('area_apply_btn') || t('course_apply_btn'))) || 'Müraciət et')
+                : rawBtnText;
+              const itemNumber = (getLocalized && getLocalized(a, 'number', currentLang, defaultLang)) || a?.number || `0${idx + 1}.`;
+              const itemTitle = (getLocalized && getLocalized(a, 'title', currentLang, defaultLang)) || a?.title || '';
+              const itemDesc = (getLocalized && getLocalized(a, 'desc', currentLang, defaultLang)) || a?.desc || '';
+              const itemIcon = a?.icon || 'psychology';
+              const itemKey = a?.id || `area-${idx}`;
+
+              const handleApplyArea = () => {
+                if (openApplication) {
+                  openApplication(
+                    {
+                      ...a,
+                      id: itemKey,
+                      title: itemTitle,
+                      number: itemNumber,
+                      icon: itemIcon,
+                      desc: itemDesc,
+                      price: ''
+                    },
+                    'area',
+                    { allowGuest: true }
+                  );
+                }
+              };
+
+              return (
+                <div
+                  key={itemKey}
+                  onClick={() => openAreaDetail && openAreaDetail(a)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openAreaDetail && openAreaDetail(a);
+                    }
+                  }}
+                  className="group relative bg-white/85 hover:bg-white p-7 rounded-2xl border border-[#e2d9c8]/75 hover:border-[#c5a059]/70 shadow-sm hover:shadow-2xl hover:shadow-[#c5a059]/12 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between overflow-hidden cursor-pointer"
+                >
+                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5a059] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-5">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#fbf9f5] to-[#f5f0e6] group-hover:bg-gradient-to-br group-hover:from-[#070f1e] group-hover:to-[#112240] border border-[#c5a059]/30 group-hover:border-[#070f1e] text-[#8a6a1f] group-hover:text-[#c5a059] flex items-center justify-center transition-all duration-300 shadow-sm">
+                        <span className="material-symbols-outlined text-[24px] transition-transform duration-300 group-hover:scale-110">
+                          {itemIcon}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#fbf9f5] border border-[#c5a059]/25 text-[10px] font-semibold tracking-wider uppercase text-[#775a19] opacity-80 group-hover:opacity-100 group-hover:border-[#c5a059]/60 transition-all">
+                        <span>{(t && t('common_details')) || 'Ətraflı'}</span>
+                        <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                      </span>
+                    </div>
+
+                    <span className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#775a19] mb-1.5 font-sans">
+                      {itemNumber}
+                    </span>
+
+                    <h3 className="font-serif text-xl font-semibold text-[#070f1e] group-hover:text-[#775a19] transition-colors mb-3 leading-snug">
+                      {itemTitle}
+                    </h3>
+
+                    <p className="text-sm text-slate-600 leading-relaxed font-normal mb-6">
+                      {itemDesc}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="w-full inline-flex items-center justify-between text-xs font-semibold tracking-wider text-[#070f1e] group-hover:text-[#775a19] uppercase pt-4 border-t border-[#e2d9c8]/50 group-hover:border-[#c5a059]/50 transition-all duration-300 cursor-pointer text-left"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleApplyArea();
+                    }}
+                  >
+                    <span>{btnLabel}</span>
+                    <span className="material-symbols-outlined text-[16px] text-[#c5a059] transition-transform duration-300 group-hover:translate-x-1">
+                      arrow_forward
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* Main Content Area */}
       <section className="py-14 sm:py-20 relative overflow-hidden">

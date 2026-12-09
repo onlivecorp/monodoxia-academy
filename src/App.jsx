@@ -28,7 +28,7 @@ const CertificateVerifyPage = lazyRetry(() => import('./certificates/Certificate
 
 import HomePage from './pages/HomePage';
 import ServicesPage from './pages/ServicesPage';
-const AcademyPage = lazyRetry(() => import('./pages/AcademyPage'));
+import AcademyPage from './pages/AcademyPage';
 const CoachingPage = lazyRetry(() => import('./pages/CoachingPage'));
 const ClubPage = lazyRetry(() => import('./pages/ClubPage'));
 const EventsPage = lazyRetry(() => import('./pages/EventsPage'));

@@ -1081,20 +1081,20 @@ export function AppProvider({ children }) {
   const openAreaDetail = (areaOrId) => {
     const areaId = typeof areaOrId === 'object' ? (areaOrId?.id || areaOrId?.key) : areaOrId;
     if (!areaId) return;
-    const targetUrl = resolvePageUrl('services', platformSettings?.pageSlugs || platformSettings?.page_slugs);
+    const targetUrl = resolvePageUrl('akademiya', platformSettings?.pageSlugs || platformSettings?.page_slugs);
     const fullUrl = `${targetUrl}?area=${encodeURIComponent(areaId)}`;
     try {
       if (typeof window !== 'undefined') {
-        window.history.pushState({ page: 'services', area: areaId }, '', fullUrl);
+        window.history.pushState({ page: 'akademiya', area: areaId }, '', fullUrl);
       }
     } catch (e) {}
-    setCurrentPage('services');
+    setCurrentPage('akademiya');
     setActiveAreaId(areaId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const closeAreaDetail = () => {
-    navigateTo('services');
+    navigateTo('akademiya');
   };
 
   const updatePageSlugs = (newSlugs) => {
