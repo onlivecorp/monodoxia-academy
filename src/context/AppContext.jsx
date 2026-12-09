@@ -2172,7 +2172,12 @@ export function AppProvider({ children }) {
       } else {
         const errorMsg = data.message || 'Email və ya şifrə yanlışdır.';
         showToast(errorMsg, 'error');
-        return { success: false, message: errorMsg };
+        return {
+          success: false,
+          code: data.code || null,
+          email: data.email || normalizedEmail,
+          message: errorMsg
+        };
       }
     } catch (err) {
       // Offline fallback: Check existing registered user from DB/cache ONLY
@@ -2210,6 +2215,7 @@ export function AppProvider({ children }) {
   const register = async (data) => {
     const rawName = `${data.firstName || ''} ${data.lastName || ''}`.trim();
     const token = csrfToken || sessionStorage.getItem('monodoxia_csrf') || '';
+    const lang = data.lang || localStorage.getItem('monodoxia_lang') || 'az';
     try {
       const res = await fetch('/api.php?action=register_user', {
         method: 'POST',
@@ -2224,12 +2230,23 @@ export function AppProvider({ children }) {
           name: rawName,
           email: data.email,
           password: data.password,
+          lang,
           role: 'Tələbə',
           tier: 'Free',
           status: 'Aktiv'
         })
       });
       const resData = await res.json();
+      if (res.ok && resData.status === 'pending_verification') {
+        const msg = resData.message || `Təsdiq linki ${resData.email || data.email} ünvanına göndərildi.`;
+        showToast(msg, 'success');
+        return {
+          success: true,
+          pendingVerification: true,
+          email: resData.email || data.email,
+          message: msg
+        };
+      }
       if (res.ok && resData.status === 'success' && resData.user) {
         if (resData.csrf_token) {
           setCsrfToken(resData.csrf_token);
@@ -2262,41 +2279,108 @@ export function AppProvider({ children }) {
         setAuthModalOpen(false);
         showToast(`Xoş gəldiniz, ${user.firstName}! Hesabınız yaradıldı.`, 'success');
         setTimeout(() => setOnboardingOpen(true), 400);
-        return;
+        return { success: true, user };
       } else {
-        showToast(resData.message || 'Qeydiyyat zamanı xəta baş verdi.', 'error');
-        return;
+        const msg = resData.message || 'Qeydiyyat zamanı xəta baş verdi.';
+        showToast(msg, 'error');
+        return {
+          success: false,
+          code: resData.code || null,
+          email: resData.email || data.email,
+          message: msg
+        };
       }
     } catch (e) {
-      const user = {
-        id: 'usr_' + Date.now(),
-        firstName: data.firstName,
-        lastName: data.lastName,
-        name: rawName,
-        email: data.email,
-        birthDate: data.birthDate,
-        country: data.country || 'Azərbaycan',
-        city: data.city || 'Bakı',
-        role: 'Tələbə',
-        tier: 'Free',
-        joinedAt: new Date().toISOString(),
-        focusAreas: []
-      };
-      setCurrentUser(user);
-      setUsersList(prev => [{
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: 'Tələbə',
-        tier: 'Free',
-        status: 'Aktiv',
-        joinedDate: new Date().toISOString().split('T')[0]
-      }, ...prev]);
-      setAuthModalOpen(false);
-      showToast(`Xoş gəldiniz, ${user.firstName}! Hesabınız yaradıldı.`, 'success');
-      setTimeout(() => setOnboardingOpen(true), 400);
+      const errMsg = 'Serverlə əlaqə xətası: qeydiyyat tamamlanmadı.';
+      showToast(errMsg, 'error');
+      return { success: false, message: errMsg };
     }
   };
+
+  const resendVerificationEmail = async (email, lang) => {
+    const token = csrfToken || sessionStorage.getItem('monodoxia_csrf') || '';
+    const activeLang = lang || localStorage.getItem('monodoxia_lang') || 'az';
+    try {
+      const res = await fetch('/api.php?action=resend_verification', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'X-CSRF-Token': token } : {})
+        },
+        credentials: 'include',
+        body: JSON.stringify({ email, lang: activeLang })
+      });
+      const resData = await res.json();
+      if (res.ok && (resData.status === 'success' || resData.status === 'already_verified')) {
+        showToast(resData.message || 'Təsdiq linki göndərildi.', 'success');
+        return { success: true, status: resData.status, message: resData.message };
+      }
+      showToast(resData.message || 'Təsdiq linki göndərilə bilmədi.', 'error');
+      return { success: false, message: resData.message };
+    } catch (e) {
+      showToast('Serverlə əlaqə xətası.', 'error');
+      return { success: false, message: e.message };
+    }
+  };
+
+  const verifyEmailToken = async (verifyToken) => {
+    if (!verifyToken) return { success: false };
+    try {
+      const res = await fetch(`/api.php?action=verify_email&token=${encodeURIComponent(verifyToken)}`, {
+        method: 'GET',
+        credentials: 'include'
+      });
+      const data = await res.json();
+      if (res.ok && data.status === 'success' && data.user) {
+        if (data.csrf_token) {
+          setCsrfToken(data.csrf_token);
+          sessionStorage.setItem('monodoxia_csrf', data.csrf_token);
+        }
+        const names = data.user.name ? data.user.name.split(' ') : [data.user.email.split('@')[0], ''];
+        const user = {
+          id: data.user.id,
+          firstName: names[0] || data.user.email.split('@')[0],
+          lastName: names.slice(1).join(' ') || '',
+          name: data.user.name,
+          email: data.user.email,
+          role: data.user.role || 'Tələbə',
+          tier: data.user.tier || 'Free',
+          status: 'Aktiv',
+          joinedDate: data.user.joined_date || new Date().toISOString().split('T')[0],
+          country: 'Azərbaycan',
+          city: 'Bakı'
+        };
+        setCurrentUser(user);
+        setUserTier(user.tier);
+        setAuthModalOpen(false);
+        showToast(data.message || 'Hesabınız uğurla təsdiqləndi! Xoş gəlmisiniz.', 'success');
+        return { success: true, user };
+      }
+      showToast(data.message || 'Təsdiq linki etibarsızdır və ya vaxtı bitib.', 'error');
+      return { success: false, code: data.code || null, email: data.email || null, message: data.message };
+    } catch (e) {
+      showToast('Hesab təsdiqlənərkən şəbəkə xətası baş verdi.', 'error');
+      return { success: false, message: e.message };
+    }
+  };
+
+  const emailVerifyHandledRef = React.useRef(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || emailVerifyHandledRef.current) return;
+    try {
+      const url = new URL(window.location.href);
+      const tokenParam = url.searchParams.get('verify_email');
+      if (tokenParam) {
+        emailVerifyHandledRef.current = true;
+        verifyEmailToken(tokenParam).finally(() => {
+          try {
+            url.searchParams.delete('verify_email');
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+          } catch (e) {}
+        });
+      }
+    } catch (e) {}
+  }, []);
 
   const logout = async () => {
     try {
@@ -5646,6 +5730,8 @@ export function AppProvider({ children }) {
     dataFetchError,
     login,
     register,
+    verifyEmailToken,
+    resendVerificationEmail,
     logout,
     acknowledgeSafety,
     // Modals

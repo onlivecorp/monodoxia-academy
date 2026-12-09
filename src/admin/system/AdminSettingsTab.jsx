@@ -3,8 +3,92 @@ import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function AdminSettingsTab({ setActiveTab }) {
-  const { platformSettings = {}, updatePlatformSettings, showToast } = useApp();
+  const { platformSettings = {}, updatePlatformSettings, csrfToken, showToast } = useApp();
   const { supportedLangs = [] } = useLanguage();
+
+  const [smtpForm, setSmtpForm] = useState({
+    host: 'smtp.titan.email',
+    port: 465,
+    encryption: 'ssl',
+    username: 'info@monodoxia.com',
+    password: '',
+    from_email: 'info@monodoxia.com',
+    from_name: 'Monodoxia Academy',
+    verify_required: true,
+    has_password: false
+  });
+  const [smtpSaving, setSmtpSaving] = useState(false);
+  const [smtpTesting, setSmtpTesting] = useState(false);
+  const [testRecipient, setTestRecipient] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api.php?action=get_smtp_settings', { credentials: 'include' })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (mounted && data?.status === 'success' && data.smtp) {
+          setSmtpForm(prev => ({ ...prev, ...data.smtp, password: '' }));
+        }
+      })
+      .catch(() => {});
+    return () => { mounted = false; };
+  }, []);
+
+  const handleSaveSmtp = async () => {
+    setSmtpSaving(true);
+    try {
+      const token = csrfToken || sessionStorage.getItem('monodoxia_csrf') || '';
+      const res = await fetch('/api.php?action=save_smtp_settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'X-CSRF-Token': token } : {})
+        },
+        credentials: 'include',
+        body: JSON.stringify(smtpForm)
+      });
+      const data = await res.json();
+      if (res.ok && data.status === 'success') {
+        if (data.smtp) {
+          setSmtpForm(prev => ({ ...prev, ...data.smtp, password: '' }));
+        }
+        showToast(data.message || 'Titan Mail SMTP ayarları yadda saxlandı', 'success');
+      } else {
+        showToast(data.message || 'SMTP ayarları saxlanıla bilmədi', 'error');
+      }
+    } catch (e) {
+      showToast('Serverlə əlaqə xətası', 'error');
+    } finally {
+      setSmtpSaving(false);
+    }
+  };
+
+  const handleTestSmtp = async () => {
+    const target = testRecipient.trim() || smtpForm.from_email || 'info@monodoxia.com';
+    setSmtpTesting(true);
+    try {
+      const token = csrfToken || sessionStorage.getItem('monodoxia_csrf') || '';
+      const res = await fetch('/api.php?action=test_smtp_email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'X-CSRF-Token': token } : {})
+        },
+        credentials: 'include',
+        body: JSON.stringify({ to: target })
+      });
+      const data = await res.json();
+      if (res.ok && data.status === 'success') {
+        showToast(data.message || `Test e-poçtu ${target} ünvanına göndərildi!`, 'success');
+      } else {
+        showToast(data.message || 'SMTP test göndərişi uğursuz oldu', 'error');
+      }
+    } catch (e) {
+      showToast('Serverlə əlaqə xətası', 'error');
+    } finally {
+      setSmtpTesting(false);
+    }
+  };
 
   const [settingsForm, setSettingsForm] = useState({
     siteTitle: 'Monodoxia Academy',
@@ -226,6 +310,147 @@ export default function AdminSettingsTab({ setActiveTab }) {
           </button>
         </div>
       </form>
+
+      {/* Hostinger Titan Mail (SMTP) & Account Confirmation Card */}
+      <div className="admin-card" style={{ maxWidth: '780px', border: '1px solid rgba(197,160,89,0.45)', background: '#fffdf9', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid #f1ece1', paddingBottom: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#071326', color: '#e5c57d', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>mark_email_read</span>
+            </div>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>Hostinger Titan Mail (SMTP) & Hesab Təsdiqi</div>
+              <div style={{ fontSize: '11px', color: '#64748b' }}>Yeni qeydiyyatdan keçən istifadəçilərə <strong>info@monodoxia.com</strong> üzərindən təsdiq linki göndər</div>
+            </div>
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(smtpForm.verify_required)}
+              onChange={e => setSmtpForm({ ...smtpForm, verify_required: e.target.checked })}
+              style={{ accentColor: '#c5a059', width: '16px', height: '16px' }}
+            />
+            <span style={{ fontSize: '11px', fontWeight: 700, color: smtpForm.verify_required ? '#15803d' : '#64748b' }}>
+              {smtpForm.verify_required ? 'TƏSDİQ AKTİV' : 'TƏSDİQ PASSİV'}
+            </span>
+          </label>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+          <div>
+            <label className="admin-label">SMTP Server (Titan)</label>
+            <input
+              type="text"
+              value={smtpForm.host}
+              onChange={e => setSmtpForm({ ...smtpForm, host: e.target.value })}
+              placeholder="smtp.titan.email"
+              className="admin-input"
+            />
+          </div>
+          <div>
+            <label className="admin-label">Port</label>
+            <input
+              type="number"
+              value={smtpForm.port}
+              onChange={e => setSmtpForm({ ...smtpForm, port: Number(e.target.value) || 465 })}
+              placeholder="465"
+              className="admin-input"
+            />
+          </div>
+          <div>
+            <label className="admin-label">Şifrələmə</label>
+            <select
+              value={smtpForm.encryption}
+              onChange={e => setSmtpForm({ ...smtpForm, encryption: e.target.value })}
+              className="admin-select"
+            >
+              <option value="ssl">SSL/TLS (465 - Tövsiyə)</option>
+              <option value="tls">STARTTLS (587)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+          <div>
+            <label className="admin-label">Titan E-poçt Ünvanı (İstifadəçi Adı)</label>
+            <input
+              type="email"
+              value={smtpForm.username}
+              onChange={e => setSmtpForm({ ...smtpForm, username: e.target.value, from_email: e.target.value })}
+              placeholder="info@monodoxia.com"
+              className="admin-input"
+            />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+              <label className="admin-label" style={{ margin: 0 }}>Titan E-poçt Şifrəsi</label>
+              {smtpForm.has_password && (
+                <span style={{ fontSize: '10px', fontWeight: 700, color: '#15803d', background: '#dcfce7', padding: '2px 7px', borderRadius: '999px' }}>
+                  Şifrə təyin edilib ✓
+                </span>
+              )}
+            </div>
+            <input
+              type="password"
+              value={smtpForm.password}
+              onChange={e => setSmtpForm({ ...smtpForm, password: e.target.value })}
+              placeholder={smtpForm.has_password ? 'Dəyişmək üçün yeni şifrə yazın...' : 'info@monodoxia.com şifrəsini yazın'}
+              className="admin-input"
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+          <div>
+            <label className="admin-label">Göndərən Adı (From Name)</label>
+            <input
+              type="text"
+              value={smtpForm.from_name}
+              onChange={e => setSmtpForm({ ...smtpForm, from_name: e.target.value })}
+              placeholder="Monodoxia Academy"
+              className="admin-input"
+            />
+          </div>
+          <div>
+            <label className="admin-label">Test E-poçtu Göndər (Ünvan)</label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input
+                type="email"
+                value={testRecipient}
+                onChange={e => setTestRecipient(e.target.value)}
+                placeholder="test@monodoxia.com"
+                className="admin-input"
+                style={{ flex: 1 }}
+              />
+              <button
+                type="button"
+                disabled={smtpTesting}
+                onClick={handleTestSmtp}
+                className="admin-btn-secondary"
+                style={{ whiteSpace: 'nowrap', fontSize: '11px' }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '15px', color: '#b45309' }}>send</span>
+                <span>{smtpTesting ? 'Göndərilir...' : 'Test Göndər'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', paddingTop: '6px' }}>
+          <span style={{ fontSize: '11px', color: '#64748b' }}>
+            Qeyd: Şifrə yalnız serverdə təhlükəsiz saxlanılır və brauzerə geri göndərilmir.
+          </span>
+          <button
+            type="button"
+            disabled={smtpSaving}
+            onClick={handleSaveSmtp}
+            className="admin-btn-primary"
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>save</span>
+            <span>{smtpSaving ? 'Yadda saxlanılır...' : 'Titan SMTP Ayarlarını Yadda Saxla'}</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

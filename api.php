@@ -185,6 +185,326 @@ function getSessionUser($pdo) {
     return $u;
 }
 
+function ensureUserVerificationSchema($pdo) {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    try {
+        $col = $pdo->query("SHOW COLUMNS FROM mdx_users LIKE 'email_verified'")->fetch();
+        if (!$col) {
+            try { $pdo->exec("ALTER TABLE mdx_users ADD COLUMN email_verified TINYINT(1) NOT NULL DEFAULT 1"); } catch (Exception $e) {}
+        }
+        $col2 = $pdo->query("SHOW COLUMNS FROM mdx_users LIKE 'verification_token'")->fetch();
+        if (!$col2) {
+            try { $pdo->exec("ALTER TABLE mdx_users ADD COLUMN verification_token VARCHAR(128) DEFAULT NULL"); } catch (Exception $e) {}
+        }
+        $col3 = $pdo->query("SHOW COLUMNS FROM mdx_users LIKE 'verification_expires'")->fetch();
+        if (!$col3) {
+            try { $pdo->exec("ALTER TABLE mdx_users ADD COLUMN verification_expires DATETIME DEFAULT NULL"); } catch (Exception $e) {}
+        }
+        $col4 = $pdo->query("SHOW COLUMNS FROM mdx_users LIKE 'verified_at'")->fetch();
+        if (!$col4) {
+            try { $pdo->exec("ALTER TABLE mdx_users ADD COLUMN verified_at DATETIME DEFAULT NULL"); } catch (Exception $e) {}
+        }
+    } catch (Exception $e) {}
+}
+
+function getSmtpConfig($pdo) {
+    $envBool = getenv('EMAIL_VERIFICATION_REQUIRED');
+    $cfg = [
+        'host' => getenv('SMTP_HOST') ?: 'smtp.titan.email',
+        'port' => intval(getenv('SMTP_PORT') ?: 465),
+        'encryption' => strtolower(getenv('SMTP_ENCRYPTION') ?: 'ssl'),
+        'username' => getenv('SMTP_USER') ?: 'info@monodoxia.com',
+        'password' => getenv('SMTP_PASS') ?: '',
+        'from_email' => getenv('SMTP_FROM_EMAIL') ?: 'info@monodoxia.com',
+        'from_name' => getenv('SMTP_FROM_NAME') ?: 'Monodoxia Academy',
+        'verify_required' => ($envBool === false || $envBool === '') ? true : in_array(strtolower($envBool), ['1', 'true', 'yes'], true)
+    ];
+
+    try {
+        $stmt = $pdo->prepare("SELECT key_value FROM mdx_settings WHERE key_name = 'smtp_config' LIMIT 1");
+        $stmt->execute();
+        $raw = $stmt->fetchColumn();
+        if ($raw) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                if (!empty($decoded['host'])) $cfg['host'] = trim($decoded['host']);
+                if (!empty($decoded['port'])) $cfg['port'] = intval($decoded['port']);
+                if (!empty($decoded['encryption'])) $cfg['encryption'] = strtolower(trim($decoded['encryption']));
+                if (!empty($decoded['username'])) $cfg['username'] = trim($decoded['username']);
+                if (!empty($decoded['password'])) $cfg['password'] = (string)$decoded['password'];
+                if (!empty($decoded['from_email'])) $cfg['from_email'] = trim($decoded['from_email']);
+                if (!empty($decoded['from_name'])) $cfg['from_name'] = trim($decoded['from_name']);
+                if (array_key_exists('verify_required', $decoded)) {
+                    $cfg['verify_required'] = (bool)$decoded['verify_required'];
+                }
+            }
+        }
+    } catch (Exception $e) {}
+
+    return $cfg;
+}
+
+function smtpReadResponse($fp) {
+    $resp = '';
+    while ($line = @fgets($fp, 1024)) {
+        $resp .= $line;
+        if (strlen($line) < 4 || substr($line, 3, 1) === ' ') {
+            break;
+        }
+    }
+    return $resp;
+}
+
+function smtpSendCommand($fp, $cmd, $expectedCode, &$errorMsg) {
+    if ($cmd !== null) {
+        @fwrite($fp, $cmd . "\r\n");
+    }
+    $resp = smtpReadResponse($fp);
+    $code = substr(trim($resp), 0, 3);
+    $expected = is_array($expectedCode) ? $expectedCode : [$expectedCode];
+    if (!in_array($code, $expected, true)) {
+        $errorMsg = "SMTP xətası (" . ($cmd ? strtok($cmd, " ") : 'CONNECT') . "): " . trim($resp);
+        return false;
+    }
+    return true;
+}
+
+function sendSmtpMailSocket($cfg, $toEmail, $subject, $htmlBody, $textBody, &$errorMsg = '') {
+    $host = trim($cfg['host'] ?? 'smtp.titan.email');
+    $port = intval($cfg['port'] ?? 465);
+    $enc = strtolower($cfg['encryption'] ?? ($port === 465 ? 'ssl' : 'tls'));
+    $username = trim($cfg['username'] ?? '');
+    $password = (string)($cfg['password'] ?? '');
+    $fromEmail = trim($cfg['from_email'] ?: $username);
+    $fromName = trim($cfg['from_name'] ?: 'Monodoxia Academy');
+
+    if (!$host || !$username || !$password) {
+        $errorMsg = 'SMTP konfiqurasiyası tam deyil (şifrə və ya istifadəçi adı boşdur).';
+        return false;
+    }
+
+    $remote = ($enc === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
+    $ctx = stream_context_create([
+        'ssl' => [
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+            'allow_self_signed' => false
+        ]
+    ]);
+    $errno = 0;
+    $errstr = '';
+    $fp = @stream_socket_client($remote, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $ctx);
+    if (!$fp) {
+        $errorMsg = "SMTP serverə qoşulmaq mümkün olmadı ({$remote}): {$errstr} ({$errno})";
+        return false;
+    }
+    stream_set_timeout($fp, 15);
+
+    if (!smtpSendCommand($fp, null, '220', $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+
+    $ehloHost = preg_replace('/[^a-zA-Z0-9.-]/', '', $_SERVER['HTTP_HOST'] ?? 'monodoxia.com') ?: 'monodoxia.com';
+    if (!smtpSendCommand($fp, "EHLO {$ehloHost}", '250', $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+
+    if ($enc === 'tls' || ($enc !== 'ssl' && $port === 587)) {
+        if (!smtpSendCommand($fp, 'STARTTLS', '220', $errorMsg)) {
+            @fclose($fp);
+            return false;
+        }
+        $cryptoMethod = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+        if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+            $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+        }
+        if (!@stream_socket_enable_crypto($fp, true, $cryptoMethod)) {
+            $errorMsg = 'STARTTLS şifrələməsi aktivləşdirilə bilmədi.';
+            @fclose($fp);
+            return false;
+        }
+        if (!smtpSendCommand($fp, "EHLO {$ehloHost}", '250', $errorMsg)) {
+            @fclose($fp);
+            return false;
+        }
+    }
+
+    if (!smtpSendCommand($fp, 'AUTH LOGIN', '334', $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+    if (!smtpSendCommand($fp, base64_encode($username), '334', $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+    if (!smtpSendCommand($fp, base64_encode($password), '235', $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+
+    if (!smtpSendCommand($fp, "MAIL FROM:<{$fromEmail}>", '250', $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+    if (!smtpSendCommand($fp, "RCPT TO:<{$toEmail}>", ['250', '251'], $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+    if (!smtpSendCommand($fp, 'DATA', '354', $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+
+    $boundary = 'mdx_bnd_' . bin2hex(random_bytes(8));
+    $encodedFromName = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    $msgId = '<' . bin2hex(random_bytes(10)) . '@' . $ehloHost . '>';
+
+    $mime = "Date: " . date('r') . "\r\n";
+    $mime .= "From: {$encodedFromName} <{$fromEmail}>\r\n";
+    $mime .= "Reply-To: {$fromEmail}\r\n";
+    $mime .= "To: <{$toEmail}>\r\n";
+    $mime .= "Subject: {$encodedSubject}\r\n";
+    $mime .= "Message-ID: {$msgId}\r\n";
+    $mime .= "MIME-Version: 1.0\r\n";
+    $mime .= "Content-Type: multipart/alternative; boundary=\"{$boundary}\"\r\n\r\n";
+
+    $mime .= "--{$boundary}\r\n";
+    $mime .= "Content-Type: text/plain; charset=UTF-8\r\n";
+    $mime .= "Content-Transfer-Encoding: base64\r\n\r\n";
+    $mime .= chunk_split(base64_encode($textBody)) . "\r\n";
+
+    $mime .= "--{$boundary}\r\n";
+    $mime .= "Content-Type: text/html; charset=UTF-8\r\n";
+    $mime .= "Content-Transfer-Encoding: base64\r\n\r\n";
+    $mime .= chunk_split(base64_encode($htmlBody)) . "\r\n";
+    $mime .= "--{$boundary}--\r\n";
+
+    // Dot-stuff lines beginning with '.' per RFC 5321
+    $safeMime = preg_replace('/(?m)^\./', '..', $mime);
+    @fwrite($fp, $safeMime . "\r\n.\r\n");
+
+    if (!smtpSendCommand($fp, null, '250', $errorMsg)) {
+        @fclose($fp);
+        return false;
+    }
+
+    @fwrite($fp, "QUIT\r\n");
+    @fclose($fp);
+    return true;
+}
+
+function sendMonodoxiaEmail($pdo, $toEmail, $subject, $htmlBody, $textBody = '', &$errorMsg = '') {
+    $cfg = getSmtpConfig($pdo);
+    if (!$textBody) {
+        $textBody = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], ["\n", "\n", "\n", "\n\n"], $htmlBody)));
+    }
+
+    if (!empty($cfg['password'])) {
+        return sendSmtpMailSocket($cfg, $toEmail, $subject, $htmlBody, $textBody, $errorMsg);
+    }
+
+    // Fallback to native mail() using info@monodoxia.com if SMTP password is not yet saved
+    $fromEmail = $cfg['from_email'] ?: 'info@monodoxia.com';
+    $fromName = $cfg['from_name'] ?: 'Monodoxia Academy';
+    $encodedFromName = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    $headers = "From: {$encodedFromName} <{$fromEmail}>\r\n" .
+               "Reply-To: {$fromEmail}\r\n" .
+               "MIME-Version: 1.0\r\n" .
+               "Content-Type: text/html; charset=UTF-8\r\n" .
+               "X-Mailer: PHP/" . phpversion();
+
+    $sent = @mail($toEmail, $encodedSubject, $htmlBody, $headers);
+    if (!$sent) {
+        $errorMsg = 'Titan SMTP şifrəsi (info@monodoxia.com) təyin edilməyib və server mail() göndərişi uğursuz oldu.';
+        return false;
+    }
+    return true;
+}
+
+function buildVerificationEmailContent($name, $verifyUrl, $lang = 'az') {
+    $safeName = htmlspecialchars($name ?: 'İstifadəçi', ENT_QUOTES, 'UTF-8');
+    $safeUrl = htmlspecialchars($verifyUrl, ENT_QUOTES, 'UTF-8');
+
+    $copy = [
+        'az' => [
+            'subject' => 'Monodoxia Academy — Hesabınızı Təsdiqləyin',
+            'badge' => 'HESAB TƏSDİQİ',
+            'heading' => "Xoş gəldiniz, {$safeName}!",
+            'body' => 'Monodoxia Academy platformasında qeydiyyatınızı tamamlamaq və hesabınızı aktivləşdirmək üçün aşağıdakı düyməyə klikləyin.',
+            'btn' => 'Hesabı Təsdiqlə',
+            'expiry' => 'Bu təsdiq linki 24 saat ərzində etibarlıdır.',
+            'fallback' => 'Düymə işləmirsə, bu linki brauzerinizə kopyalayın:',
+            'ignore' => 'Əgər bu qeydiyyatı siz etməmisinizsə, bu məktubu nəzərə almayın.'
+        ],
+        'en' => [
+            'subject' => 'Monodoxia Academy — Verify Your Account',
+            'badge' => 'EMAIL VERIFICATION',
+            'heading' => "Welcome, {$safeName}!",
+            'body' => 'Please click the button below to confirm your email address and activate your Monodoxia Academy account.',
+            'btn' => 'Verify Account',
+            'expiry' => 'This verification link is valid for 24 hours.',
+            'fallback' => 'If the button does not work, copy and paste this URL into your browser:',
+            'ignore' => 'If you did not create this account, you can safely ignore this email.'
+        ],
+        'tr' => [
+            'subject' => 'Monodoxia Academy — Hesabınızı Doğrulayın',
+            'badge' => 'HESAP DOĞRULAMA',
+            'heading' => "Hoş geldiniz, {$safeName}!",
+            'body' => 'Monodoxia Academy hesabınızı aktifleştirmek ve kaydınızı tamamlamak için aşağıdaki butona tıklayın.',
+            'btn' => 'Hesabı Doğrula',
+            'expiry' => 'Bu doğrulama bağlantısı 24 saat boyunca geçerlidir.',
+            'fallback' => 'Buton çalışmazsa bağlantıyı tarayıcınıza kopyalayın:',
+            'ignore' => 'Bu kaydı siz yapmadıysanız bu e-postayı dikkate almayabilirsiniz.'
+        ],
+        'ru' => [
+            'subject' => 'Monodoxia Academy — Подтвердите ваш аккаунт',
+            'badge' => 'ПОДТВЕРЖДЕНИЕ ПОЧТЫ',
+            'heading' => "Добро пожаловать, {$safeName}!",
+            'body' => 'Нажмите на кнопку ниже, чтобы подтвердить адрес электронной почты и активировать ваш аккаунт Monodoxia Academy.',
+            'btn' => 'Подтвердить аккаунт',
+            'expiry' => 'Ссылка действительна в течение 24 часов.',
+            'fallback' => 'Если кнопка не работает, скопируйте ссылку в браузер:',
+            'ignore' => 'Если вы не регистрировались, просто проигнорируйте это письмо.'
+        ]
+    ];
+    $c = $copy[$lang] ?? $copy['az'];
+
+    $html = "<!DOCTYPE html><html lang=\"{$lang}\"><head><meta charset=\"UTF-8\"></head>"
+      . "<body style=\"margin:0;padding:0;background:#faf8f5;font-family:Arial,Helvetica,sans-serif;color:#071326;\">"
+      . "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background:#faf8f5;padding:32px 16px;\">"
+      . "<tr><td align=\"center\">"
+      . "<table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:600px;width:100%;background:#ffffff;border:1px solid #e2d9c8;border-radius:16px;overflow:hidden;\">"
+      . "<tr><td style=\"background:#071326;padding:28px 32px;text-align:center;\">"
+      . "<div style=\"display:inline-block;padding:5px 14px;border-radius:999px;border:1px solid rgba(197,160,89,0.5);background:rgba(197,160,89,0.14);color:#e5c57d;font-size:11px;font-weight:700;letter-spacing:2px;\">{$c['badge']}</div>"
+      . "<h1 style=\"margin:14px 0 0;color:#ffffff;font-family:Georgia,serif;font-size:24px;font-weight:600;\">Monodoxia Academy</h1>"
+      . "</td></tr>"
+      . "<tr><td style=\"padding:34px 32px;\">"
+      . "<h2 style=\"margin:0 0 12px;font-family:Georgia,serif;font-size:22px;color:#070f1e;\">{$c['heading']}</h2>"
+      . "<p style=\"margin:0 0 24px;font-size:15px;line-height:1.65;color:#475569;\">{$c['body']}</p>"
+      . "<div style=\"text-align:center;margin:28px 0;\">"
+      . "<a href=\"{$safeUrl}\" style=\"display:inline-block;padding:14px 32px;background:#c5a059;color:#071326;text-decoration:none;border-radius:10px;font-weight:700;font-size:14px;letter-spacing:0.6px;\">{$c['btn']}</a>"
+      . "</div>"
+      . "<p style=\"margin:0 0 14px;font-size:13px;color:#64748b;text-align:center;\">{$c['expiry']}</p>"
+      . "<div style=\"margin-top:24px;padding:14px;background:#fbf9f5;border:1px solid #e2d9c8;border-radius:8px;\">"
+      . "<p style=\"margin:0 0 6px;font-size:12px;color:#64748b;\">{$c['fallback']}</p>"
+      . "<p style=\"margin:0;font-size:12px;word-break:break-all;color:#775a19;\"><a href=\"{$safeUrl}\" style=\"color:#775a19;\">{$safeUrl}</a></p>"
+      . "</div>"
+      . "</td></tr>"
+      . "<tr><td style=\"background:#fbf9f5;padding:18px 32px;border-top:1px solid #e2d9c8;text-align:center;font-size:12px;color:#94a3b8;\">"
+      . "{$c['ignore']}<br><span style=\"color:#775a19;font-weight:600;\">Monodoxia Academy • info@monodoxia.com</span>"
+      . "</td></tr>"
+      . "</table></td></tr></table></body></html>";
+
+    $text = "{$c['heading']}\n\n{$c['body']}\n\n{$c['btn']}: {$verifyUrl}\n\n{$c['expiry']}\n{$c['ignore']}\ninfo@monodoxia.com";
+    return ['subject' => $c['subject'], 'html' => $html, 'text' => $text];
+}
+
 function ensureCoachProfiles($pdo) {
     try {
         $pdo->exec("ALTER TABLE mdx_coaches ADD COLUMN user_id VARCHAR(50) DEFAULT NULL");
@@ -972,7 +1292,7 @@ if ($action === 'get_all') {
     ensureCommunityPosts($pdo);
     ensureSeoTables($pdo);
     $community = $safeQuery("SELECT * FROM mdx_community_posts ORDER BY pinned DESC, id DESC");
-    $settings = $safeQuery("SELECT * FROM mdx_settings");
+    $settings = $safeQuery("SELECT * FROM mdx_settings WHERE key_name NOT IN ('smtp_config', 'smtp_pass', 'smtp_password') AND key_name NOT LIKE 'smtp_%'");
     $seo_pages = $safeQuery("SELECT * FROM mdx_seo_pages ORDER BY id ASC");
     $seo_redirects = $safeQuery("SELECT * FROM mdx_seo_redirects ORDER BY id DESC");
     $languages = $safeQuery("SELECT * FROM mdx_languages WHERE is_active = 1 ORDER BY sort_order ASC");
@@ -1539,6 +1859,7 @@ if ($action === 'save_translation' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 // --------------------------------------------------------
 
 if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    ensureUserVerificationSchema($pdo);
     $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
     $email = trim($input['email'] ?? '');
     $password = (string)($input['password'] ?? '');
@@ -1549,7 +1870,7 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     }
 
-    $stmt = $pdo->prepare("SELECT id, name, email, password_hash, role, tier, status, joined_date FROM mdx_users WHERE LOWER(email) = LOWER(?) LIMIT 1");
+    $stmt = $pdo->prepare("SELECT id, name, email, password_hash, role, tier, status, joined_date, email_verified FROM mdx_users WHERE LOWER(email) = LOWER(?) LIMIT 1");
     $stmt->execute([$email]);
     $user = $stmt->fetch();
 
@@ -1575,7 +1896,7 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if (isset($user['status']) && $user['status'] !== 'Aktiv' && $user['status'] !== 'active') {
+    if (isset($user['status']) && $user['status'] !== 'Aktiv' && $user['status'] !== 'active' && $user['status'] !== 'Təsdiq gözləyir') {
         http_response_code(403);
         echo json_encode(['status' => 'error', 'message' => 'Hesabınız aktiv deyil.'], JSON_UNESCAPED_UNICODE);
         exit();
@@ -1601,6 +1922,17 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$verified) {
         http_response_code(401);
         echo json_encode(['status' => 'error', 'message' => 'Email və ya şifrə yanlışdır.'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    if (array_key_exists('email_verified', $user) && intval($user['email_verified']) === 0) {
+        http_response_code(403);
+        echo json_encode([
+            'status' => 'error',
+            'code' => 'email_not_verified',
+            'email' => $user['email'],
+            'message' => 'Hesabınız hələ təsdiqlənməyib. Zəhmət olmasa e-poçtunuza göndərilən təsdiq linkinə klikləyin.'
+        ], JSON_UNESCAPED_UNICODE);
         exit();
     }
 
@@ -1703,11 +2035,13 @@ if ($action === 'get_users') {
 
 if ($action === 'register_user' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrfToken();
+    ensureUserVerificationSchema($pdo);
     $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
     $id = 'usr_' . round(microtime(true) * 1000);
     $name = trim($input['name'] ?? (($input['firstName'] ?? '') . ' ' . ($input['lastName'] ?? '')));
     $email = trim($input['email'] ?? '');
     $password = (string)($input['password'] ?? '');
+    $lang = trim($input['lang'] ?? 'az');
 
     if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         http_response_code(400);
@@ -1723,23 +2057,76 @@ if ($action === 'register_user' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $name = explode('@', $email)[0];
     }
 
-    $chk = $pdo->prepare("SELECT id FROM mdx_users WHERE LOWER(email) = LOWER(?) LIMIT 1");
+    $chk = $pdo->prepare("SELECT id, email_verified FROM mdx_users WHERE LOWER(email) = LOWER(?) LIMIT 1");
     $chk->execute([$email]);
-    if ($chk->fetch()) {
+    $existingReg = $chk->fetch();
+    if ($existingReg) {
+        if (intval($existingReg['email_verified'] ?? 1) === 0) {
+            http_response_code(409);
+            echo json_encode([
+                'status' => 'error',
+                'code' => 'email_not_verified',
+                'email' => $email,
+                'message' => 'Bu email artıq qeydiyyatdan keçib, lakin təsdiqlənməyib. Təsdiq linkini yenidən göndərə bilərsiniz.'
+            ], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
         http_response_code(409);
         echo json_encode(['status' => 'error', 'message' => 'Bu email artıq qeydiyyatdan keçib.'], JSON_UNESCAPED_UNICODE);
         exit();
     }
 
+    $smtpCfg = getSmtpConfig($pdo);
+    $requireVerify = !empty($smtpCfg['verify_required']);
     $password_hash = password_hash($password, PASSWORD_DEFAULT);
     $role = 'Tələbə'; // Public registration strictly assigns Student role
     $tier = 'Free';
-    $status = 'Aktiv';
+    $status = $requireVerify ? 'Təsdiq gözləyir' : 'Aktiv';
     $joined_date = date('Y-m-d');
 
+    if ($requireVerify) {
+        $token = bin2hex(random_bytes(32));
+        $expires = date('Y-m-d H:i:s', time() + 86400);
+
+        $stmt = $pdo->prepare("
+            INSERT INTO mdx_users (id, name, email, password_hash, role, tier, status, joined_date, email_verified, verification_token, verification_expires)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+        ");
+        $stmt->execute([$id, $name, $email, $password_hash, $role, $tier, $status, $joined_date, $token, $expires]);
+
+        $scheme = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) ? 'https' : 'http';
+        $httpHost = $_SERVER['HTTP_HOST'] ?? 'monodoxia.com';
+        $verifyUrl = "{$scheme}://{$httpHost}/?verify_email=" . urlencode($token);
+
+        $mailTpl = buildVerificationEmailContent($name, $verifyUrl, $lang);
+        $mailErr = '';
+        $sent = sendMonodoxiaEmail($pdo, $email, $mailTpl['subject'], $mailTpl['html'], $mailTpl['text'], $mailErr);
+
+        if (!$sent) {
+            // Rollback unconfirmed record if email dispatch fails so user can retry cleanly once SMTP is fixed
+            try { $pdo->prepare("DELETE FROM mdx_users WHERE id = ?")->execute([$id]); } catch (Exception $de) {}
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'code' => 'mail_send_failed',
+                'message' => 'Təsdiq e-poçtu göndərilə bilmədi. Zəhmət olmasa Admin Paneldə Titan Mail (info@monodoxia.com) ayarlarını yoxlayın. (' . $mailErr . ')'
+            ], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+
+        echo json_encode([
+            'status' => 'pending_verification',
+            'requiresVerification' => true,
+            'mailSent' => true,
+            'email' => $email,
+            'message' => "Qeydiyyat uğurla yaradıldı! Hesabınızı aktivləşdirmək üçün {$email} ünvanına təsdiq linki göndərildi."
+        ], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
     $stmt = $pdo->prepare("
-        INSERT INTO mdx_users (id, name, email, password_hash, role, tier, status, joined_date)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO mdx_users (id, name, email, password_hash, role, tier, status, joined_date, email_verified)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
     ");
     $stmt->execute([$id, $name, $email, $password_hash, $role, $tier, $status, $joined_date]);
 
@@ -1761,6 +2148,231 @@ if ($action === 'register_user' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'joined_date' => $joined_date,
             'csrf_token' => $_SESSION['csrf_token']
         ]
+    ], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'verify_email') {
+    ensureUserVerificationSchema($pdo);
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $token = trim($_GET['token'] ?? ($input['token'] ?? ''));
+
+    if (!$token) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Təsdiq tokeni tapılmadı.'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $stmt = $pdo->prepare("SELECT id, name, email, role, tier, status, joined_date, email_verified, verification_expires FROM mdx_users WHERE verification_token = ? LIMIT 1");
+    $stmt->execute([$token]);
+    $user = $stmt->fetch();
+
+    if (!$user) {
+        http_response_code(404);
+        echo json_encode(['status' => 'error', 'message' => 'Təsdiq linki etibarsızdır və ya artıq istifadə olunub.'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    if (!empty($user['verification_expires']) && strtotime($user['verification_expires']) < time()) {
+        http_response_code(410);
+        echo json_encode([
+            'status' => 'error',
+            'code' => 'token_expired',
+            'email' => $user['email'],
+            'message' => 'Təsdiq linkinin vaxtı bitib. Zəhmət olmasa yenidən təsdiq linki tələb edin.'
+        ], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $up = $pdo->prepare("
+        UPDATE mdx_users
+        SET email_verified = 1,
+            status = 'Aktiv',
+            verification_token = NULL,
+            verification_expires = NULL,
+            verified_at = NOW()
+        WHERE id = ?
+    ");
+    $up->execute([$user['id']]);
+
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $user['id'];
+    $_SESSION['user_email'] = $user['email'];
+    $_SESSION['user_role'] = $user['role'];
+    $_SESSION['name'] = $user['name'];
+
+    $user['status'] = 'Aktiv';
+    $user['email_verified'] = 1;
+    $user['csrf_token'] = $_SESSION['csrf_token'];
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => 'Hesabınız uğurla təsdiqləndi! Xoş gəlmisiniz.',
+        'user' => $user,
+        'csrf_token' => $_SESSION['csrf_token']
+    ], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'resend_verification' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrfToken();
+    ensureUserVerificationSchema($pdo);
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $email = trim($input['email'] ?? '');
+    $lang = trim($input['lang'] ?? 'az');
+
+    if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Düzgün email daxil edin.'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $now = time();
+    $lastResend = intval($_SESSION['last_verify_resend'] ?? 0);
+    if ($now - $lastResend < 30) {
+        $waitSec = 30 - ($now - $lastResend);
+        http_response_code(429);
+        echo json_encode(['status' => 'error', 'message' => "Zəhmət olmasa {$waitSec} saniyə sonra yenidən cəhd edin."], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $stmt = $pdo->prepare("SELECT id, name, email, email_verified FROM mdx_users WHERE LOWER(email) = LOWER(?) LIMIT 1");
+    $stmt->execute([$email]);
+    $user = $stmt->fetch();
+
+    if (!$user) {
+        http_response_code(404);
+        echo json_encode(['status' => 'error', 'message' => 'Bu e-poçt ünvanı ilə qeydiyyat tapılmadı.'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    if (intval($user['email_verified'] ?? 1) === 1) {
+        echo json_encode(['status' => 'already_verified', 'message' => 'Bu hesab artıq təsdiqlənib. Daxil ola bilərsiniz.'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $token = bin2hex(random_bytes(32));
+    $expires = date('Y-m-d H:i:s', time() + 86400);
+    $pdo->prepare("UPDATE mdx_users SET verification_token = ?, verification_expires = ? WHERE id = ?")
+        ->execute([$token, $expires, $user['id']]);
+
+    $scheme = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) ? 'https' : 'http';
+    $httpHost = $_SERVER['HTTP_HOST'] ?? 'monodoxia.com';
+    $verifyUrl = "{$scheme}://{$httpHost}/?verify_email=" . urlencode($token);
+
+    $mailTpl = buildVerificationEmailContent($user['name'], $verifyUrl, $lang);
+    $mailErr = '';
+    $sent = sendMonodoxiaEmail($pdo, $user['email'], $mailTpl['subject'], $mailTpl['html'], $mailTpl['text'], $mailErr);
+
+    if (!$sent) {
+        http_response_code(500);
+        echo json_encode(['status' => 'error', 'message' => 'Təsdiq e-poçtu göndərilə bilmədi: ' . $mailErr], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $_SESSION['last_verify_resend'] = $now;
+    echo json_encode([
+        'status' => 'success',
+        'message' => "Yeni təsdiq linki {$user['email']} ünvanına göndərildi."
+    ], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'get_smtp_settings') {
+    requireAdminUser($pdo);
+    $cfg = getSmtpConfig($pdo);
+    echo json_encode([
+        'status' => 'success',
+        'smtp' => [
+            'host' => $cfg['host'],
+            'port' => $cfg['port'],
+            'encryption' => $cfg['encryption'],
+            'username' => $cfg['username'],
+            'from_email' => $cfg['from_email'],
+            'from_name' => $cfg['from_name'],
+            'verify_required' => (bool)$cfg['verify_required'],
+            'has_password' => !empty($cfg['password'])
+        ]
+    ], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'save_smtp_settings' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $current = getSmtpConfig($pdo);
+
+    $newPassword = trim((string)($input['password'] ?? ''));
+    $nextCfg = [
+        'host' => trim((string)($input['host'] ?? $current['host'] ?: 'smtp.titan.email')),
+        'port' => intval($input['port'] ?? $current['port'] ?: 465),
+        'encryption' => strtolower(trim((string)($input['encryption'] ?? $current['encryption'] ?: 'ssl'))),
+        'username' => trim((string)($input['username'] ?? $current['username'] ?: 'info@monodoxia.com')),
+        'password' => $newPassword !== '' ? $newPassword : $current['password'],
+        'from_email' => trim((string)($input['from_email'] ?? $current['from_email'] ?: 'info@monodoxia.com')),
+        'from_name' => trim((string)($input['from_name'] ?? $current['from_name'] ?: 'Monodoxia Academy')),
+        'verify_required' => isset($input['verify_required']) ? (bool)$input['verify_required'] : $current['verify_required']
+    ];
+
+    $stmt = $pdo->prepare("
+        INSERT INTO mdx_settings (key_name, key_value)
+        VALUES ('smtp_config', ?)
+        ON DUPLICATE KEY UPDATE key_value = VALUES(key_value)
+    ");
+    $stmt->execute([json_encode($nextCfg, JSON_UNESCAPED_UNICODE)]);
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => 'Titan Mail (SMTP) ayarları yadda saxlandı.',
+        'smtp' => [
+            'host' => $nextCfg['host'],
+            'port' => $nextCfg['port'],
+            'encryption' => $nextCfg['encryption'],
+            'username' => $nextCfg['username'],
+            'from_email' => $nextCfg['from_email'],
+            'from_name' => $nextCfg['from_name'],
+            'verify_required' => (bool)$nextCfg['verify_required'],
+            'has_password' => !empty($nextCfg['password'])
+        ]
+    ], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if ($action === 'test_smtp_email' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminUser($pdo);
+    verifyCsrfToken();
+    $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $testTo = trim((string)($input['to'] ?? ''));
+
+    if (!$testTo || !filter_var($testTo, FILTER_VALIDATE_EMAIL)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Düzgün test e-poçt ünvanı daxil edin.'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $cfg = getSmtpConfig($pdo);
+    if (empty($cfg['password'])) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Əvvəlcə info@monodoxia.com Titan SMTP şifrəsini daxil edib yadda saxlayın.'], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    $scheme = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) ? 'https' : 'http';
+    $httpHost = $_SERVER['HTTP_HOST'] ?? 'monodoxia.com';
+    $tpl = buildVerificationEmailContent('Admin Test', "{$scheme}://{$httpHost}/", 'az');
+    $mailErr = '';
+    $ok = sendSmtpMailSocket($cfg, $testTo, 'Monodoxia Academy — Titan SMTP Test', $tpl['html'], $tpl['text'], $mailErr);
+
+    if (!$ok) {
+        http_response_code(500);
+        echo json_encode(['status' => 'error', 'message' => 'SMTP Test Xətası: ' . $mailErr], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    echo json_encode([
+        'status' => 'success',
+        'message' => "Test e-poçtu {$cfg['from_email']} ünvanından {$testTo} ünvanına uğurla göndərildi!"
     ], JSON_UNESCAPED_UNICODE);
     exit();
 }
@@ -1840,6 +2452,13 @@ if ($action === 'save_user' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             password_hash = COALESCE(VALUES(password_hash), password_hash)
     ");
     $stmt->execute([$id, $name, $email, $password_hash, $role, $tier, $status, $joined_date]);
+
+    if ($status === 'Aktiv' && $authUser['role'] === 'Admin') {
+        try {
+            ensureUserVerificationSchema($pdo);
+            $pdo->prepare("UPDATE mdx_users SET email_verified = 1, verification_token = NULL WHERE id = ?")->execute([$id]);
+        } catch (Exception $e) {}
+    }
 
     echo json_encode([
         'status' => 'success',
