@@ -1016,6 +1016,16 @@ export function AppProvider({ children }) {
     }
   });
 
+  const [activeCourseDetailId, setActiveCourseDetailId] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('program') || null;
+    } catch (e) {
+      return null;
+    }
+  });
+
   const getPageSlug = (pageId) => {
     return resolvePageSlug(pageId, platformSettings?.pageSlugs || platformSettings?.page_slugs);
   };
@@ -1032,6 +1042,7 @@ export function AppProvider({ children }) {
       try {
         const params = new URLSearchParams(window.location.search);
         setActiveAreaId(params.get('area') || null);
+        setActiveCourseDetailId(params.get('program') || null);
       } catch (e) {}
     };
     window.addEventListener('popstate', handleLocationChange);
@@ -1074,8 +1085,29 @@ export function AppProvider({ children }) {
     }
 
     setActiveAreaId(null);
+    setActiveCourseDetailId(null);
     setCurrentPage(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openCourseDetail = (courseOrId) => {
+    const cid = typeof courseOrId === 'object' ? courseOrId?.id : courseOrId;
+    if (!cid) return;
+    const targetUrl = resolvePageUrl('services', platformSettings?.pageSlugs || platformSettings?.page_slugs);
+    const fullUrl = `${targetUrl}?program=${encodeURIComponent(cid)}`;
+    try {
+      if (typeof window !== 'undefined') {
+        window.history.pushState({ page: 'services', program: cid }, '', fullUrl);
+      }
+    } catch (e) {}
+    setActiveAreaId(null);
+    setCurrentPage('services');
+    setActiveCourseDetailId(cid);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closeCourseDetail = () => {
+    navigateTo('services');
   };
 
   const openAreaDetail = (areaOrId) => {
@@ -1367,6 +1399,12 @@ export function AppProvider({ children }) {
                 })(),
                 featured: Boolean(Number(c.featured)),
                 isOnline: c.is_online !== undefined ? Boolean(Number(c.is_online)) : true,
+                formatLabel: c.format_label || c.formatLabel || parsedTranslations?.az?.formatLabel || '',
+                detailedDesc: c.detailed_desc || c.detailedDesc || parsedTranslations?.az?.detailedDesc || '',
+                methodology: c.methodology || parsedTranslations?.az?.methodology || '',
+                detailModules: c.detail_modules || c.detailModules || parsedTranslations?.az?.detailModules || '',
+                whoFor: c.who_for || c.whoFor || parsedTranslations?.az?.whoFor || '',
+                outcomes: c.outcomes || parsedTranslations?.az?.outcomes || '',
                 translations: parsedTranslations,
                 modules: parsedModules,
                 tags: parsedTags
@@ -4395,6 +4433,12 @@ export function AppProvider({ children }) {
     if (updates.badge !== undefined) azTrans.badge = updates.badge;
     if (updates.status !== undefined) azTrans.status = updates.status;
     if (updates.duration !== undefined) azTrans.duration = updates.duration;
+    if (updates.formatLabel !== undefined) azTrans.formatLabel = updates.formatLabel;
+    if (updates.detailedDesc !== undefined) azTrans.detailedDesc = updates.detailedDesc;
+    if (updates.methodology !== undefined) azTrans.methodology = updates.methodology;
+    if (updates.detailModules !== undefined) azTrans.detailModules = updates.detailModules;
+    if (updates.whoFor !== undefined) azTrans.whoFor = updates.whoFor;
+    if (updates.outcomes !== undefined) azTrans.outcomes = updates.outcomes;
 
     if (updates.translations?.az) {
       if (updates.translations.az.title !== undefined) updated.title = updates.translations.az.title;
@@ -4402,6 +4446,12 @@ export function AppProvider({ children }) {
       if (updates.translations.az.badge !== undefined) updated.badge = updates.translations.az.badge;
       if (updates.translations.az.status !== undefined) updated.status = updates.translations.az.status;
       if (updates.translations.az.duration !== undefined) updated.duration = updates.translations.az.duration;
+      if (updates.translations.az.formatLabel !== undefined) updated.formatLabel = updates.translations.az.formatLabel;
+      if (updates.translations.az.detailedDesc !== undefined) updated.detailedDesc = updates.translations.az.detailedDesc;
+      if (updates.translations.az.methodology !== undefined) updated.methodology = updates.translations.az.methodology;
+      if (updates.translations.az.detailModules !== undefined) updated.detailModules = updates.translations.az.detailModules;
+      if (updates.translations.az.whoFor !== undefined) updated.whoFor = updates.translations.az.whoFor;
+      if (updates.translations.az.outcomes !== undefined) updated.outcomes = updates.translations.az.outcomes;
     }
 
     updated.translations = {
@@ -4461,13 +4511,25 @@ export function AppProvider({ children }) {
       image: newCourse.image || newCourse.coverImage || '',
       featured: Boolean(newCourse.featured),
       isOnline: newCourse.isOnline !== undefined ? Boolean(newCourse.isOnline) : true,
+      formatLabel: newCourse.formatLabel || '',
+      detailedDesc: newCourse.detailedDesc || '',
+      methodology: newCourse.methodology || '',
+      detailModules: newCourse.detailModules || '',
+      whoFor: newCourse.whoFor || '',
+      outcomes: newCourse.outcomes || '',
       translations: newCourse.translations || {
         az: {
           title: newCourse.title,
           description: newCourse.description || '',
           badge: newCourse.badge || '',
           status: newCourse.status || 'Qrup qəbulu aktivdir',
-          duration: newCourse.duration || ''
+          duration: newCourse.duration || '',
+          formatLabel: newCourse.formatLabel || '',
+          detailedDesc: newCourse.detailedDesc || '',
+          methodology: newCourse.methodology || '',
+          detailModules: newCourse.detailModules || '',
+          whoFor: newCourse.whoFor || '',
+          outcomes: newCourse.outcomes || ''
         }
       },
       modules: newCourse.modules || [
@@ -5700,6 +5762,10 @@ export function AppProvider({ children }) {
     setActiveAreaId,
     openAreaDetail,
     closeAreaDetail,
+    activeCourseDetailId,
+    setActiveCourseDetailId,
+    openCourseDetail,
+    closeCourseDetail,
     getPageSlug,
     getPageUrl,
     updatePageSlugs,
@@ -5773,6 +5839,7 @@ export function AppProvider({ children }) {
     faqsList,
     currentPage,
     activeAreaId,
+    activeCourseDetailId,
     certificatesList,
     certCounter,
     certSettings,

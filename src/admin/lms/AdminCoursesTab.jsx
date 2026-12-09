@@ -6,6 +6,19 @@ import AdminPopupModal from '../shared/AdminPopupModal';
 import AdminCourseCategoriesModal from './AdminCourseCategoriesModal';
 import { uploadAdminImage } from '../services/adminApi';
 import { formatCourseDeadline, generateDeadlineTranslations, calculateOccupancy } from '../../utils/courseHelpers';
+import { getCourseDetail } from '../../data/courseDetailsData';
+
+const serializeModulesToText = (mods) => {
+  if (typeof mods === 'string') return mods;
+  if (!Array.isArray(mods)) return '';
+  return mods.map(m => `${m.title || ''}${m.desc ? ` :: ${m.desc}` : ''}`).filter(Boolean).join('\n');
+};
+
+const serializeListToText = (arr) => {
+  if (typeof arr === 'string') return arr;
+  if (!Array.isArray(arr)) return '';
+  return arr.filter(Boolean).join('\n');
+};
 
 const ITEMS_PER_PAGE = 8;
 
@@ -48,12 +61,20 @@ export default function AdminCoursesTab() {
   const [newCourseDisableCapacity, setNewCourseDisableCapacity] = useState(false);
   const [newCourseBadge, setNewCourseBadge] = useState('');
   const [newCourseDesc, setNewCourseDesc] = useState('');
+  const [newCourseFormatLabel, setNewCourseFormatLabel] = useState('');
+  const [newCourseDetailedDesc, setNewCourseDetailedDesc] = useState('');
+  const [newCourseMethodology, setNewCourseMethodology] = useState('');
+  const [newCourseDetailModules, setNewCourseDetailModules] = useState('');
+  const [newCourseWhoFor, setNewCourseWhoFor] = useState('');
+  const [newCourseOutcomes, setNewCourseOutcomes] = useState('');
+  const [newCourseDetailOpen, setNewCourseDetailOpen] = useState(false);
   const [newCourseTranslations, setNewCourseTranslations] = useState({});
   const [newCourseTransOpen, setNewCourseTransOpen] = useState(false);
   const [newCourseTransLang, setNewCourseTransLang] = useState('en');
 
   // Edit Course State
   const [editingCourse, setEditingCourse] = useState(null);
+  const [editCourseDetailOpen, setEditCourseDetailOpen] = useState(true);
   const [editCourseTransLang, setEditCourseTransLang] = useState('en');
   const [editCourseTransOpen, setEditCourseTransOpen] = useState(false);
 
@@ -241,7 +262,13 @@ export default function AdminCoursesTab() {
         description: newCourseDesc.trim(),
         badge: newCourseBadge.trim(),
         status: 'Qrup qəbulu aktivdir',
-        duration: autoTrans.az?.duration || durationText
+        duration: autoTrans.az?.duration || durationText,
+        formatLabel: newCourseFormatLabel.trim(),
+        detailedDesc: newCourseDetailedDesc.trim(),
+        methodology: newCourseMethodology.trim(),
+        detailModules: newCourseDetailModules.trim(),
+        whoFor: newCourseWhoFor.trim(),
+        outcomes: newCourseOutcomes.trim()
       },
       en: { ...(newCourseTranslations.en || {}), duration: autoTrans.en?.duration || newCourseTranslations.en?.duration || '' },
       tr: { ...(newCourseTranslations.tr || {}), duration: autoTrans.tr?.duration || newCourseTranslations.tr?.duration || '' },
@@ -264,6 +291,12 @@ export default function AdminCoursesTab() {
         badge: newCourseBadge.trim(),
         status: 'Qrup qəbulu aktivdir',
         description: newCourseDesc.trim(),
+        formatLabel: newCourseFormatLabel.trim(),
+        detailedDesc: newCourseDetailedDesc.trim(),
+        methodology: newCourseMethodology.trim(),
+        detailModules: newCourseDetailModules.trim(),
+        whoFor: newCourseWhoFor.trim(),
+        outcomes: newCourseOutcomes.trim(),
         translations: mergedTranslations
       });
 
@@ -278,6 +311,13 @@ export default function AdminCoursesTab() {
         setNewCourseDisableCapacity(false);
         setNewCourseBadge('');
         setNewCourseDesc('');
+        setNewCourseFormatLabel('');
+        setNewCourseDetailedDesc('');
+        setNewCourseMethodology('');
+        setNewCourseDetailModules('');
+        setNewCourseWhoFor('');
+        setNewCourseOutcomes('');
+        setNewCourseDetailOpen(false);
         setNewCourseDeadline('');
         setNewCourseTranslations({});
         setNewCourseTransOpen(false);
@@ -311,6 +351,12 @@ export default function AdminCoursesTab() {
         badge: editingCourse.badge,
         status: editingCourse.status,
         description: editingCourse.description,
+        formatLabel: editingCourse.formatLabel || '',
+        detailedDesc: editingCourse.detailedDesc || '',
+        methodology: editingCourse.methodology || '',
+        detailModules: editingCourse.detailModules || '',
+        whoFor: editingCourse.whoFor || '',
+        outcomes: editingCourse.outcomes || '',
         translations: {
           ...(editingCourse.translations || {}),
           az: {
@@ -319,7 +365,13 @@ export default function AdminCoursesTab() {
             description: editingCourse.description,
             badge: editingCourse.badge,
             status: editingCourse.status,
-            duration: editingCourse.duration
+            duration: editingCourse.duration,
+            formatLabel: editingCourse.formatLabel || '',
+            detailedDesc: editingCourse.detailedDesc || '',
+            methodology: editingCourse.methodology || '',
+            detailModules: editingCourse.detailModules || '',
+            whoFor: editingCourse.whoFor || '',
+            outcomes: editingCourse.outcomes || ''
           }
         }
       });
@@ -724,7 +776,7 @@ export default function AdminCoursesTab() {
               </div>
 
               <div>
-                <label className="admin-label">Təsvir</label>
+                <label className="admin-label">Təsvir (Kart Qısa Mətni)</label>
                 <textarea
                   rows="3"
                   value={editingCourse.description}
@@ -734,14 +786,125 @@ export default function AdminCoursesTab() {
                 />
               </div>
 
+              {/* Dedicated Course Detail Page Editor */}
+              <div style={{ border: '1px solid #e2d9c8', borderRadius: '10px', overflow: 'hidden', background: '#fbf9f5' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditCourseDetailOpen(!editCourseDetailOpen)}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 14px',
+                    background: editCourseDetailOpen ? '#fef3c7' : '#faf8f5',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    color: '#775a19'
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span className="material-symbols-outlined" style={{ fontSize: '17px', color: '#b45309' }}>description</span>
+                    <span>Ətraflı Səhifə Məlumatları (Detal Səhifəsi)</span>
+                  </span>
+                  <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                    {editCourseDetailOpen ? 'expand_less' : 'expand_more'}
+                  </span>
+                </button>
+
+                {editCourseDetailOpen && (
+                  <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px', borderTop: '1px solid #e2d9c8', background: '#ffffff' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                      <div>
+                        <label className="admin-label">Format Etiketi (Alt Başlıq)</label>
+                        <input
+                          type="text"
+                          value={editingCourse.formatLabel || ''}
+                          onChange={(e) => setEditingCourse({ ...editingCourse, formatLabel: e.target.value })}
+                          placeholder="Məs: Uşaq Psixologiyası Proqramı"
+                          className="admin-input"
+                        />
+                      </div>
+                      <div>
+                        <label className="admin-label">Tədris Metodologiyası</label>
+                        <input
+                          type="text"
+                          value={editingCourse.methodology || ''}
+                          onChange={(e) => setEditingCourse({ ...editingCourse, methodology: e.target.value })}
+                          placeholder="Məs: İnkişaf Psixologiyası, CBT, Keys Analizi..."
+                          className="admin-input"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="admin-label">Geniş Məzmun (Detal Səhifəsi Mətni)</label>
+                      <textarea
+                        rows="4"
+                        value={editingCourse.detailedDesc || ''}
+                        onChange={(e) => setEditingCourse({ ...editingCourse, detailedDesc: e.target.value })}
+                        placeholder="Kursun geniş akademik məzmununu yazın (abzasları boş sətir ilə ayırın)..."
+                        className="admin-input"
+                        style={{ resize: 'vertical' }}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="admin-label">Proqram Modulları (Hər sətir: Modul Başlığı :: Qısa Açıqlama)</label>
+                      <textarea
+                        rows="4"
+                        value={editingCourse.detailModules || ''}
+                        onChange={(e) => setEditingCourse({ ...editingCourse, detailModules: e.target.value })}
+                        placeholder={'Modul Adı 1 :: Bu modulda öyrənilən mövzular\nModul Adı 2 :: Praktiki alətlər'}
+                        className="admin-input"
+                        style={{ resize: 'vertical', fontFamily: 'inherit' }}
+                      />
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                      <div>
+                        <label className="admin-label">Kimlər Üçün Uyğundur? (Hər sətir 1 bənd)</label>
+                        <textarea
+                          rows="4"
+                          value={editingCourse.whoFor || ''}
+                          onChange={(e) => setEditingCourse({ ...editingCourse, whoFor: e.target.value })}
+                          placeholder={'Valideynlər\nPedaqoqlar'}
+                          className="admin-input"
+                          style={{ resize: 'vertical' }}
+                        />
+                      </div>
+                      <div>
+                        <label className="admin-label">Əldə Ediləcək Nəticələr (Hər sətir 1 bənd)</label>
+                        <textarea
+                          rows="4"
+                          value={editingCourse.outcomes || ''}
+                          onChange={(e) => setEditingCourse({ ...editingCourse, outcomes: e.target.value })}
+                          placeholder={'Praktik ünsiyyət bacarığı\nDavamlı nəticə'}
+                          className="admin-input"
+                          style={{ resize: 'vertical' }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Inline Translations Panel - Course */}
               <AdminInlineTranslator
                 item={editingCourse}
                 fields={[
                   { key: 'title', label: 'Kurs Başlığı' },
-                  { key: 'description', label: 'Təsvir', type: 'textarea', rows: 3 },
+                  { key: 'description', label: 'Qısa Təsvir (Kart)', type: 'textarea', rows: 2 },
                   { key: 'badge', label: 'Nişan (Badge)' },
-                  { key: 'status', label: 'Status' }
+                  { key: 'status', label: 'Status' },
+                  { key: 'formatLabel', label: 'Format Etiketi' },
+                  { key: 'detailedDesc', label: 'Geniş Məzmun (Detal Səhifəsi)', type: 'textarea', rows: 4 },
+                  { key: 'methodology', label: 'Metodologiya' },
+                  { key: 'detailModules', label: 'Modullar (Başlıq :: Açıqlama)', type: 'textarea', rows: 4 },
+                  { key: 'whoFor', label: 'Kimlər Üçün (Hər sətir 1 bənd)', type: 'textarea', rows: 3 },
+                  { key: 'outcomes', label: 'Nəticələr (Hər sətir 1 bənd)', type: 'textarea', rows: 3 }
                 ]}
                 activeLang={editCourseTransLang}
                 setActiveLang={setEditCourseTransLang}
@@ -985,7 +1148,7 @@ export default function AdminCoursesTab() {
           </div>
 
           <div>
-            <label className="admin-label">Təsvir</label>
+            <label className="admin-label">Təsvir (Kart Qısa Mətni)</label>
             <textarea
               rows="2"
               value={newCourseDesc}
@@ -994,6 +1157,111 @@ export default function AdminCoursesTab() {
               className="admin-input"
               style={{ resize: 'vertical' }}
             />
+          </div>
+
+          {/* Dedicated Course Detail Page Editor - New Course */}
+          <div style={{ border: '1px solid #e2d9c8', borderRadius: '10px', overflow: 'hidden', background: '#fbf9f5' }}>
+            <button
+              type="button"
+              onClick={() => setNewCourseDetailOpen(!newCourseDetailOpen)}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '10px 14px',
+                background: newCourseDetailOpen ? '#fef3c7' : '#faf8f5',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: 700,
+                color: '#775a19'
+              }}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '17px', color: '#b45309' }}>description</span>
+                <span>Ətraflı Səhifə Məlumatları (Detal Səhifəsi - İstəyə Bağlı)</span>
+              </span>
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                {newCourseDetailOpen ? 'expand_less' : 'expand_more'}
+              </span>
+            </button>
+
+            {newCourseDetailOpen && (
+              <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px', borderTop: '1px solid #e2d9c8', background: '#ffffff' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label className="admin-label">Format Etiketi</label>
+                    <input
+                      type="text"
+                      value={newCourseFormatLabel}
+                      onChange={(e) => setNewCourseFormatLabel(e.target.value)}
+                      placeholder="Məs: Sertifikatlı Tədris Proqramı"
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Tədris Metodologiyası</label>
+                    <input
+                      type="text"
+                      value={newCourseMethodology}
+                      onChange={(e) => setNewCourseMethodology(e.target.value)}
+                      placeholder="Məs: CBT, ICF Kouçinq, Praktik Keys..."
+                      className="admin-input"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="admin-label">Geniş Məzmun (Detal Səhifəsi Mətni)</label>
+                  <textarea
+                    rows="3"
+                    value={newCourseDetailedDesc}
+                    onChange={(e) => setNewCourseDetailedDesc(e.target.value)}
+                    placeholder="Proqramın ətraflı məzmunu (boş qalarsa avtomatik şablon göstərilir)..."
+                    className="admin-input"
+                    style={{ resize: 'vertical' }}
+                  />
+                </div>
+
+                <div>
+                  <label className="admin-label">Proqram Modulları (Hər sətir: Başlıq :: Açıqlama)</label>
+                  <textarea
+                    rows="3"
+                    value={newCourseDetailModules}
+                    onChange={(e) => setNewCourseDetailModules(e.target.value)}
+                    placeholder={'Modul 1 :: Giriş və diaqnostika\nModul 2 :: Praktiki texnikalar'}
+                    className="admin-input"
+                    style={{ resize: 'vertical' }}
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label className="admin-label">Kimlər Üçün Uyğundur? (Hər sətir 1 bənd)</label>
+                    <textarea
+                      rows="3"
+                      value={newCourseWhoFor}
+                      onChange={(e) => setNewCourseWhoFor(e.target.value)}
+                      placeholder={'Mütəxəssislər\nŞəxsi inkişaf həvəskarları'}
+                      className="admin-input"
+                      style={{ resize: 'vertical' }}
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Əldə Ediləcək Nəticələr (Hər sətir 1 bənd)</label>
+                    <textarea
+                      rows="3"
+                      value={newCourseOutcomes}
+                      onChange={(e) => setNewCourseOutcomes(e.target.value)}
+                      placeholder={'Elmi biliklər\nPraktik bacarıqlar'}
+                      className="admin-input"
+                      style={{ resize: 'vertical' }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Inline Translations Panel - New Course */}
@@ -1007,12 +1275,24 @@ export default function AdminCoursesTab() {
               price: newCoursePrice,
               badge: newCourseBadge,
               status: 'Qrup qəbulu aktivdir',
+              formatLabel: newCourseFormatLabel,
+              detailedDesc: newCourseDetailedDesc,
+              methodology: newCourseMethodology,
+              detailModules: newCourseDetailModules,
+              whoFor: newCourseWhoFor,
+              outcomes: newCourseOutcomes,
               translations: newCourseTranslations
             }}
             fields={[
               { key: 'title', label: 'Kurs Başlığı' },
-              { key: 'description', label: 'Təsvir', type: 'textarea', rows: 3 },
-              { key: 'badge', label: 'Nişan (Badge)' }
+              { key: 'description', label: 'Qısa Təsvir (Kart)', type: 'textarea', rows: 2 },
+              { key: 'badge', label: 'Nişan (Badge)' },
+              { key: 'formatLabel', label: 'Format Etiketi' },
+              { key: 'detailedDesc', label: 'Geniş Məzmun (Detal Səhifəsi)', type: 'textarea', rows: 4 },
+              { key: 'methodology', label: 'Metodologiya' },
+              { key: 'detailModules', label: 'Modullar (Başlıq :: Açıqlama)', type: 'textarea', rows: 4 },
+              { key: 'whoFor', label: 'Kimlər Üçün (Hər sətir 1 bənd)', type: 'textarea', rows: 3 },
+              { key: 'outcomes', label: 'Nəticələr (Hər sətir 1 bənd)', type: 'textarea', rows: 3 }
             ]}
             activeLang={newCourseTransLang}
             setActiveLang={setNewCourseTransLang}
@@ -1189,7 +1469,18 @@ export default function AdminCoursesTab() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                   <button
                     type="button"
-                    onClick={() => setEditingCourse(c)}
+                    onClick={() => {
+                      const resolvedAz = getCourseDetail(c, 'az', 'az');
+                      setEditingCourse({
+                        ...c,
+                        formatLabel: c.formatLabel || c.translations?.az?.formatLabel || resolvedAz.formatLabel || '',
+                        detailedDesc: c.detailedDesc || c.translations?.az?.detailedDesc || (resolvedAz.overview || []).join('\n\n'),
+                        methodology: c.methodology || c.translations?.az?.methodology || resolvedAz.methodology || '',
+                        detailModules: serializeModulesToText(c.detailModules || c.translations?.az?.detailModules) || serializeModulesToText(resolvedAz.modules),
+                        whoFor: serializeListToText(c.whoFor || c.translations?.az?.whoFor) || serializeListToText(resolvedAz.whoFor),
+                        outcomes: serializeListToText(c.outcomes || c.translations?.az?.outcomes) || serializeListToText(resolvedAz.outcomes)
+                      });
+                    }}
                     className="admin-btn-edit"
                     title="Kursu redaktə et"
                   >

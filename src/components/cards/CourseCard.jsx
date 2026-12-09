@@ -25,6 +25,7 @@ export default function CourseCard({ course: c, variant = 'page' }) {
   const {
     openPlayer,
     openApplication,
+    openCourseDetail,
     currentUser,
     applicationsList = [],
     progress = {},
@@ -87,9 +88,20 @@ export default function CourseCard({ course: c, variant = 'page' }) {
     ? 'bg-rose-500'
     : (isActiveStatus ? 'bg-emerald-500' : 'bg-[#c5a059]');
 
+  const detailCueLabel = currentLang === 'en' ? 'Details' : currentLang === 'tr' ? 'Detaylı' : currentLang === 'ru' ? 'Подробнее' : 'Ətraflı';
+
   return (
     <div
-      className={`group relative bg-white rounded-3xl border border-[#c5a059]/25 hover:border-[#c5a059]/60 shadow-[0_8px_30px_-8px_rgba(7,19,38,0.06)] hover:shadow-[0_20px_45px_-12px_rgba(7,19,38,0.14)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden ${c.featured ? 'ring-1 ring-[#c5a059]/40' : ''
+      role="button"
+      tabIndex={0}
+      onClick={() => openCourseDetail && openCourseDetail(c)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openCourseDetail && openCourseDetail(c);
+        }
+      }}
+      className={`group relative cursor-pointer bg-white rounded-3xl border border-[#c5a059]/25 hover:border-[#c5a059]/60 shadow-[0_8px_30px_-8px_rgba(7,19,38,0.06)] hover:shadow-[0_20px_45px_-12px_rgba(7,19,38,0.14)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden ${c.featured ? 'ring-1 ring-[#c5a059]/40' : ''
         }`}
     >
       {/* Top Gold Gradient Stripe on Featured or Hover */}
@@ -185,17 +197,25 @@ export default function CourseCard({ course: c, variant = 'page' }) {
 
         {/* Card Footer & Action */}
         <div className="space-y-4 pt-4 border-t border-[#e2d9c8]/60">
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-between pt-2 gap-2">
             {coursePrice ? (
               <span className="font-serif text-2xl font-bold text-[#070f1e]">{coursePrice}</span>
-            ) : <span />}
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold tracking-[0.12em] uppercase text-[#775a19] group-hover:text-[#070f1e] transition-colors">
+                <span>{detailCueLabel}</span>
+                <span className="material-symbols-outlined text-[14px] group-hover:translate-x-0.5 transition-transform">open_in_new</span>
+              </span>
+            )}
 
             {(() => {
               if (prog > 0 || userApp?.status === 'Təsdiqləndi' || userApp?.status === 'Tamamlandı') {
                 return (
                   <button
                     type="button"
-                    onClick={() => openPlayer(c.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openPlayer(c.id);
+                    }}
                     className="px-6 py-2.5 rounded-lg bg-[#070f1e] hover:bg-[#112240] text-white text-xs font-semibold tracking-wide border border-[#c5a059]/40 transition-all duration-200 flex items-center gap-1.5 shadow-md cursor-pointer"
                   >
                     <span>{prog > 0 ? t('course_continue') : 'Dərslərə Başla'}</span>
@@ -212,7 +232,10 @@ export default function CourseCard({ course: c, variant = 'page' }) {
                 return (
                   <button
                     type="button"
-                    onClick={() => openApplication(c, 'course')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openApplication(c, 'course');
+                    }}
                     className={`px-4 py-2.5 rounded-lg text-xs font-bold border transition-colors flex items-center gap-1.5 cursor-pointer ${statusColor}`}
                   >
                     <span className="material-symbols-outlined text-[15px]">pending_actions</span>
@@ -224,7 +247,10 @@ export default function CourseCard({ course: c, variant = 'page' }) {
               return (
                 <button
                   type="button"
-                  onClick={() => openApplication(c, 'course')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openApplication(c, 'course');
+                  }}
                   className="px-6 py-2.5 rounded-lg bg-[#070f1e] hover:bg-[#112240] text-white text-xs font-semibold tracking-wide border border-[#c5a059]/40 shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Müraciət Et</span>

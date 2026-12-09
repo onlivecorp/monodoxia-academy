@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import PageHero from '../components/PageHero';
 import CourseCard from '../components/cards/CourseCard';
 import AreaDetailPage from './AreaDetailPage';
+import CourseDetailPage from './CourseDetailPage';
 
 export default function ServicesPage() {
   const { t, currentLang, defaultLang } = useLanguage();
@@ -14,7 +15,9 @@ export default function ServicesPage() {
     categoriesList = [],
     getCategoryLabel,
     activeAreaId,
-    closeAreaDetail
+    closeAreaDetail,
+    activeCourseDetailId,
+    closeCourseDetail
   } = useApp();
 
   const academy = homeContent?.academy || {};
@@ -42,6 +45,10 @@ export default function ServicesPage() {
       String(instructor).toLowerCase().includes(query);
     return matchesFilter && matchesSearch;
   });
+
+  if (activeCourseDetailId) {
+    return <CourseDetailPage courseId={activeCourseDetailId} onBack={closeCourseDetail} />;
+  }
 
   if (activeAreaId) {
     return <AreaDetailPage areaId={activeAreaId} onBack={closeAreaDetail} />;
