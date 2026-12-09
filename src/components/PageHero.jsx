@@ -2,12 +2,27 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../i18n/LanguageContext';
 
+export const DEFAULT_PAGE_HERO_IMAGES = {
+  services: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1800&q=80',
+  academy: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1800&q=80',
+  coaches: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1800&q=80',
+  events: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1800&q=80',
+  community: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1800&q=80',
+  about: '/images/about-main.jpg',
+  contact: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1800&q=80',
+  club: '/images/hero-main.jpg',
+  search: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=80'
+};
+
+const LOCAL_HERO_FALLBACKS = ['/images/hero-main.jpg', '/images/about-main.jpg'];
+
 export default function PageHero({
   badge,
   title,
   description,
   breadcrumbs = [],
   adminCmsBlock,
+  defaultHeroKey,
   heroImage,
   children
 }) {
@@ -16,25 +31,47 @@ export default function PageHero({
   const isAdminUser = currentUser?.role === 'Admin' || Boolean(canAccessAdmin?.(currentUser));
 
   const blockData = adminCmsBlock ? homeContent?.[adminCmsBlock] : null;
-  const rawHeroImage = String(heroImage || blockData?.hero_image || '').trim();
-  const effectiveHeroImage = (() => {
-    if (!rawHeroImage) return '';
+  const themeKey = defaultHeroKey || adminCmsBlock || '';
+  const rawHeroImage = String(
+    heroImage ||
+    blockData?.hero_image ||
+    DEFAULT_PAGE_HERO_IMAGES[themeKey] ||
+    '/images/hero-main.jpg'
+  ).trim();
+
+  const normalizedPrimaryImage = (() => {
+    if (!rawHeroImage) return '/images/hero-main.jpg';
     if (rawHeroImage.startsWith('http://') || rawHeroImage.startsWith('https://') || rawHeroImage.startsWith('data:')) {
       return rawHeroImage;
     }
     return rawHeroImage.startsWith('/') ? rawHeroImage : `/${rawHeroImage}`;
   })();
 
+  const [fallbackIdx, setFallbackIdx] = useState(0);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   useEffect(() => {
+    setFallbackIdx(0);
     setHeroImgFailed(false);
-  }, [effectiveHeroImage]);
+  }, [normalizedPrimaryImage]);
+
+  const effectiveHeroImage = (() => {
+    if (fallbackIdx === 0) return normalizedPrimaryImage;
+    return LOCAL_HERO_FALLBACKS[fallbackIdx - 1] || '';
+  })();
+
+  const handleHeroImgError = () => {
+    if (fallbackIdx < LOCAL_HERO_FALLBACKS.length) {
+      setFallbackIdx(prev => prev + 1);
+    } else {
+      setHeroImgFailed(true);
+    }
+  };
 
   const hasHeroImage = Boolean(effectiveHeroImage) && !heroImgFailed;
   const overlayOpacity = blockData?.hero_overlay_opacity !== undefined && blockData?.hero_overlay_opacity !== null
     ? Math.max(0, Math.min(100, Number(blockData.hero_overlay_opacity)))
-    : 45;
+    : 55;
 
   const handleAdminEdit = () => {
     if (setAdminModalTab) setAdminModalTab('pages');
@@ -43,14 +80,14 @@ export default function PageHero({
 
   return (
     <div
-      className={`relative overflow-hidden border-b border-outline-variant/60 pt-8 pb-12 sm:pt-12 sm:pb-16 ${
+      className={`relative overflow-hidden border-b border-[#c5a059]/30 pt-10 pb-14 sm:pt-16 sm:pb-20 ${
         hasHeroImage
-          ? 'bg-[#071326]'
-          : 'bg-gradient-to-b from-surface-container-low via-surface to-background'
+          ? 'bg-[#050d1b]'
+          : 'bg-gradient-to-br from-[#071326] via-[#0c1f3d] to-[#050d1b]'
       }`}
     >
-      {/* Semi-transparent readability overlay and full background image when custom hero is active */}
-      {hasHeroImage ? (
+      {/* Background Photography & Multi-layered Luxury Overlay */}
+      {hasHeroImage && (
         <>
           <img
             src={effectiveHeroImage}
@@ -58,43 +95,47 @@ export default function PageHero({
             loading="eager"
             decoding="async"
             referrerPolicy={effectiveHeroImage.startsWith('http') ? 'no-referrer' : undefined}
-            onError={() => setHeroImgFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-opacity duration-500"
+            onError={handleHeroImgError}
+            className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01] pointer-events-none transition-opacity duration-500"
           />
+          {/* Dynamic CMS Overlay Tint */}
           <div
             className="absolute inset-0 pointer-events-none transition-opacity duration-300"
-            style={{ backgroundColor: `rgba(7, 19, 38, ${overlayOpacity / 100})` }}
+            style={{ backgroundColor: `rgba(5, 13, 27, ${overlayOpacity / 100})` }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#071326]/75 via-[#071326]/20 to-[#071326]/40 pointer-events-none" />
+          {/* Directional Readability Vignette (Strong left scrim for white text contrast) */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#040b18]/90 via-[#071326]/75 to-[#071326]/35 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#040b18]/85 via-transparent to-[#040b18]/50 pointer-events-none" />
         </>
-      ) : (
-        /* Decorative luxury background glow (default fallback) */
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-64 bg-radial from-secondary/10 via-transparent to-transparent pointer-events-none blur-3xl opacity-70" />
       )}
-      
+
+      {/* Subtle Ambient Gold Accents */}
+      <div className="absolute -top-28 right-0 w-[34rem] h-[22rem] rounded-full bg-[#c5a059]/12 blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#c5a059]/70 via-[#e5c57d]/40 to-transparent pointer-events-none" />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Navigation Breadcrumb Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <nav className={`flex items-center gap-2 text-xs font-medium ${hasHeroImage ? 'text-slate-200' : 'text-on-surface-variant'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
+          <nav className="flex items-center gap-2 text-xs font-medium text-slate-200/90">
             <button
               onClick={() => navigateTo('home')}
-              className={`flex items-center gap-1 transition-colors group cursor-pointer ${hasHeroImage ? 'hover:text-[#e5c57d]' : 'hover:text-secondary'}`}
+              className="flex items-center gap-1 transition-colors group cursor-pointer hover:text-[#e5c57d]"
             >
               <span className="material-symbols-outlined text-[15px] group-hover:-translate-x-0.5 transition-transform">arrow_back</span>
               <span>{t('common_home') || 'Ana Səhifə'}</span>
             </button>
             {breadcrumbs.map((bc, idx) => (
               <React.Fragment key={idx}>
-                <span className={hasHeroImage ? 'text-slate-400' : 'text-outline-variant'}>/</span>
+                <span className="text-slate-400/70">/</span>
                 {bc.page ? (
                   <button
                     onClick={() => navigateTo(bc.page)}
-                    className={`transition-colors cursor-pointer ${hasHeroImage ? 'hover:text-[#e5c57d]' : 'hover:text-secondary'}`}
+                    className="transition-colors cursor-pointer hover:text-[#e5c57d]"
                   >
                     {bc.label}
                   </button>
                 ) : (
-                  <span className={`font-semibold ${hasHeroImage ? 'text-[#e5c57d]' : 'text-secondary'}`}>{bc.label}</span>
+                  <span className="font-semibold text-[#e5c57d]">{bc.label}</span>
                 )}
               </React.Fragment>
             ))}
@@ -104,11 +145,7 @@ export default function PageHero({
           {isAdminUser && (
             <button
               onClick={handleAdminEdit}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                hasHeroImage
-                  ? 'bg-white/15 backdrop-blur-md text-[#e5c57d] border border-[#e5c57d]/40 hover:bg-white/25'
-                  : 'bg-secondary/10 text-secondary border border-secondary/30 hover:bg-secondary/20'
-              }`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer bg-white/12 backdrop-blur-md text-[#e5c57d] border border-[#e5c57d]/40 hover:bg-white/20 shadow-sm"
               title={t('hero_admin_edit_title') || 'Bu səhifəni Səhifələr İdarəetməsi ekranında redaktə et'}
             >
               <span className="material-symbols-outlined text-[14px]">edit_note</span>
@@ -120,31 +157,27 @@ export default function PageHero({
         {/* Hero Title & Subtitle */}
         <div className="max-w-3xl">
           {badge && (
-            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full font-label-sm text-xs font-semibold tracking-wider uppercase mb-4 ${
-              hasHeroImage
-                ? 'bg-white/15 backdrop-blur-md border border-[#e5c57d]/40 text-[#e5c57d]'
-                : 'bg-secondary-container/30 border border-secondary/20 text-secondary'
-            }`}>
-              <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${hasHeroImage ? 'bg-[#e5c57d]' : 'bg-secondary'}`} />
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold tracking-[0.18em] uppercase mb-5 bg-[#c5a059]/20 backdrop-blur-md border border-[#e5c57d]/45 text-[#e5c57d] shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#e5c57d] animate-pulse" />
               <span>{badge}</span>
             </div>
           )}
 
-          <h1 className={`font-serif text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight mb-4 ${
-            hasHeroImage ? 'text-white drop-shadow-sm' : 'text-primary'
-          }`}>
+          <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl xl:text-[3.2rem] font-semibold tracking-tight leading-[1.16] mb-5 text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
             {title}
           </h1>
 
           {description && (
-            <p className={`font-body-lg text-base sm:text-lg leading-relaxed mb-6 max-w-2xl ${
-              hasHeroImage ? 'text-slate-100 drop-shadow-xs' : 'text-on-surface-variant'
-            }`}>
+            <p className="text-base sm:text-lg leading-relaxed mb-6 max-w-2xl text-slate-200/95 font-light drop-shadow-[0_1px_6px_rgba(0,0,0,0.3)]">
               {description}
             </p>
           )}
 
-          {children}
+          {children && (
+            <div className="[&_.border-t]:border-white/20 [&_.bg-white\/70]:bg-white/90 [&_.bg-white\/70]:border-white/50 [&_.bg-white\/70]:shadow-lg">
+              {children}
+            </div>
+          )}
         </div>
       </div>
     </div>

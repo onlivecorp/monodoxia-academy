@@ -141,6 +141,7 @@ export default function SearchPage() {
         title={t('search_page_title')}
         description={t('search_page_desc')}
         breadcrumbs={[{ label: t('nav_search_global') }]}
+        defaultHeroKey="search"
       />
 
       <section className="py-10 sm:py-16 relative">
